@@ -37,6 +37,8 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 
 - Techo de paja, junquillo, totora u hojas (cabañas y casa en A): 40 kg/m² con 30 cm de espesor, listones cada 30 cm y 45° como mínimo.
 - Colihue o quila: varas de 25 mm en muros, 13 kg/m² (supuesto). En la reja de la yurta, rigidez de 6.600 MPa (Universidad de Concepción, 2009), 650 kg/m³ (supuesto) y la compresión admisible escrita para la madera.
+- Quincha: 4 cm de barro con paja sobre varas de 20 mm, por dentro de los muros o en ambas caras de los tabiques. 1.600 kg/m³ y la mezcla (0,8 m³ de tierra, 0,5 m³ de arena y 40 kg de paja por m³) son supuestos. El tablero exterior sigue tomando el sismo: no hay un corte admisible con respaldo para quincha sin tablero.
+- Quila o colihue también en cielo, muros por dentro, tabiques, barrotes de baranda (30 mm cada 12 cm) y cerco del terreno.
 - Cuero de 3 mm en la yurta: 3 kg/m² (supuesto).
 
 ## Tiny house con ruedas

@@ -4,7 +4,7 @@ import { completa, modelo } from '../domo/modelo';
 import { Lado, completa as completaR, modelo as modeloR } from '../recta/modelo';
 import { completa as completaY, modelo as modeloY } from '../yurta/modelo';
 import type { Sup } from './calculo';
-export interface Casa { n: string; piso: number; vol: number; sup: Sup[]; apoyo: 'ventilado' | 'terreno'; dorm: number; banos: number; alto: number; tipo: string }
+export interface Casa { n: string; piso: number; vol: number; sup: Sup[]; apoyo: 'ventilado' | 'terreno'; dorm: number; banos: number; alto: number; tipo: string; /** terminación interior de muros (con espesor en mm) y cielo */ ter?: { muro: string; e: number; techo: string } }
 const lee = (k: string) => { try { return JSON.parse(localStorage.getItem(k) || 'null')?.S ?? null } catch { return null } };
 type Van = { c: string; t: string; w: number; h: number; m?: number };
 const vidriada = (v: Van) => v.t != 'puerta' || v.w >= 1.4; // una puerta ancha es un ventanal
@@ -38,7 +38,7 @@ export function casaR(S0: any): Casa {
   const S = completaR(S0), M = modeloR(S, true), AZ: Record<Lado, number> = { F: 0, D: 270, P: 180, I: 90 }, inc = Math.round(S.pend), an = M.plano ? 1 : M.cos;
   const muro = (c: Lado): Sup => { const v = S.vanos.filter(q => q.c == c); return { t: 'muro', az: AZ[c], inc: 90, area: M.muros[c].area, vid: suma(v.filter(vidriada), q => q.w * q.h), pta: suma(v.filter(q => !vidriada(q)), q => q.w * q.h) } };
   const techo = (az: number, k: number): Sup => ({ t: 'techo', az, inc, area: S.W * S.L * k / an, vid: 0, pta: 0 });
-  return { n: S.nombre, tipo: M.arb ? 'Casa en el árbol' : M.rue ? 'Tiny house con ruedas' : M.pal ? 'Palafito' : M.troncos ? 'Casa de troncos' : 'Cabaña rectangular', piso: M.aPiso + M.aAlt, vol: M.vol, sup: [...(['F', 'D', 'P', 'I'] as Lado[]).map(muro), ...(M.dos ? [techo(270, .5), techo(90, .5)] : [techo(270, 1)])], apoyo: M.losa ? 'terreno' : 'ventilado', dorm: ({ dorm: 1, dorm2: 2 }[S.dist] ?? 0) + (M.La ? 1 : 0) || 1, banos: S.dist == 'libre' ? 0 : 1, alto: M.H };
+  return { n: S.nombre, tipo: M.arb ? 'Casa en el árbol' : M.rue ? 'Tiny house con ruedas' : M.pal ? 'Palafito' : M.troncos ? 'Casa de troncos' : 'Cabaña rectangular', piso: M.aPiso + M.aAlt, vol: M.vol, sup: [...(['F', 'D', 'P', 'I'] as Lado[]).map(muro), ...(M.dos ? [techo(270, .5), techo(90, .5)] : [techo(270, 1)])], apoyo: M.losa ? 'terreno' : 'ventilado', dorm: ({ dorm: 1, dorm2: 2 }[S.dist] ?? 0) + (M.La ? 1 : 0) || 1, banos: S.dist == 'libre' ? 0 : 1, alto: M.H, ter: { muro: S.int, e: S.eBarro * 1000, techo: S.rcie } };
 }
 export function casaY(S0: any): Casa {
   const S = completaY(S0), M = modeloY(S, true), inc = Math.round(S.pend), vid = [0, 0, 0, 0]; M.ven.forEach(a => vid[((Math.round(-a / (Math.PI / 2)) % 4) + 4) % 4] += M.aVen / M.ven.length);

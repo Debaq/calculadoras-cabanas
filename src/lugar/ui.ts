@@ -10,19 +10,19 @@ import { ponTerreno, terreno } from '../comun/terreno';
 import { radiacion, sol } from '../confort/calculo';
 import { CLAVE } from '../confort/casas';
 import { DEF, Est, calcula } from '../instal/calculo';
-import { Caida, DIA, Eq, Equipos, Lugar, MES, Malla, P, Puesta, Tapa, aBorde, aLocal, aMapa, alSol, altura, area, buscar, caida, conCasa, deCaida, dentro, dist, entra, esquinas, gradiente, horasSol, horizonte, inclinacion, invierno, mancha, mejorFrente, perimetro, revisa, separados, solCasa, ubica } from './calculo';
+import { Caida, DIA, Eq, Equipos, Lugar, MES, Malla, P, Puesta, Tapa, aBorde, aLocal, aMapa, alSol, altura, area, buscar, caida, cerco, conCasa, deCaida, dentro, dist, entra, esquinas, gradiente, horasSol, horizonte, inclinacion, invierno, mancha, mejorFrente, perimetro, revisa, separados, solCasa, ubica } from './calculo';
 import { bajaAlturas } from './alturas';
 import { Puesta3, casas, trae } from './casa';
 import { camara, dibuja, olvida } from './vista';
 
 /* ========== ESTADO ========== */
-interface Est1 { lat: number; lon: number; des: P[]; listo: boolean; malla: Malla | null; lejos: number[]; casa: string; man: number[]; c: P | null; az: number; retiro: number; arb: number; medi: string; esq: number[]; eq: Equipos; mes: number; hora: number; ops: Lugar[] }
+interface Est1 { lat: number; lon: number; des: P[]; listo: boolean; malla: Malla | null; lejos: number[]; casa: string; man: number[]; c: P | null; az: number; retiro: number; arb: number; /** cerco: alto y portón */ hcer: number; pcer: number; medi: string; esq: number[]; eq: Equipos; mes: number; hora: number; ops: Lugar[] }
 const G = casas(), nu = (v: unknown, a: number, b: number, d: number) => typeof v == 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d, pto = (v: any): v is P => Array.isArray(v) && v.length == 2 && v.every(x => typeof x == 'number' && isFinite(x));
 const EQS: [Eq, string, string][] = [['acc', 'Acceso', 'Portón o camino'], ['emp', 'Empalme', 'Poste de la red eléctrica'], ['pan', 'Paneles', 'Paneles solares'], ['gen', 'Generador', 'Generador de respaldo'], ['eol', 'Viento', 'Turbina de viento'], ['tom', 'Toma', 'Toma de agua en el estero'], ['tur', 'Turbina', 'Turbina de agua'], ['poz', 'Pozo', 'Pozo o vertiente'], ['fos', 'Fosa', 'Fosa séptica y drenes']];
 function sano(g: any): Est1 {
-  const o: Est1 = { lat: -39.3, lon: -72.3, des: [], listo: false, malla: null, lejos: [], casa: Object.keys(G)[0] ?? 'M', man: [8, 6, 3.5], c: null, az: 0, retiro: 5, arb: 0, medi: 'no', esq: [0, 0, 0, 0], eq: {}, mes: 5, hora: 12, ops: [] }; if (!g || typeof g != 'object') return o;
+  const o: Est1 = { lat: -39.3, lon: -72.3, des: [], listo: false, malla: null, lejos: [], casa: Object.keys(G)[0] ?? 'M', man: [8, 6, 3.5], c: null, az: 0, retiro: 5, arb: 0, hcer: 1.8, pcer: 3, medi: 'no', esq: [0, 0, 0, 0], eq: {}, mes: 5, hora: 12, ops: [] }; if (!g || typeof g != 'object') return o;
   o.lat = nu(g.lat, -66, 66, o.lat); o.lon = nu(g.lon, -180, 180, o.lon); if (Array.isArray(g.des)) o.des = g.des.filter(pto).slice(0, 60); o.listo = !!g.listo && o.des.length > 2; const m = g.malla; if (m && m.n > 1 && m.n < 100 && m.paso > 0 && Array.isArray(m.z) && m.z.length == m.n ** 2) o.malla = m; if (Array.isArray(g.lejos)) o.lejos = g.lejos.map(Number);
-  if (g.casa == 'M' || G[g.casa]) o.casa = g.casa; if (Array.isArray(g.man) && g.man.length == 3) o.man = g.man.map((x: unknown, i: number) => nu(x, 2, 30, o.man[i])); if (pto(g.c)) o.c = g.c; o.az = nu(g.az, 0, 359, 0); o.retiro = nu(g.retiro, 0, 50, 5); o.arb = nu(g.arb, 0, 50, 0); o.medi = g.medi == 'si' ? 'si' : 'no'; if (Array.isArray(g.esq) && g.esq.length == 4) o.esq = g.esq.map((x: unknown) => nu(x, -10, 10, 0)); for (const [k] of EQS) if (pto(g.eq?.[k])) o.eq[k] = g.eq[k]; o.mes = Math.round(nu(g.mes, 0, 11, 5)); o.hora = nu(g.hora, 4, 21, 12); return o;
+  if (g.casa == 'M' || G[g.casa]) o.casa = g.casa; if (Array.isArray(g.man) && g.man.length == 3) o.man = g.man.map((x: unknown, i: number) => nu(x, 2, 30, o.man[i])); if (pto(g.c)) o.c = g.c; o.az = nu(g.az, 0, 359, 0); o.retiro = nu(g.retiro, 0, 50, 5); o.arb = nu(g.arb, 0, 50, 0); o.hcer = nu(g.hcer, .5, 3, 1.8); o.pcer = nu(g.pcer, 0, 12, 3); o.medi = g.medi == 'si' ? 'si' : 'no'; if (Array.isArray(g.esq) && g.esq.length == 4) o.esq = g.esq.map((x: unknown) => nu(x, -10, 10, 0)); for (const [k] of EQS) if (pto(g.eq?.[k])) o.eq[k] = g.eq[k]; o.mes = Math.round(nu(g.mes, 0, 11, 5)); o.hora = nu(g.hora, 4, 21, 12); return o;
 }
 let S = sano(lee('sitio')), K: Puesta3 = trae(S.casa, S.man), zoom = 'cerca', bajando = false, tapa: Tapa = () => 0, Q: Caida = deCaida(0, 0);
 const guarda = () => graba('sitio', { ...S, ops: [] }), n1 = (x: number) => f(x, 1), ORI = ['norte', 'noreste', 'este', 'sureste', 'sur', 'suroeste', 'oeste', 'noroeste'], ori = (a: number) => ORI[Math.round(((a % 360) + 360) % 360 / 45) % 8], hora = (h: number) => `${Math.floor(h)}:${String(Math.round(h % 1 * 60)).padStart(2, '0')}`;
@@ -72,6 +72,10 @@ function terrenoHTML() {
   $('#guia').textContent = bajando ? 'Bajando las alturas del terreno…' : S.listo ? S.malla ? 'Listo. Arrastra una esquina si hay que corregirla.' : 'Faltan las alturas. Necesitas internet solo esta vez.' : S.des.length ? S.des.length < 3 ? `Llevas ${S.des.length}. Marca al menos tres esquinas.` : `Llevas ${S.des.length} esquinas. Cuando estén todas, toca «Cerrar el deslinde».` : 'Acerca el mapa a tu terreno y toca cada esquina, en orden.';
   $('#bdes').innerHTML = S.listo ? `${S.malla || bajando ? '' : '<button class="boton fuerte" data-a="alturas">Bajar alturas</button>'}${S.malla ? '<button class="boton fuerte" data-a="sigue">Buscar dónde construir</button>' : ''}<button class="boton" data-a="abre">Agregar esquinas</button><button class="boton" data-a="borra">Borrar el deslinde</button>` : `<button class="boton fuerte" data-a="cierra" ${S.des.length < 3 ? 'disabled' : ''}>Cerrar el deslinde</button><button class="boton" data-a="quita" ${S.des.length ? '' : 'disabled'}>Quitar la última</button>`;
   const z = S.malla && S.listo ? S.des.map(p => altura(S.malla!, p)) : null, a = area(S.des); $('#resumen').innerHTML = S.des.length > 2 ? [[a >= 1e4 ? `${f(a / 1e4)} ha` : `${fp(a)} m²`, 'de terreno'], [`${fp(perimetro(S.des))} m`, 'de cerco'], ...(z ? [[`${fp(z.reduce((x, y) => x + y) / z.length)} m`, 'sobre el mar'], [`${n1(Math.max(...z) - Math.min(...z))} m`, 'entre la esquina más alta y la más baja']] : [])].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('') : '';
+}
+function cercoHTML() {
+  $('#dcer').hidden = !S.listo; if (!S.listo) return; const c = cerco(perimetro(S.des), S.hcer, S.pcer); $('#cerres').textContent = `${fp(c.varas)} m de varas`;
+  $('#cerc').innerHTML = linea('Largo sin el portón', `${fp(c.L)} m`) + linea('Varas de 25 mm, paradas y juntas', `${fp(c.n)} (${fp(c.varas)} m)`) + linea(`Postes de ${f(c.lPoste, 1)} m, cada 2 m`, fp(c.postes)) + linea(`Travesaños, ${c.filas} hileras`, `${fp(c.trav)} m`) + linea('Tornillos finos', fp(c.torn)) + '<p class="nota">Poste impregnado, enterrado 70 cm. Deja las varas 5 cm sobre el suelo para que no se pudran. Se puede cercar solo una parte: calcula en proporción.</p>';
 }
 function formCasa() {
   $('#fcasa').innerHTML = `<div class="campo ancho"><label for="s-casa">Casa</label><select id="s-casa" data-s="casa">${opciones([...Object.entries(G).map(([k, x]) => [k, esc(`${x.tipo}: ${x.n}`)]), ['M', 'Otra, con medidas a mano']], S.casa)}</select></div>` + (S.casa == 'M' ? ['Largo (m)', 'Ancho (m)', 'Altura (m)'].map((t, i) => `<div class="campo"><label for="m${i}">${t}</label><input id="m${i}" type="number" inputmode="decimal" step="any" data-m="${i}" value="${S.man[i]}"></div>`).join('') : '') + campo('retiro', 'Distancia mínima al deslinde (m)', S.retiro) + campo('arb', 'Alto de los árboles en el deslinde (m, 0 = no hay)', S.arb);
@@ -130,7 +134,7 @@ function pasaCasa() { if (!K.inclina || Q.desn > 4) return false; const k = CLAV
 function pasaTodo() { const c = lee('confort'), i = lee('instal'); pasaCasa(); ponTerreno({ lat: S.lat }); if (c?.el) graba('confort', { ...c, lat: S.lat, frente: S.az }); graba('instal', { ...clon(DEF), man: [8, 6, 2.5], ...(i ?? {}), casa: S.casa, ...paraInstal() }); toast('Datos pasados a tus calculadoras') }
 
 function render() {
-  cuenta(); const v = visible(); if (v == 'medidas') terrenoHTML(); if (v == 'casa') casaHTML(); if (v == 'sol') solHTML(); if (v == 'equipos') equiposHTML(); if (v == 'final') finalHTML(); pintaDes(); pintaOps(); pintaCasa(); pintaEq(); guarda();
+  cuenta(); const v = visible(); if (v == 'medidas') { terrenoHTML(); cercoHTML() } if (v == 'casa') casaHTML(); if (v == 'sol') solHTML(); if (v == 'equipos') equiposHTML(); if (v == 'final') finalHTML(); pintaDes(); pintaOps(); pintaCasa(); pintaEq(); guarda();
 }
 function ve(t: string) { para(); $$('nav button').forEach(x => x.setAttribute('aria-selected', String(x.dataset.t == t))); $$('.panel').forEach(p => p.classList.toggle('activo', p.id == t)); const h = $(`#${t} [data-mapa]`), cm = $('#cajamapa'); if (h) h.append(cm); else if (t == 'medidas') $('#medidas').prepend(cm); if (t == 'casa') formCasa(); render(); scrollTo(0, 0); if (cm.offsetParent) encuadra() }
 
@@ -153,6 +157,7 @@ document.addEventListener('click', e => {
 const ponCentro = (k: Eq): P => { const c = mapa.getCenter(), p = xy(c); return Object.entries(S.eq).some(([i, q]) => i != k && q && dist(q, p) < 2) ? [p[0] + 6, p[1] - 6] : p };
 document.addEventListener('input', e => {
   const t = e.target as HTMLInputElement, d = t.dataset; if (t.id == 'mes') { S.mes = +t.value; solHTML(); guarda() } else if (t.id == 'hora') { para(); S.hora = +t.value; solHTML(false); guarda() } else if (t.id == 'az') { S.az = +t.value; render() }
+  else if (d.c) { const v = num(t.value, d.c == 'hcer' ? [.5, 3] : [0, 12]); if (v !== null) { S[d.c as 'hcer'] = v; cercoHTML(); guarda() } }
   else if (d.n) { const v = num(t.value, [0, 50]); if (v !== null) { (S as any)[d.n] = v; S.ops = []; render() } } else if (d.m) { const v = num(t.value, [2, 30]); if (v !== null) { S.man[+d.m] = v; olvida(); K = trae('M', S.man); S.ops = []; render() } } else if (d.e) { const v = num(t.value, [-10, 10]); if (v !== null) { S.esq[+d.e] = v; render() } }
 });
 document.addEventListener('change', e => {
@@ -160,4 +165,4 @@ document.addEventListener('change', e => {
   else if (t.id == 'coord') { const m = t.value.match(/-?\d+(?:\.\d+)?/g)?.map(Number); if (m && m.length >= 2 && Math.abs(m[0]) <= 66 && Math.abs(m[1]) <= 180) mapa.setView([m[0], m[1]], 18); else toast('Escribe latitud y longitud, separadas por coma') }
 });
 girable($<HTMLCanvasElement>('#cerro'), camara, 1.3, pinta3); let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(() => { if (visible() == 'sol') solHTML(); else mapa.invalidateSize() }, 120) });
-if (!S.des.length) { const la = terreno()?.lat; if (la) mapa.setView([la, la < -17 && la > -56 ? -72.3 : S.lon], 9) } formCasa(); render(); if (S.des.length) encuadra(); if (S.listo && !S.malla) alturas();
+if (!S.des.length) { const la = terreno()?.lat; if (la) mapa.setView([la, la < -17 && la > -56 ? -72.3 : S.lon], 9) } $<HTMLInputElement>('#hcer').value = String(S.hcer); $<HTMLInputElement>('#pcer').value = String(S.pcer); formCasa(); render(); if (S.des.length) encuadra(); if (S.listo && !S.malla) alturas();

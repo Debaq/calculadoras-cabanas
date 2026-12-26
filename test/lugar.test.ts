@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { Malla, P, aBorde, aLocal, aMapa, altura, area, buscar, caida, dentro, ejes, esquinas, gradiente, horasSol, horizonte, horizonteLejano, mancha, mejorFrente, perimetro, rayo, revisa, rumbo, separados, solCasa, ubica } from '../src/lugar/calculo';
+import { Malla, P, aBorde, aLocal, aMapa, altura, area, buscar, caida, cerco, dentro, ejes, esquinas, gradiente, horasSol, horizonte, horizonteLejano, mancha, mejorFrente, perimetro, rayo, revisa, rumbo, separados, solCasa, ubica } from '../src/lugar/calculo';
 import { largoDia, radiacion, sol } from '../src/confort/calculo';
 const Q: P[] = [[0, 0], [100, 0], [100, 80], [0, 80]], cero = Array(72).fill(0), nada = () => 0, malla = (z: (x: number, y: number) => number): Malla => { const n = 61, paso = 6, x0 = -130, y0 = -140; return { n, paso, x0, y0, z: Array.from({ length: n * n }, (_, k) => z(x0 + k % n * paso, y0 + Math.floor(k / n) * paso)) } };
 it('deslinde a mano', () => {
@@ -31,3 +31,4 @@ it('equipos: respeta distancias y avisa', () => {
   expect(e.fos[1]).toBeLessThan(40); expect(e.gen[1]).toBeLessThan(40); expect(revisa(Q, m, k, e, { retiro: 5, torre: 10 }).filter(r => !r.ok)).toEqual([]);
   expect(revisa(Q, m, k, { fos: [50, 60], poz: [55, 65], gen: [54, 40], tom: [10, 10], tur: [10, 60] }, { retiro: 5, torre: 10 }).filter(r => !r.ok).length).toBe(4);
 });
+it('cerco de quila', () => { const c = cerco(103, 1.8, 3); expect(c.L).toBe(100); expect(c.n).toBe(4000); expect(c.varas).toBeCloseTo(7200); expect(c.postes).toBe(51); expect(c.trav).toBe(300) });

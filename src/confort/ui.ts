@@ -3,7 +3,7 @@ import './confort.css';
 import { $, $$, clon, esc, f, fp, suma } from '../comun/util';
 import { Capa, Cond, DIAS, EST, Elem, MATS, Sup, TI, TipoE, activas, condensa, espesorPara, ganancia, giros, humedad, largoDia, luzMedia, principal, radiacion, sol, tiro, transmitancia, ventilacion } from './calculo';
 import { LUGARES, Orient, ZONAS, Zona, clima, maxVent } from './norma';
-import { BASE, VENT, c, perdidas } from './base';
+import { BASE, capasDe, VENT, c, perdidas } from './base';
 import { Casa, guardadas, manual } from './casas';
 import { ponTerreno, terreno } from '../comun/terreno';
 import { zonaSismica } from '../comun/sismo';
@@ -14,7 +14,7 @@ const DEF: Est = { casa: '', man: [8, 6, 2.5, 3, 3, 2, 1], lugar: '', zona: 'F',
 const clave = (l: typeof LUGARES[0]) => `${l.comuna}${l.lim ? ` (${l.lim})` : ''}`;
 let S: Est = clon(DEF), el: TipoE = 'muro', casas = guardadas(), nuevo = true;
 try { const g = JSON.parse(localStorage.getItem('confort') || 'null'); if (g?.el) { S = { ...clon(DEF), ...g }; nuevo = false } } catch { /* sin almacenamiento */ }
-if (!S.casa || S.casa != 'M' && !casas[S.casa]) { S.casa = Object.keys(casas)[0] ?? 'M'; if (nuevo && S.casa != 'M') S.el = clon(BASE[S.casa]) }
+if (!S.casa || S.casa != 'M' && !casas[S.casa]) { S.casa = Object.keys(casas)[0] ?? 'M'; if (nuevo && S.casa != 'M') S.el = capasDe(S.casa, casas[S.casa]) }
 if (nuevo) { const t = terreno()?.lugar, l = LUGARES.find(x => clave(x) == t) ?? LUGARES.find(x => x.comuna == 'Villarrica'); if (l) { S.lugar = clave(l); S.zona = l.zona; S.lat = l.lat } }
 const casa = (): Casa => S.casa == 'M' ? manual(S.man[0], S.man[1], S.man[2], S.man.slice(3)) : casas[S.casa];
 if (nuevo) { const k = casa(); S.dorm = k.dorm; S.banos = Math.max(1, k.banos) }
@@ -142,7 +142,7 @@ document.addEventListener('click', e => {
   if (d.t) { $$('nav button').forEach(x => x.setAttribute('aria-selected', String(x == b))); $$('.panel').forEach(p => p.classList.toggle('activo', p.id == d.t)); render(); scrollTo(0, 0); $('.der').scrollTop = 0 }
   else if (d.el) { el = d.el as TipoE; render() } else if (d.cq) { if (C.length > 1) C.splice(+d.cq, 1); render() } else if (d.cs) mueve(+d.cs, +d.cs - 1); else if (d.cb) mueve(+d.cb, +d.cb + 1);
   else if (b.id == 'mascapa') { C.push(c('osb', 11)); render() } else if (b.id == 'ajusta') { C[principal(S.el[el])].e = +d.e!; render() } else if (b.id == 'gira') { S.frente = +d.az!; $<HTMLInputElement>('#n-frente').value = d.az!; render() }
-  else if (b.id == 'solbase') { S.el = clon(BASE[S.casa] ?? BASE.A); render(); const o = $('#toast'); o.textContent = 'Capas cargadas'; o.classList.add('ver'); setTimeout(() => o.classList.remove('ver'), 2000) } else if (b.id == 'imprimir') print();
+  else if (b.id == 'solbase') { S.el = capasDe(S.casa, casas[S.casa]); render(); const o = $('#toast'); o.textContent = 'Capas cargadas'; o.classList.add('ver'); setTimeout(() => o.classList.remove('ver'), 2000) } else if (b.id == 'imprimir') print();
   else if (d.ter == 'guarda') { ponTerreno({ lugar: S.lugar, zona: S.zona, lat: S.lat, zsis: zonaSismica(S.lugar) }); render() } else if (d.ter == 'usa') { const l = LUGARES.find(x => clave(x) == terreno()?.lugar); if (l) { S.lugar = clave(l); S.zona = l.zona; S.lat = l.lat; armaForm(); render() } }
 });
 addEventListener('beforeprint', () => render(true));

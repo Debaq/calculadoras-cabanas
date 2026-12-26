@@ -18,6 +18,8 @@ export const rumbo = (a: P, b: P) => (Math.atan2(b[0] - a[0], b[1] - a[1]) / R +
 /* ========== DESLINDE ========== */
 export const area = (d: P[]) => Math.abs(d.reduce((s, a, i) => { const b = d[(i + 1) % d.length]; return s + a[0] * b[1] - b[0] * a[1] }, 0)) / 2;
 export const perimetro = (d: P[]) => d.reduce((s, a, i) => s + dist(a, d[(i + 1) % d.length]), 0);
+/** Cerco de varas de quila paradas y juntas (25 mm), con postes cada 2 m y travesaños. */
+export function cerco(per: number, h: number, porton: number) { const L = Math.max(0, per - porton), n = Math.ceil(L / .025), tr = h > 1.5 ? 3 : 2; return { L, postes: Math.ceil(L / 2) + 1, lPoste: h + .7, trav: L * tr, filas: tr, n, varas: n * h, torn: n * tr } }
 export function dentro(d: P[], [x, y]: P) { let r = false; d.forEach((a, i) => { const b = d[(i + 1) % d.length]; if (a[1] > y != b[1] > y && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) r = !r }); return r }
 export const aBorde = (d: P[], p: P) => Math.min(...d.map((a, i) => { const b = d[(i + 1) % d.length], l = dist(a, b) ** 2, t = l ? lim(((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / l) : 0; return dist(p, [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]) }));
 /** Distancia al deslinde mirando hacia un rumbo. */

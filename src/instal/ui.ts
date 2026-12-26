@@ -6,7 +6,7 @@ import { barra, linea, opciones } from '../comun/app';
 import { C, hoja } from '../comun/hoja';
 import { Item, ponPrecio, precio, relee } from '../comun/precios';
 import { terreno } from '../comun/terreno';
-import { BASE, VENT, perdidas } from '../confort/base';
+import { capasDe, VENT, perdidas } from '../confort/base';
 import { Elem, TI, TipoE, transmitancia, ventilacion } from '../confort/calculo';
 import { CLAVE, Casa, guardadas, manual } from '../confort/casas';
 import { LUGARES, ZONAS, Zona, clima } from '../confort/norma';
@@ -33,7 +33,7 @@ const casa = () => S.casa == 'M' ? manual(S.man[0], S.man[1], S.man[2], [3, 3, 2
 /** Calor y lugar: los de Clima y confort si revisó esta misma casa; si no, capas típicas y el terreno guardado. */
 function obra(): Obra {
   const c = lee('confort'), t = terreno(), mia = c?.el && c.casa == S.casa, zona = (c?.zona in ZONAS ? c.zona : t?.zona || 'F') as Zona, nom = String(c?.lugar ?? t?.lugar ?? ''), l = LUGARES.find(x => nom == x.comuna || nom.startsWith(x.comuna + ' (')), [Te] = clima(zona, l?.comuna ?? '');
-  const el = (mia ? c.el : BASE[S.casa] ?? BASE.A) as Record<TipoE, Elem>, U = { muro: transmitancia(el.muro, 'muro'), techo: transmitancia(el.techo, 'techo'), piso: transmitancia(el.piso, 'piso') }, Q = ventilacion(mia ? c.dorm : K.dorm, mia ? c.banos : Math.max(1, K.banos), mia ? c.coc : 12).Q * 3.6;
+  const el = (mia ? c.el : capasDe(S.casa, K)) as Record<TipoE, Elem>, U = { muro: transmitancia(el.muro, 'muro'), techo: transmitancia(el.techo, 'techo'), piso: transmitancia(el.piso, 'piso') }, Q = ventilacion(mia ? c.dorm : K.dorm, mia ? c.banos : Math.max(1, K.banos), mia ? c.coc : 12).Q * 3.6;
   const te = K.sup.filter(s => s.inc < 90 && s.area > .1), a = suma(te, s => s.area); T0 = Te;
   return { piso: K.piso, alto: K.alto, dorm: K.dorm, banos: K.banos, inc: a ? suma(te, s => s.inc * s.area) / a : 0, redondo: K.tipo == 'Domo', calor: suma(perdidas(K, U, VENT[mia ? c.ven : 'dvh']?.U ?? 2.8, Q), x => x[1]) * (TI - Te), lat: typeof c?.lat == 'number' ? c.lat : t?.lat || -39.3 };
 }

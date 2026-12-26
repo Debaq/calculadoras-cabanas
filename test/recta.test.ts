@@ -51,3 +51,9 @@ it('techo de paja y muros de colihue', () => {
   expect(id).toEqual(expect.arrayContaining(['paj', 'ama', 'colv', 'cola'])); expect(id).not.toContain('sid'); expect(id).not.toContain('tejm'); expect(M.res.casa - N.res.casa).toBeGreaterThan(M.aTecho * 30);
   expect(M.av.some(a => /más pendiente/.test(a.t))).toBe(false); expect(modelo(S({ cub: 'paja', pend: 30 })).av.some(a => /más pendiente/.test(a.t))).toBe(true); expect(i.find(x => x.id == 'colv')!.c).toBeGreaterThan(M.aMuros / .025);
 });
+it('quincha y quila por dentro', () => {
+  const a = S({}), b = S({ int: 'barro', rtab: 'barro', rcie: 'quila', rbar: 'quila' }), M = modelo(a), N = modelo(b), i = materiales(b, N).flatMap(g => g.i), c = (id: string) => i.find(x => x.id == id)?.c ?? 0, k = 1 + b.merma / 100, m2 = N.aMuros + 2 * N.aTab;
+  expect(c('rev')).toBe(0); expect(c('tab')).toBe(0); expect(c('tieb')).toBeCloseTo(m2 * .04 * k * .8, 0); expect(c('quib')).toBeCloseTo(m2 / .1 * k, -1); expect(c('quin')).toBeCloseTo(N.aPiso / N.cos / .025 * k, -2);
+  expect(N.res.casa - M.res.casa).toBeCloseTo(N.aMuros * 59 + (N.aTab + N.nPI * 1.6) * 2 * 59 + b.W * b.L / N.cos * 5, -2); expect(N.av.some(x => /tabique de quincha pesa/.test(x.t))).toBe(true); expect(N.sup).toBeGreaterThan(M.sup);
+  expect(new Set(i.map(x => x.id)).size).toBe(i.length); expect(modelo(corrige(b)).lat.rev.every(r => r.u <= 1)).toBe(true); expect(modelo(S({ int: 'barro', apoyo: 'ruedas' })).av.some(x => /se parte/.test(x.t))).toBe(true);
+});
