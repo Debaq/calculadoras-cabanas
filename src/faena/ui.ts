@@ -15,14 +15,17 @@ import type { Grupo } from '../comun/precios';
 import { Hoja, Pz, cortes, cuando, espera, faltan, listas, materiales, sana } from './calculo';
 import { Foto, achica, borra, de, guarda } from './fotos';
 import { ficha } from './pasos';
+import { Datos as DatosU, deEtapa, uniones } from '../uniones/fichas';
+import { botonesUnion, escuchaUniones } from '../uniones/ver';
 
 const O = obras(), HU = huerta(); let S = sanaObra(lee('obra')); if (S.casa != 'M' && !O[S.casa]) S.casa = Object.keys(O)[0] ?? 'M';
 const D: Datos = { ...(S.casa == 'M' ? deCasa('M', { ...manual(S.man[0], S.man[1], S.man[2], [3, 3, 2, 1]), n: 'Mi casa' }) : O[S.casa]), ...extras(S, HU, calor()) }, P = programa(S, D), H = hoy();
 const B = sana(lee('bitacora')); B[S.casa] ??= {}; const hoja = (id: string): Hoja => B[S.casa][id] ??= { ok: [], n: [] };
 /** Piezas y materiales de la casa guardada; a mano no hay. */
-const casa = (() => { try { const s = lee(S.casa == 'E' ? 'escala' : CLAVE[S.casa])?.S; if (!s) return null; if (S.casa == 'E') { const x = E.completa(s), M = E.modelo(x); return { mat: E.materiales(x, M), pz: M.piezas as Pz[] } } const a = arma(S.casa as K, s, false); return { mat: a.mat as Grupo[], pz: (a.M.piezas ?? []) as Pz[] } } catch { return null } })();
+const casa = (() => { try { const s = lee(S.casa == 'E' ? 'escala' : CLAVE[S.casa])?.S; if (!s) return null; if (S.casa == 'E') { const x = E.completa(s), M = E.modelo(x); return { mat: E.materiales(x, M), pz: M.piezas as Pz[], ct: 0 } } const a = arma(S.casa as K, s, false); return { mat: a.mat as Grupo[], pz: (a.M.piezas ?? []) as Pz[], ct: (a.M.clavosT ?? 0) as number } } catch { return null } })();
 const nom = (s: string) => { if (!s) return ''; try { const n = S.casa == 'C' ? (NOMC as any)(s) : S.casa == 'D' ? NOMD(s) : (NOMA as any)(s); return n && n != 'undefined' && s.length > 2 ? `, ${n}` : '' } catch { return '' } };
 const FE = new Intl.DateTimeFormat('es-CL', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }), fe = (n: number) => FE.format(aFecha(n)), FC = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', timeZone: 'UTC' }), fc = (n: number) => FC.format(aFecha(n));
+const DU: DatosU = { mat: casa?.mat ?? [], pz: casa?.pz ?? [], clavosT: casa?.ct }, U = uniones(DU);
 let act = listas(P, S.hecho)[0]?.id ?? P.T[P.T.length - 1]?.id ?? '', fotos: Foto[] = [], sinFotos = false; const url = new Map<number, string>(), dire = (x: Foto) => { let u = url.get(x.id!); if (!u) url.set(x.id!, u = URL.createObjectURL(x.b)); return u };
 const avance = () => P.hh ? P.T.filter(t => S.hecho.includes(t.id)).reduce((s, t) => s + t.hh, 0) / P.hh : 0;
 const guardaB = () => { if (!graba('bitacora', B)) toast('No queda espacio en este equipo: no se guardó') };
@@ -40,12 +43,13 @@ function piezasHTML(t: Prog) {
 }
 function hoyHTML() {
   const t = P.T.find(x => x.id == act); if (!t) { $('#hoyc').innerHTML = '<p class="aviso">No hay etapas. Incluye alguna en Organizar la obra.</p>'; return }
-  const i = P.T.indexOf(t), F = ficha(t.id, D), h = hoja(t.id), he = S.hecho.includes(t.id), fal = faltan(P, t, S.hecho), cu = espera(P, t, B[S.casa], H), otras = listas(P, S.hecho).filter(x => x.id != t.id), nr = F.r.filter((_, j) => !h.ok.includes(`r${j}`)).length, mias = fotos.filter(x => x.tarea == t.id), termina = P.T.every(x => S.hecho.includes(x.id));
+  const i = P.T.indexOf(t), F = ficha(t.id, D), un = deEtapa(U, t.id, P.T.map(x => x.id)), h = hoja(t.id), he = S.hecho.includes(t.id), fal = faltan(P, t, S.hecho), cu = espera(P, t, B[S.casa], H), otras = listas(P, S.hecho).filter(x => x.id != t.id), nr = F.r.filter((_, j) => !h.ok.includes(`r${j}`)).length, mias = fotos.filter(x => x.tarea == t.id), termina = P.T.every(x => S.hecho.includes(x.id));
   $('#hoyc').innerHTML = `${termina ? '<p class="listo">Terminaste todas las etapas.</p>' : ''}<p class="donde">${fe(H)}. Etapa ${i + 1} de ${P.T.length}</p><h2 class="grande">${t.n}</h2>
   <p class="datos">${he ? 'Terminada' : `${cuando(t, H)}`}. ${t.u == 'obra' ? 'Son' : `${f(t.q, Number.isInteger(t.q) ? 0 : 1)} ${t.u},`} unas ${fp(t.hh)} horas de trabajo, ${t.per} ${t.per == 1 ? 'persona' : 'personas'} a la vez.</p>
   ${!he && fal.length ? `<p class="alto">Antes falta terminar: ${fal.map(x => `<button data-e="${x.id}">${x.n.toLowerCase()}</button>`).join(', ')}.</p>` : ''}${!he && cu ? `<p class="alto">El hormigón se puede cargar desde el ${fc(cu)}.</p>` : ''}${!he && t.ext ? '<p class="nota">Es trabajo al aire libre: mira el viento y la lluvia antes de partir.</p>' : ''}
   ${F.ojo ? `<p class="cuida"><b>Cuidado</b>${F.ojo}</p>` : ''}
   <h3>Qué hacer</h3>${F.p.map((x, j) => casilla(`p${j}`, x, h.ok.includes(`p${j}`))).join('')}
+  ${un.length ? `<h3>Uniones</h3>${botonesUnion(un)}` : ''}
   <h3>Herramientas</h3><p class="herr">${F.h.map(x => `<span>${x}</span>`).join('')}</p>
   <h3>Piezas y materiales</h3>${piezasHTML(t)}
   <h3>Revisa antes de seguir</h3>${F.r.map((x, j) => casilla(`r${j}`, x, h.ok.includes(`r${j}`))).join('')}
@@ -86,4 +90,4 @@ document.addEventListener('change', async e => {
   else if (t.id == 'luz') { quiere = t.checked; if (quiere) prende(); else { luz?.release(); luz = null } }
   else if (t.id == 'camara') { const a = [...t.files ?? []], tarea = act; t.value = ''; if (!a.length) return; document.body.dataset.ocupado = '1'; let ok = 0; for (const x of a) try { await guarda({ casa: S.casa, tarea, f: aISO(H), b: await achica(x) }); ok++ } catch { /* se avisa abajo */ } if (!$<HTMLTextAreaElement>('#nota')?.value.trim()) delete document.body.dataset.ocupado; if (ok) navigator.storage?.persist?.().catch(() => { /* el navegador decide */ }); await trae(); toast(ok == a.length ? ok == 1 ? 'Foto guardada' : `${ok} fotos guardadas` : `No se pudieron guardar ${a.length - ok} fotos`) }
 });
-render(); trae();
+escuchaUniones($('#hoyc'), () => ({ U, D: DU })); render(); trae();

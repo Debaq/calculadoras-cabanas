@@ -10,13 +10,13 @@ La app enseña cómo se construye. Cada cifra dice su origen y cada persona ve s
 - Medidas, planos, materiales, cortes, armado y versiones; interior en 3D en todas las casas y terreno en pendiente en las que van sobre apoyos.
 - ¿Qué casa me conviene?, Mi terreno, Organizar la obra y Modo obra.
 - Confort térmico, con humedad y ventilación; agua, luz y estufa; huerta, lluvia y gallinero; calefacción natural con 16 sistemas.
+- Fichas de uniones: 40 dibujos con sus clavos o pernos, pasos y error común, en Armado, Modo obra y la impresión.
 - Respaldo único, uso sin internet y actualización automática.
 
 ## 1. Lo próximo: construir de verdad
 
 | Qué | Para qué | Tamaño |
 |---|---|---|
-| Fichas de uniones | Cómo se une cada pieza: dibujo, tornillos o pernos, cantidad y error común. Enlazadas desde Armado y Modo obra | L |
 | Costo real contra presupuesto | Anotar cada compra en Modo obra y ver cuánto va y cuánto falta | M |
 | Precios reales | De 136 reglas de precio, 30 vienen de una tienda; el resto es estimado. Poner fecha y tienda en cada uno | M |
 | Construir con lo que hay | Partir de las maderas, tubos o ventanas que ya se tienen y proponer la casa | L |
@@ -44,7 +44,7 @@ La app enseña cómo se construye. Cada cifra dice su origen y cada persona ve s
 - [ ] Viento por zona según NCh432:2025. Hoy la presión la escribe la persona. (M)
 - [ ] Nieve cargada a un solo lado en la yurta. (S)
 - [ ] Viento en la copa del árbol. (M)
-- [ ] Torsión de plantas irregulares y revisión de cada unión. Depende de las fichas de uniones. (L)
+- [ ] Torsión de plantas irregulares y resistencia de cada unión. Las fichas dicen con qué se une; falta calcularlo. (L)
 - [ ] Tsunami, hielo y choque de objetos en el palafito: explicar el riesgo; el cálculo es de especialista. (S)
 - [ ] Quincha sin tablero: falta una resistencia al corte con respaldo. (Depende de encontrar la fuente)
 

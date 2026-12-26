@@ -2,10 +2,13 @@
  *  Cada casa entrega su cálculo, sus dibujos y su formulario. */
 import { $, $$, baja, clon, esc, f, fp, graba, lee, num, suma, toast } from './util';
 import { Compra, Tira } from './cortes';
-import { Grupo, Item, adopta, mezcla, ponPrecio, precio, relee, todos } from './precios';
+import { Grupo, adopta, mezcla, ponPrecio, precio, relee, todos } from './precios';
 import type { Lateral } from './lateral';
 import { CARGAS, Cargas, copiaCargas, distinto, ponTerreno, terreno } from './terreno';
 import { SUELOS } from './suelo';
+import { cant } from './cantidad';
+import { Datos as DatosU, Union, deGuia, uniones } from '../uniones/fichas';
+import { botonesUnion, escuchaUniones, fichaUnion } from '../uniones/ver';
 import { Camara, Cara, girable } from './tres';
 
 export interface Base extends Cargas { nombre: string; cotas: boolean; cotasPl: boolean }
@@ -35,7 +38,7 @@ export interface Casa<E extends Base, M> {
 }
 const BDEF: Costos = { mon: '$', mt: 'm2', mo: 0, tr: 0, ins: 0, hue: 0, cal: 0, per: 0, imp: 10, tax: 0 };
 const UNI: Record<string, string> = { un: 'unidad', rollos: 'rollo', paquetes: 'paquete', sacos: 'saco', L: 'litro', planchas: 'plancha' };
-export const cant = (x: Item) => `${f(x.c, Number.isInteger(x.c) ? 0 : 1)} ${x.u}`;
+export { cant };
 const boton = (e: Event) => (e.target as Element).closest<HTMLElement>('button');
 /** Cantidad de cada material para una etapa de la guía. */
 export const deLista = (mat: Grupo[], ids: string[], total: string[] = []): Etapa['ii'] => [...new Set(ids)].flatMap(id => { const x = mat.flatMap(g => g.i).find(x => x.id == id); return x ? [[x.nom, cant(x), total.includes(id)] as [string, string, boolean]] : [] });
@@ -128,15 +131,17 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
   }
 
   /* ---- guía de armado ---- */
+  let U: Union[] = [];
+  const datosU = (): DatosU => { const M = o.M() as any; return { mat: Mat, pz: M.piezas ?? [], clavosT: M.clavosT } };
   function etapaHTML(e: Etapa, i: number) {
-    const L = (a: Etapa['ii']) => `<ul>${a.map(([t, c, tot]) => `<li><span>${t}${tot ? ' <span class="nota">(total de la obra)</span>' : ''}</span><b>${c}</b></li>`).join('')}</ul>`;
-    return `<div class="etapa"><h2>${i + 1}. ${e.t}</h2><ol>${e.p.map(x => `<li>${x}</li>`).join('')}</ol>${e.ojo ? `<div class="ojo">${e.ojo}</div>` : ''}${e.zz.length ? `<h3>${o.etapaPiezas ?? 'Piezas'}</h3>${L(e.zz)}` : ''}${e.ii.length ? `<h3>Materiales</h3>${L(e.ii)}` : ''}</div>`;
+    const L = (a: Etapa['ii']) => `<ul>${a.map(([t, c, tot]) => `<li><span>${t}${tot ? ' <span class="nota">(total de la obra)</span>' : ''}</span><b>${c}</b></li>`).join('')}</ul>`, du = deGuia(U, e.t, G.map(x => x.t));
+    return `<div class="etapa"><h2>${i + 1}. ${e.t}</h2><ol>${e.p.map(x => `<li>${x}</li>`).join('')}</ol>${e.ojo ? `<div class="ojo">${e.ojo}</div>` : ''}${e.zz.length ? `<h3>${o.etapaPiezas ?? 'Piezas'}</h3>${L(e.zz)}` : ''}${e.ii.length ? `<h3>Materiales</h3>${L(e.ii)}` : ''}${du.length ? `<div class="solo"><h3>Uniones</h3>${botonesUnion(du)}</div>` : ''}</div>`;
   }
   function guiaHTML() {
-    G = o.guia(mat()); etapa = Math.max(1, Math.min(etapa, G.length));
+    G = o.guia(mat()); U = uniones(datosU()); etapa = Math.max(1, Math.min(etapa, G.length));
     $('#pasos').innerHTML = G.map((e, i) => `<button data-et="${i + 1}" class="${i + 1 < etapa ? 'hecho' : ''}" ${i + 1 == etapa ? 'aria-current="step"' : ''} aria-label="Etapa ${i + 1}: ${e.t}">${i + 1}</button>`).join('');
     $('#etapa').innerHTML = etapaHTML(G[etapa - 1], etapa - 1); $<HTMLButtonElement>('#ant').disabled = etapa == 1; $<HTMLButtonElement>('#sig').disabled = etapa == G.length;
-    if (imprimiendo) $('#guiaimp').innerHTML = G.map(etapaHTML).join('');
+    if (imprimiendo) $('#guiaimp').innerHTML = G.map(etapaHTML).join('') + (U.length ? `<h2>Uniones</h2>${U.map(u => fichaUnion(u, datosU(), 340)).join('')}` : '');
     if ($('#armado').offsetParent) { carasG = o.escena(G[etapa - 1].n); pintaGuia() }
   }
 
@@ -202,6 +207,7 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
     $('#capas3d').onclick = e => { const b = boton(e); if (!b) return; o.ponCapa(b.dataset.c!); $$('#capas3d button').forEach(x => x.setAttribute('aria-pressed', String(x == b))); vista() };
     $$('[data-cotas]').forEach(b => b.onclick = () => { const k = b.dataset.cotas as 'cotas' | 'cotasPl', S = o.S(); S[k] = !S[k]; marcaCotas(); guardar(); k == 'cotas' ? pinta3D() : dibujaPlanos() });
     $('#segmat').onclick = e => { const b = boton(e); if (!b) return; $$('#segmat button').forEach(x => { x.setAttribute('aria-pressed', String(x == b)); $('#' + x.dataset.m).hidden = x != b }); pintaPanel() };
+    escuchaUniones($('#etapa'), () => ({ U, D: datosU() }));
     const ir = (n: number) => { etapa = n; guiaHTML() };
     $('#pasos').onclick = e => { const b = boton(e); if (b) ir(+b.dataset.et!) }; $('#ant').onclick = () => ir(etapa - 1); $('#sig').onclick = () => { ir(etapa + 1); window.scrollTo(0, 0); $('.der').scrollTop = 0 };
     $('#laminas').addEventListener('click', e => { const dib = (e.target as Element).closest('.dib'); if (dib) { amplia(dib); return } const b = (e.target as Element).closest<HTMLElement>('[data-svg]'); if (b) baja(b.dataset.svg!.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ /g, '-') + '.svg', b.closest('.lamina')!.querySelector('svg')!.outerHTML, 'image/svg+xml') });

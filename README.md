@@ -164,3 +164,10 @@ MIT. Ver `LICENSE`. Los resultados son de anteproyecto: la estructura definitiva
 - Una casa nueva muestra modelo, tamaño, resultados y avisos; el resto queda en una lista con su valor y se abre al tocarlo. Quien ya tenía un proyecto ve todos los detalles. La elección se guarda en `vista` (`src/comun/app.ts`).
 - El 3D tiene vista interior en casa en A, domo, cabañas y yurta: solo se dibujan las caras que miran a la cámara. `Cara.tras` cambia el orden al mirar desde el fondo.
 - `node test/simple.mjs URL [páginas]` recorre ambas cosas a 360 y 1300 px.
+
+## Uniones
+
+- `src/uniones`: `fichas.ts` (qué uniones lleva cada casa, según sus piezas y materiales, sin DOM), `dibujos.ts` (perspectiva en SVG) y `ver.ts` (ventana). Salen en Armado, Modo obra y la impresión. Pruebas: `test/uniones.test.ts` y `node test/uniones.mjs URL carpeta`.
+- Clavos: tabla R602.3(1) del IRC, con el clavo chileno igual o más grueso (90 × 3,9, 75 × 3,5 y 65 × 3,1 mm). Clavo en diagonal: manual de CORMA.
+- Larguero y postes de baranda: DCA 6 del American Wood Council. Perno a la punta de la pieza: 7 diámetros en tracción (NDS).
+- Cada fijación dice su origen. No se calcula la resistencia de la unión, salvo cabio con tirante, larguero y postes de baranda.
