@@ -78,6 +78,16 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 - Invernadero: poste empotrado con 0,8 de la presión del viento, y cabio con nieve; flexión admisible de 7 MPa más 15 %.
 - En «Mi terreno»: gallinero y compostera a 20 m del pozo, gallinero a 8 m de la casa y huerta a 5 m de la fosa (supuestos).
 
+## Calefacción natural
+
+- `src/calor`: `calculo.ts` (balance, sistemas y medidas, sin DOM), `fichas.ts` (pasos, origen de cada dato, advertencias y compras), `dibujos.ts` (cortes), `clima.ts`, `datos.ts` y `ui.ts`. `src/confort/termica.ts` entrega las pérdidas de la casa a esta página y a Agua, luz y estufa. Pruebas: `test/calor.test.ts` y `node test/calor.mjs URL carpeta`.
+- Clima: temperatura media y sol global por mes, Open-Meteo (ERA5), cinco años. Sin datos usa Pucón 2021 a 2025.
+- Sol sobre un plano: difusa mensual de Erbs, reparto por hora de Collares-Pereira y Rabl, cielo isótropo y suelo con 20 % de reflejo. Descuenta los cerros si la casa está puesta en Mi terreno.
+- Balance: método mensual de ISO 13790. Inercia de 110 o 165 kJ/m²K, 60 W por persona y 2 W/m² de aparatos (supuestos).
+- Muro Trombe: régimen medio con vidrio, cámara y muro, por 0,6 para repetir el 13 % que NREL midió en Zion (supone 12 °C de diferencia allá). Las rejillas no suman calor.
+- Colector: medidas y rendimiento de Build It Solar; se cuenta 35 % en el año (supuesto). Invernadero: equilibrio medio, con 20 % del sol que pasa directo (supuesto).
+- Cohete: Evans y Jackson. Campana: Peter van den Berg y Yasin Gach. Rusa: en proporción a una de 1.900 ladrillos. Cocina con muro y masa: 0,5 kW/m² y 40 °C (supuestos).
+
 ## Respaldo, calendario y costo de la huerta
 
 - `src/comun/respaldo.ts`: un archivo con todo lo guardado. Al cargar se aceptan solo claves conocidas y texto sin signos de HTML; manda el archivo, y se conservan las versiones y precios que solo están en el equipo. Se puede deshacer. Pruebas: `test/respaldo.test.ts` y `node test/respaldo.mjs URL carpeta`.
@@ -94,7 +104,8 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 ## Mi terreno
 
 - `src/lugar`: `calculo.ts` (sin DOM), `alturas.ts` (mapa de alturas), `casa.ts` (trae la casa guardada), `vista.ts` (3D) y `ui.ts`. Pruebas: `test/lugar.test.ts` y `node test/lugar.mjs URL carpeta`, que necesita internet.
-- Mapa: Leaflet con imágenes de Esri o calles de OpenStreetMap. Alturas: Terrain Tiles de AWS, con un dato cada 30 m aproximadamente; quedan guardadas para usar sin internet. Las alturas medidas en las esquinas reemplazan a las del mapa.
+- Buscador: `src/lugar/buscador.ts`. Photon (OpenStreetMap), con el centro del mapa redondeado a 0,1°; si falla, Open-Meteo. También acepta coordenadas.
+- Mapa: Leaflet con imágenes y nombres de Esri, o calles de OpenStreetMap. Alturas: Terrain Tiles de AWS, con un dato cada 30 m aproximadamente; quedan guardadas para usar sin internet. Las alturas medidas en las esquinas reemplazan a las del mapa.
 - Mejor lugar: pendiente 40 %, sol del día más corto 35 %, que no sea un bajo 15 % y cercanía al acceso 10 %. Los pesos son un supuesto.
 - Sol: hora solar y cielo despejado. Cuenta cerros hasta 7 km, lomas cercanas y, si se indican, árboles en el deslinde. No cuenta aleros ni tabiques.
 - Distancias supuestas: generador a 6 m de la casa, torre de viento a su propia altura de la casa y del deslinde, fosa a 20 m del pozo.

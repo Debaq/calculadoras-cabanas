@@ -16,14 +16,13 @@
   <h1>Mi terreno</h1>
 </header>
 <section class="panel activo" id="medidas">
-  <div id="cajamapa"><div id="mapa" aria-label="Mapa del terreno"></div><div class="mandos" id="capamapa"><div class="seg"><button data-capa="sat" aria-pressed="true">Satélite</button><button data-capa="osm" aria-pressed="false">Calles</button></div><button class="boton" id="centra">Ver todo</button></div></div>
+  <div id="cajamapa"><form id="buscador" role="search"><label class="oculto" for="lugar">Buscar un lugar</label><input id="lugar" type="search" enterkeyhint="search" autocomplete="off" placeholder="Pueblo, camino, lago o coordenadas"><button class="boton fuerte" id="buscal">Buscar</button><button type="button" class="boton" id="gps">Mi ubicación</button></form><div id="halla" role="status"></div><div id="mapa" aria-label="Mapa del terreno"></div><div class="mandos" id="capamapa"><div class="seg"><button data-capa="sat" aria-pressed="true">Satélite</button><button data-capa="osm" aria-pressed="false">Calles</button></div><button class="boton" id="nombres" aria-pressed="true">Nombres</button><button class="boton" id="centra">Ver todo</button></div></div>
   <h2>Deslinde</h2>
   <p id="guia" role="status"></p>
   <div class="botones" id="bdes"></div>
-  <details id="dir"><summary>Ir a un lugar <small>GPS o coordenadas</small></summary><div class="cuerpo"><div class="botones"><button class="boton" id="gps">Usar mi ubicación</button></div><div class="campo ancho"><label for="coord">Latitud y longitud, como las copia Google Maps</label><input id="coord" placeholder="-39.3012, -71.9034" autocomplete="off"></div></div></details>
   <div class="resumen" id="resumen"></div>
   <details id="dcer" hidden><summary>Cerco de quila o colihue <small id="cerres"></small></summary><div class="cuerpo"><div class="campo"><label for="hcer">Alto (m)</label><input id="hcer" type="number" inputmode="decimal" step="any" data-c="hcer"></div><div class="campo"><label for="pcer">Ancho del portón (m)</label><input id="pcer" type="number" inputmode="decimal" step="any" data-c="pcer"></div><div id="cerc"></div></div></details>
-  <p class="nota">El deslinde y tu casa quedan solo en este dispositivo. Para mostrar el mapa y las alturas se consulta esa zona en servicios externos.</p>
+  <p class="nota">El deslinde y tu casa quedan solo en este dispositivo. Para mostrar el mapa y las alturas se consulta esa zona en servicios externos. El buscador envía lo que escribes y la zona aproximada del mapa.</p>
 </section>
 <nav role="tablist" aria-label="Secciones"><button role="tab" data-t="medidas" aria-selected="true">Terreno</button><button role="tab" data-t="casa" aria-selected="false">Casa</button><button role="tab" data-t="sol" aria-selected="false">Sol</button><button role="tab" data-t="equipos" aria-selected="false">Equipos</button><button role="tab" data-t="final" aria-selected="false">Resumen</button></nav>
 <div class="der">

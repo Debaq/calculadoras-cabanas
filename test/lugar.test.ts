@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { coordenadas, lee as leeSitios } from '../src/lugar/buscador';
 import { Malla, P, aBorde, aLocal, aMapa, altura, area, buscar, caida, cerco, dentro, ejes, esquinas, gradiente, horasSol, horizonte, horizonteLejano, mancha, mejorFrente, perimetro, rayo, revisa, rumbo, separados, solCasa, ubica } from '../src/lugar/calculo';
 import { largoDia, radiacion, sol } from '../src/confort/calculo';
 const Q: P[] = [[0, 0], [100, 0], [100, 80], [0, 80]], cero = Array(72).fill(0), nada = () => 0, malla = (z: (x: number, y: number) => number): Malla => { const n = 61, paso = 6, x0 = -130, y0 = -140; return { n, paso, x0, y0, z: Array.from({ length: n * n }, (_, k) => z(x0 + k % n * paso, y0 + Math.floor(k / n) * paso)) } };
@@ -37,4 +38,9 @@ it('huerta, gallinero y compost en el terreno', () => {
   for (const q of ['est', 'hue', 'inv', 'gal', 'com', 'len'] as const) { e[q] = ubica(q, m, cero, D, -39.3, k, e, o); expect(e[q], q).not.toBeNull(); expect(dentro(D, e[q])).toBe(true) }
   const d = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]); expect(d(e.gal, e.poz)).toBeGreaterThanOrEqual(20); expect(d(e.com, e.poz)).toBeGreaterThanOrEqual(20); expect(d(e.hue, e.inv)).toBeGreaterThan(8); expect(revisa(D, m, k, e, { retiro: 5, torre: 10 }).filter(x => !x.ok && !/estanque/.test(x.t))).toEqual([]);
   e.gal = [50, 60]; expect(revisa(D, m, k, e, { retiro: 5, torre: 10 }).some(x => !x.ok && /pozo/.test(x.t))).toBe(true);
+});
+it('buscador de lugares', () => {
+  expect(coordenadas('-39.3012, -71.9034')).toEqual([-39.3012, -71.9034]); expect(coordenadas('(-39.3 -71.9)')).toEqual([-39.3, -71.9]); expect(coordenadas('Ruta 199')).toBeNull(); expect(coordenadas('95, 10')).toBeNull();
+  const f = (p: object, c = [-71.7, -39.1]) => ({ properties: p, geometry: { coordinates: c } }), r = leeSitios({ features: [f({ name: 'Lago Caburgua', osm_key: 'natural', osm_value: 'lake', city: 'Pucón', state: 'Araucanía', extent: [-71.8, -39.05, -71.7, -39.2] }), f({ name: 'Lago Caburgua', osm_key: 'natural', osm_value: 'lake', city: 'Pucón', state: 'Araucanía' }), f({}), { x: 1 }, f({ name: 'X' }, [])] });
+  expect(r).toHaveLength(1); expect(r[0].det).toBe('Lago, Pucón, Araucanía'); expect(r[0].caja).toEqual([-39.2, -71.8, -39.05, -71.7]); expect(leeSitios(null)).toEqual([]);
 });

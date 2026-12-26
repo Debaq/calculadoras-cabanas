@@ -1,5 +1,9 @@
 :root{--pino:#c3d36a;--pino2:#75822a}
 #mapa{height:clamp(260px,46svh,460px);border:1px solid var(--linea);border-radius:8px;z-index:0;background:#dfe4e0}
+#buscador{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:8px}#buscador input{min-width:0;min-height:46px;border:1px solid var(--tinta2);border-radius:6px;background:#fff;padding:4px 12px;font-size:16px}#buscador .boton{min-height:46px;margin:0}#gps{grid-column:1/-1}.der #buscador,.der #halla{display:none}
+#halla:not(:empty){background:var(--papel);border:1px solid var(--linea);border-radius:8px;margin-bottom:8px}#halla p{margin:0;padding:10px 12px}.halla{display:block;width:100%;min-height:48px;text-align:left;border:0;border-top:1px solid var(--linea);background:none;padding:8px 12px}.halla:first-child{border-top:0}.halla small{display:block;font-size:13.5px;color:var(--tinta2)}
+#nombres[aria-pressed=true]{background:var(--tinta);color:#fff}#nombres:disabled{opacity:.45}.rotulo{background:#fff;border:0;border-radius:6px;padding:3px 8px;font:600 13px var(--txt);color:var(--tinta);box-shadow:0 1px 5px #0006}
+@media (min-width:600px){#buscador{grid-template-columns:1fr auto auto}#gps{grid-column:auto}}
 #cajamapa .mandos{margin:8px 0}#capamapa .boton{min-height:42px;font-size:14px}
 .leaflet-container{font:inherit}.leaflet-control-attribution{font-size:10.5px}
 .pin{display:grid;place-items:center;border-radius:50%;border:2px solid #fff;background:#25294a;color:#fff;font:700 12px/1 system-ui,sans-serif;box-shadow:0 1px 5px #0007;white-space:nowrap}
@@ -15,3 +19,4 @@
 @media (max-height:640px) and (max-width:999px){#v3{position:static}}
 @media (min-width:1000px){body.lugar{display:block;height:auto}.lugar #medidas{display:none;border:0;max-width:1000px;margin:0 auto;overflow:visible}.lugar #medidas.activo{display:block}.lugar nav{position:sticky;top:0}.lugar nav button[data-t=medidas]{display:block}.lugar .panel{max-width:1000px}.lugar .der{overflow:visible}#v3{top:61px}}
 @media print{#cajamapa,#v3{display:none}.lugar #final{display:block!important}}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

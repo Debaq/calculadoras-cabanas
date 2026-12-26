@@ -1,7 +1,7 @@
 /** Lluvia y evapotranspiración diarias de los últimos cinco años completos. Open-Meteo, reanálisis ERA5. */
 import type { Clima } from './calculo';
 import { mesDe } from './calculo';
-const pide = async (u: string) => { const r = await fetch(u, { signal: AbortSignal.timeout(45000) }); if (!r.ok) throw Error('clima'); return r.json() };
+export const pide = async (u: string) => { const r = await fetch(u, { signal: AbortSignal.timeout(45000) }); if (!r.ok) throw Error('clima'); return r.json() };
 export async function busca(n: string): Promise<{ lat: number; lon: number } | null> { const r = await pide(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(n)}&count=5&language=es`), x = r.results?.find((q: any) => q.country_code == 'CL') ?? r.results?.[0]; return x ? { lat: x.latitude, lon: x.longitude } : null }
 /** El punto se redondea a dos decimales, cerca de 1 km. */
 export async function bajaClima(lat: number, lon: number, n: string): Promise<Clima> {
