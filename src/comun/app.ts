@@ -77,7 +77,7 @@ function amplia(dib: Element) {
   d.onclick = e => { const v = (e.target as Element).closest<HTMLElement>('[data-v]')?.dataset.v; if (v == '0') cerrar(); else if (v) pon(v == '1' ? k * 1.4 : k / 1.4) }; d.onclose = () => d.remove(); d.showModal(); pon(1); pon(innerWidth < 1000 ? 2 : 1.4);
 }
 export function calculadora<E extends Base, M>(o: Casa<E, M>) {
-  let P: Record<string, number> = {}, B: Costos = { ...BDEF }, Pr: Proy<E>[] = [], Mat: Grupo[] = [], G: Etapa[] = [], etapa = 1, caras: Cara[] = [], carasG: Cara[] = [], previo: E | null = null, imprimiendo = false, pend = false;
+  let P: Record<string, number> = {}, B: Costos = { ...BDEF }, Pr: Proy<E>[] = [], Mat: Grupo[] = [], G: Etapa[] = [], etapa = 1, caras: Cara[] = [], carasG: Cara[] = [], previo: E | null = null, imprimiendo = false, pend = false, matViejo = true, espera = 0;
   const guardar = () => graba(o.clave, { S: o.S(), P, B }), guardaProy = () => graba(o.clave + '-proy', Pr), din = (v: number) => `${esc(B.mon)} ${fp(v)}`.trim(), visible = () => $$('.der .panel').find(p => p.classList.contains('activo'))?.id;
 
   /* ---- 3D ---- */
@@ -85,8 +85,10 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
   const vista = () => { caras = o.escena(o.capa()); pinta3D() };
 
   /* ---- materiales y costos ---- */
+  /** La lista se calcula solo si algo cambió desde la última vez. */
+  const mat = () => { if (matViejo) { Mat = o.materiales(o.S(), o.M()); adopta(Mat, P); matViejo = false } return Mat };
   function listaMat() {
-    Mat = o.materiales(o.S(), o.M()); adopta(Mat, P);
+    mat();
     $('#lista').innerHTML = Mat.map((g, i) => `<div class="grupo"><h3>${g.t}<span data-sub="${i}"></span></h3>${g.i.map(x => `<div class="item"><div>${x.nom}${x.det ? `<div class="det">${x.det}</div>` : ''}</div><div class="cant">${cant(x)}</div>${x.own ? '' : `<div class="precio"><label for="p-${x.id}">Precio por ${UNI[x.u] || x.u}</label><input id="p-${x.id}" type="number" inputmode="decimal" min="0" step="any" data-precio="${x.id}" placeholder="$ por ${UNI[x.u] || x.u}" value="${precio(x, P) || ''}"><output data-imp="${x.id}"></output></div>`}</div>`).join('')}</div>`).join('');
     totales();
   }
@@ -131,10 +133,10 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
     return `<div class="etapa"><h2>${i + 1}. ${e.t}</h2><ol>${e.p.map(x => `<li>${x}</li>`).join('')}</ol>${e.ojo ? `<div class="ojo">${e.ojo}</div>` : ''}${e.zz.length ? `<h3>${o.etapaPiezas ?? 'Piezas'}</h3>${L(e.zz)}` : ''}${e.ii.length ? `<h3>Materiales</h3>${L(e.ii)}` : ''}</div>`;
   }
   function guiaHTML() {
-    G = o.guia(Mat); etapa = Math.max(1, Math.min(etapa, G.length));
+    G = o.guia(mat()); etapa = Math.max(1, Math.min(etapa, G.length));
     $('#pasos').innerHTML = G.map((e, i) => `<button data-et="${i + 1}" class="${i + 1 < etapa ? 'hecho' : ''}" ${i + 1 == etapa ? 'aria-current="step"' : ''} aria-label="Etapa ${i + 1}: ${e.t}">${i + 1}</button>`).join('');
     $('#etapa').innerHTML = etapaHTML(G[etapa - 1], etapa - 1); $<HTMLButtonElement>('#ant').disabled = etapa == 1; $<HTMLButtonElement>('#sig').disabled = etapa == G.length;
-    $('#guiaimp').innerHTML = G.map(etapaHTML).join('');
+    if (imprimiendo) $('#guiaimp').innerHTML = G.map(etapaHTML).join('');
     if ($('#armado').offsetParent) { carasG = o.escena(G[etapa - 1].n); pintaGuia() }
   }
 
@@ -159,8 +161,12 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
   /* ---- ciclo ---- */
   const marcaCotas = () => $$('[data-cotas]').forEach(b => b.setAttribute('aria-pressed', String(!!o.S()[b.dataset.cotas as 'cotas' | 'cotasPl'])));
   const armaForm = () => { o.armaForm(); $<HTMLInputElement>('#nombre').value = o.S().nombre; marcaCotas() };
-  function render() { o.calcula(); o.muestra(); vista(); dibujaPlanos(); listaMat(); cortesHTML(); guiaHTML(); terrenoHTML(); if (visible() == 'proyectos') proyHTML(); guardar() }
-  const actualiza = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; render() }) };
+  // cada panel se arma solo cuando se ve; los demás quedan pendientes hasta que se abran
+  const PANEL: Record<string, () => void> = { planos: dibujaPlanos, vlista: listaMat, vcortes: cortesHTML, armado: guiaHTML, proyectos: proyHTML }, viejos = new Set<string>();
+  const pintaPanel = () => { const v = visible(), k = v == 'materiales' ? $('#vcortes').hidden ? 'vlista' : 'vcortes' : v; if (k && viejos.delete(k)) PANEL[k]?.() };
+  /** Con `escribiendo`, el panel de al lado (PC) espera una pausa. */
+  function render(escribiendo = false) { o.calcula(); matViejo = true; o.muestra(); vista(); terrenoHTML(); guardar(); for (const k in PANEL) viejos.add(k); clearTimeout(espera); if (escribiendo) espera = window.setTimeout(pintaPanel, 90); else pintaPanel() }
+  const actualiza = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; render(true) }) };
   const limpia = () => { $('#cambios').innerHTML = '' };
   const muestraCambios = (tit: string, li: string[] = []) => { $('#cambios').innerHTML = `<b>${tit}</b>${li.length ? `<ul>${li.map(x => `<li>${x}</li>`).join('')}</ul>` : '<br>'}<button class="boton" data-deshacer>Deshacer</button>` };
   const recuerda = () => { previo = clon(o.S()) };
@@ -172,7 +178,7 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
     $('#nombre').addEventListener('input', e => { o.S().nombre = (e.target as HTMLInputElement).value; actualiza() });
     $('#lista').addEventListener('input', e => { const t = e.target as HTMLInputElement, x = Mat.flatMap(g => g.i).find(x => x.id == t.dataset.precio); if (!x) return; ponPrecio(x, parseFloat(t.value), P); totales(); guardar() });
     $('#otros').addEventListener('input', e => { const t = e.target as HTMLInputElement, k = t.dataset.b as keyof Costos; if (!k) return; Object.assign(B, { [k]: k == 'mon' || k == 'mt' ? t.value : Math.max(0, parseFloat(t.value) || 0) }); totales(); guardar() });
-    $$('nav button').forEach(b => b.onclick = () => { $$('nav button').forEach(x => x.setAttribute('aria-selected', String(x == b))); $$('.panel').forEach(p => p.classList.toggle('activo', p.id == b.dataset.t)); window.scrollTo(0, 0); $('.der').scrollTop = 0; ({ planos: dibujaPlanos, medidas: pinta3D, armado: guiaHTML, proyectos: proyHTML } as Record<string, () => void>)[b.dataset.t!]?.() });
+    $$('nav button').forEach(b => b.onclick = () => { $$('nav button').forEach(x => x.setAttribute('aria-selected', String(x == b))); $$('.panel').forEach(p => p.classList.toggle('activo', p.id == b.dataset.t)); window.scrollTo(0, 0); $('.der').scrollTop = 0; const t = b.dataset.t; if (t == 'medidas') pinta3D(); else if (t == 'armado' && G.length && !viejos.has(t)) { carasG = o.escena(G[etapa - 1].n); pintaGuia() } else if (t == 'proyectos') viejos.add(t); pintaPanel() });
     $('#medidas').addEventListener('click', e => {
       const b = boton(e); if (!b) return; const d = b.dataset;
       if (d.mo) { const m = o.modelos(d.mo); if (m) aplica(m.S, m.tit) }
@@ -183,7 +189,7 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
     });
     $('#capas3d').onclick = e => { const b = boton(e); if (!b) return; o.ponCapa(b.dataset.c!); $$('#capas3d button').forEach(x => x.setAttribute('aria-pressed', String(x == b))); vista() };
     $$('[data-cotas]').forEach(b => b.onclick = () => { const k = b.dataset.cotas as 'cotas' | 'cotasPl', S = o.S(); S[k] = !S[k]; marcaCotas(); guardar(); k == 'cotas' ? pinta3D() : dibujaPlanos() });
-    $('#segmat').onclick = e => { const b = boton(e); if (!b) return; $$('#segmat button').forEach(x => { x.setAttribute('aria-pressed', String(x == b)); $('#' + x.dataset.m).hidden = x != b }) };
+    $('#segmat').onclick = e => { const b = boton(e); if (!b) return; $$('#segmat button').forEach(x => { x.setAttribute('aria-pressed', String(x == b)); $('#' + x.dataset.m).hidden = x != b }); pintaPanel() };
     const ir = (n: number) => { etapa = n; guiaHTML() };
     $('#pasos').onclick = e => { const b = boton(e); if (b) ir(+b.dataset.et!) }; $('#ant').onclick = () => ir(etapa - 1); $('#sig').onclick = () => { ir(etapa + 1); window.scrollTo(0, 0); $('.der').scrollTop = 0 };
     $('#laminas').addEventListener('click', e => { const dib = (e.target as Element).closest('.dib'); if (dib) { amplia(dib); return } const b = (e.target as Element).closest<HTMLElement>('[data-svg]'); if (b) baja(b.dataset.svg!.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ /g, '-') + '.svg', b.closest('.lamina')!.querySelector('svg')!.outerHTML, 'image/svg+xml') });
@@ -193,7 +199,7 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
       toast(ok ? 'Lista copiada' : 'Este navegador no permite copiar');
     };
     $('#csv').onclick = () => { const q = (v: string) => `"${v.replace(/"/g, '""')}"`, n = (v: number) => String(+v.toFixed(2)).replace('.', ','), r = presupuesto(Mat, o.M()); baja(o.archivos.csv, '\ufeff' + ['Grupo;Material;Cantidad;Unidad;Precio unitario;Importe;Detalle', ...Mat.flatMap(g => g.i.map(x => { const p = x.own ? 0 : precio(x, P); return [q(g.t), q(x.nom), n(x.c), x.u, p ? n(p) : '', p ? n(p * x.c) : '', q(x.det)].join(';') })), '', ...[...r.l, ['Total', r.total] as [string, number]].map(([t, v]) => [q('Presupuesto'), q(t), '', '', '', n(v), ''].join(';'))].join('\r\n'), 'text/csv') };
-    $$('[data-imprimir]').forEach(b => b.onclick = () => window.print()); addEventListener('beforeprint', () => { imprimiendo = true; dibujaPlanos() }); addEventListener('afterprint', () => { imprimiendo = false; dibujaPlanos() });
+    $$('[data-imprimir]').forEach(b => b.onclick = () => window.print()); addEventListener('beforeprint', () => { imprimiendo = true; dibujaPlanos(); listaMat(); cortesHTML(); guiaHTML() }); addEventListener('afterprint', () => { imprimiendo = false; viejos.add('planos'); pintaPanel() });
 
     $('#guardaproy').onclick = () => { const i = $<HTMLInputElement>('#nomproy'); Pr.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), n: i.value.trim() || `${o.S().nombre} ${Pr.length + 1}`, f: new Date().toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }), S: clon(o.S()), cmp: Pr.filter(p => p.cmp).length < 2 }); i.value = ''; const ok = guardaProy(); proyHTML(); toast(ok ? 'Versión guardada' : 'Guardada solo hasta cerrar esta página') };
     $('#listaproy').addEventListener('click', e => {
@@ -211,11 +217,11 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
         for (const p of Array.isArray(d.Pr) ? d.Pr : []) { const id = String(p.id).replace(/\W/g, '').slice(0, 20) || Math.random().toString(36).slice(2); if (p.S && !Pr.some(q => q.id == id)) Pr.push({ id, n: String(p.n).slice(0, 60), f: String(p.f).slice(0, 30), cmp: !!p.cmp, S: o.sana({ zsis: terreno()?.zsis ?? '3', arr: 'no', ...p.S }) }) }
         const viejos: Record<string, number> = {}; for (const k in d.P ?? {}) if (/^[\w.×x-]+$/.test(k) && d.P[k] > 0) P[k] = viejos[k] = +d.P[k];
         for (const k in BDEF) { const v = d.B?.[k]; if (typeof v == typeof BDEF[k as keyof Costos]) Object.assign(B, { [k]: typeof v == 'string' ? v.slice(0, 5) : v }) }
-        mezcla(d.precios); guardaProy(); aplica(S, 'Copia cargada.'); if (!d.precios) adopta(Mat, viejos, true); listaMat(); otrosHTML(); proyHTML(); toast('Copia cargada');
+        mezcla(d.precios); guardaProy(); aplica(S, 'Copia cargada.'); if (!d.precios) adopta(mat(), viejos, true); listaMat(); otrosHTML(); proyHTML(); toast('Copia cargada');
       } catch { toast('Ese archivo no es una copia de esta calculadora') }
     };
     let seguro = 0; $('#reiniciar').onclick = e => { const b = e.target as HTMLElement, t = 'Volver a los valores iniciales'; if (Date.now() - seguro > 4000) { seguro = Date.now(); b.textContent = 'Toca otra vez para borrar tus medidas'; setTimeout(() => b.textContent = t, 4000); return } seguro = 0; b.textContent = t; aplica(copiaCargas(o.inicial(), terreno()), 'Valores iniciales cargados.') };
-    let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(() => { pinta3D(); dibujaPlanos(); if (visible() == 'armado') pintaGuia() }, 120) });
+    let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(() => { pinta3D(); dibujaPlanos(); if (visible() == 'armado') pintaGuia(); if (visible() != 'planos') viejos.add('planos') }, 120) });
     // precios o terreno cambiados en otra pestaña
     addEventListener('storage', e => { if (e.key == 'precios') { relee(); listaMat() } else if (e.key == 'terreno') terrenoHTML() });
   }

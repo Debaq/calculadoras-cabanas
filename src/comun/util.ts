@@ -1,7 +1,9 @@
 export const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector(s) as unknown as T;
 export const $$ = <T extends Element = HTMLElement>(s: string) => [...document.querySelectorAll(s)] as unknown as T[];
-export const f = (n: number, d = 2) => Number(n).toLocaleString('es', { minimumFractionDigits: d, maximumFractionDigits: d });
-export const fp = (n: number) => Math.round(n).toLocaleString('es', { useGrouping: 'always' } as Intl.NumberFormatOptions);
+// crear un formateador cuesta mucho más que usarlo: uno por cantidad de decimales
+const NF: Intl.NumberFormat[] = [], NP = new Intl.NumberFormat('es', { useGrouping: 'always' } as Intl.NumberFormatOptions);
+export const f = (n: number, d = 2) => (NF[d] ??= new Intl.NumberFormat('es', { minimumFractionDigits: d, maximumFractionDigits: d })).format(Number(n));
+export const fp = (n: number) => NP.format(Math.round(n));
 export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 export const suma = <T>(a: T[], g: (x: T) => number) => a.reduce((s, x) => s + g(x), 0);
 export const clon = <T>(o: T): T => JSON.parse(JSON.stringify(o));

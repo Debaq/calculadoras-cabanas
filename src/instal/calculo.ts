@@ -1,6 +1,6 @@
 /** Agua, desagüe, electricidad y estufa. Sin DOM.
  *  RIDAA (DS MOP 50): art. 52, 88, 97 y anexos 3, 5, 6-B. DS 236 de 1926: art. 8, 9, 25, 59, 60. SEC: RIC 03 (5.1.3, tabla 3.1), RIC 10 (5.1.3.5, 5.2). */
-import { suma } from '../comun/util';
+import { f, suma } from '../comun/util';
 import { DIAS, radiacion } from '../confort/calculo';
 export interface Aviso { n: 'error' | 'aviso'; t: string; p: 'agua' | 'luz' | 'estufa' }
 /** Lo que interesa de la casa. `calor`: W perdidos en el día frío de diseño. `inc`: pendiente del techo; `redondo`: domo. */
@@ -112,7 +112,7 @@ export function calcula(S: Est, K: Obra) {
   return { arts, QI, Q, Qd, med, hf, final, min, Hb, wb, dExt: TEXT[e], dInt: TINT[i], est, nd, kwc, lts, vt, wt, gas, kwhAC, ueh, dCol, Qs, fosa, dren, lin, aAbs, hAbs, cae, rec, cen, enG, eq, circ, dem, I, gen, sA, cai: cai(sA), dif, Wh, sol, hsp, inc, npan, wp, vb, bat, inv, reg, hid, eol, eHid, eEol, ePan, falta, diasBat, cHid, cEol, kwGen, litros, carga, nec, lena, dCan, hTecho, gorro, largo, sobre, kgDia, kgAno, m3: kgAno / 450, av, bomba, red, seco };
 }
 export type Inst = ReturnType<typeof calcula>;
-const n = (d: number) => (x: number) => x.toLocaleString('es', { minimumFractionDigits: d, maximumFractionDigits: d }), f1 = n(1), f0 = n(0), lista = (a: string[]) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1];
+const n = (d: number) => (x: number) => f(x, d), f1 = n(1), f0 = n(0), lista = (a: string[]) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1];
 
 /* ========== COMPRAS ========== */
 import type { Grupo, Item } from '../comun/precios';

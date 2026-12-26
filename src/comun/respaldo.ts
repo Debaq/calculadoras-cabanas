@@ -16,7 +16,7 @@ export const texto = (f: string, d = junta()) => JSON.stringify({ app: APP, v: 1
 /** Devuelve solo lo que esta aplicación conoce, o el motivo por el que no sirve. */
 export function abre(t: string): { d: Copia; f: string } | string {
   let g: any; try { g = JSON.parse(t) } catch { return 'Ese archivo no es un respaldo.' } if (g?.app != APP || !obj(g.d)) return obj(g) && typeof g.app == 'string' && obj(g.S) ? 'Esa copia es de una sola casa. Cárgala en Proyectos, dentro de su calculadora.' : 'Ese archivo no es un respaldo.';
-  const d: Copia = {};
+  if (g.v > 1) return 'Ese respaldo es de una versión más nueva. Actualiza la app y prueba otra vez.'; const d: Copia = {};
   for (const k of CLAVES) { const v = g.d[k]; if (k == 'precios') { if (obj(v)) d[k] = Object.fromEntries(Object.entries(v).filter(([n, p]) => n != '__proto__' && n.length < 200 && typeof p == 'number' && p > 0).slice(0, 2000)) } else if (k.endsWith('-proy')) { if (Array.isArray(v)) d[k] = limpio(v.filter(p => obj(p) && obj(p.S) && /^\w{1,20}$/.test(String(p.id)))) } else if (obj(v) && (!(k in CASAS) || obj(v.S))) d[k] = limpio(v) }
   return Object.keys(d).length ? { d, f: /^\d{4}-\d\d-\d\d$/.test(g.f) ? g.f : '' } : 'El respaldo está vacío.';
 }

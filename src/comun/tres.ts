@@ -10,12 +10,12 @@ export interface Escena {
 }
 export function pinta(cv: HTMLCanvasElement, caras: Cara[], cam: Camara, e: Escena) {
   const r = cv.getBoundingClientRect(); if (!r.width) return;
-  const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = r.width * dpr; cv.height = r.height * dpr;
+  const dpr = Math.min(2, window.devicePixelRatio || 1), an = Math.floor(r.width * dpr), al = Math.floor(r.height * dpr); if (cv.width != an || cv.height != al) { cv.width = an; cv.height = al } // cambiar el tamaño obliga a rehacer el lienzo
   const c = cv.getContext('2d')!, cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), [x0, y0, zc] = e.cen, D = e.D;
   const proy = (p: V3): V3 => { const x = p[0] - x0, y = p[1] - y0, z = p[2] - zc, a = x * cy - y * sy, b = x * sy + y * cy, q = b * cp - z * sp, k = D / (D + q); return [a * k, (z * cp + b * sp) * k, q] };
   const pq = [...e.pts, ...e.cot.flatMap(q => [q.a, q.b])].map(proy), lim = (i: number) => [Math.min(...pq.map(q => q[i])), Math.max(...pq.map(q => q[i]))], [ax, bx] = lim(0), [ay, by] = lim(1), mg = e.margen;
   const k = Math.min((r.width - 2 * mg[0]) / (bx - ax), (r.height - 2 * mg[1]) / (by - ay)), ox = r.width / 2 - (ax + bx) / 2 * k, oy = r.height / 2 + (ay + by) / 2 * k;
-  c.scale(dpr, dpr); c.clearRect(0, 0, r.width, r.height);
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.lineJoin = 'miter'; c.lineCap = 'butt'; c.setLineDash([]); c.clearRect(0, 0, r.width, r.height);
   const pt = (q: V3): [number, number] => [ox + q[0] * k, oy - q[1] * k], traza = (q: V3[]) => { c.beginPath(); q.forEach((a, i) => i ? c.lineTo(...pt(a)) : c.moveTo(...pt(a))) };
   c.fillStyle = e.piso; traza(e.sombra.map(proy)); c.fill();
   const li = e.li ?? [-.45, -.62, .64], [l0, l1] = e.luz ?? [.72, .34], borde = e.borde ?? 'rgba(20,48,43,.38)', fino = e.bordeFino ?? 'rgba(20,48,43,.2)', velo = e.velo ?? [214, 223, 219], atras = cy < 0, out: { f: Cara; q: V3[]; z: number; ni: number }[] = [];
@@ -44,8 +44,8 @@ export function pinta(cv: HTMLCanvasElement, caras: Cara[], cam: Camara, e: Esce
 }
 /** Girar con el dedo o el mouse. La inclinación solo cambia con mouse, para no estorbar el desplazamiento de la página. */
 export function girable(cv: HTMLCanvasElement, cam: Camara, max: number, otra: () => void) {
-  let a: number[] | null = null;
+  let a: number[] | null = null, pide = false;
   cv.addEventListener('pointerdown', e => { a = [e.clientX, e.clientY, cam.yaw, cam.pitch]; cv.setPointerCapture(e.pointerId) });
-  cv.addEventListener('pointermove', e => { if (!a) return; cam.yaw = a[2] + (e.clientX - a[0]) * .01; if (e.pointerType == 'mouse') cam.pitch = Math.max(.03, Math.min(max, a[3] + (e.clientY - a[1]) * .008)); requestAnimationFrame(otra) });
+  cv.addEventListener('pointermove', e => { if (!a) return; cam.yaw = a[2] + (e.clientX - a[0]) * .01; if (e.pointerType == 'mouse') cam.pitch = Math.max(.03, Math.min(max, a[3] + (e.clientY - a[1]) * .008)); if (!pide) { pide = true; requestAnimationFrame(() => { pide = false; otra() }) } });
   for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => a = null);
 }

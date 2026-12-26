@@ -18,7 +18,8 @@ npm run preview   # sirve dist/
 - `src/yurta`, `src/escala` (escaleras y terrazas): usan `src/comun/sencilla.ts`, la pantalla para calculadoras sin aberturas editables.
 - `src/obra`: tareas, calendario, compras, fletes y trámites. Lee los proyectos guardados.
 - `src/confort`: capas, condensación, sol, aire y humedad. Las tablas de la norma chilena están en `norma.ts`, con su fuente.
-- `src/comun/version.ts`: instala el service worker y muestra «Hay una versión nueva». Busca cambios al abrir, al volver a la app y cada hora. Prueba: `node test/version.mjs carpeta`.
+- `src/comun/version.ts`: muestra la versión (commit y fecha, que pone Vite al compilar) y actualiza sola. Busca cambios al abrir, al volver a la app, al recuperar internet y cada 30 minutos. Recarga tras 5 s sin uso, nunca mientras se escribe, y vuelve a la misma pestaña.
+- `src/comun/app.ts`: cada panel se arma solo cuando se ve; los demás quedan pendientes. Prueba: `node test/version.mjs carpeta`.
 - `originales/`: los dos HTML de partida, sin cambios. Se abren solos con doble clic.
 - `test/*.mjs`: recorridos en Chromium sobre `npm run preview` (`captura`, `interaccion`, `comun`, `lateral`, `recta`, `instal`, `etapa6`, `offline`). `paridad` compara dos versiones publicadas estado por estado.
 
@@ -122,7 +123,7 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 
 ## Publicación
 
-Cada commit en `main` corre las pruebas y, si pasan, publica en GitHub Pages (`.github/workflows/publicar.yml`). Quien tenga la app abierta verá «Hay una versión nueva».
+Cada commit en `main` corre las pruebas y, si pasan, publica en GitHub Pages (`.github/workflows/publicar.yml`). La app abierta se actualiza sola.
 
 ## Licencia
 

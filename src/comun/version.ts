@@ -1,18 +1,30 @@
-/** Instala el service worker y avisa cuando hay una versión nueva descargada. La versión nueva espera hasta que se toque el botón o se cierre la app. */
-const CSS = `#version{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:60;max-width:440px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:10px;background:#25294a;color:#fff;font:15px/1.3 system-ui,sans-serif;box-shadow:0 4px 18px #0005}#version span{flex:1}#version button{min-height:44px;border:0;border-radius:7px;padding:0 14px;font:inherit;cursor:pointer;background:none;color:#fff}#version .si{background:#fff;color:#25294a;font-weight:600}@media print{#version{display:none}}`;
-function avisa(reg: ServiceWorkerRegistration) {
-  if (document.getElementById('version')) return;
-  const e = document.createElement('style'), d = document.createElement('div'); e.textContent = CSS; document.head.append(e); d.id = 'version'; d.setAttribute('role', 'status'); d.innerHTML = '<span>Hay una versión nueva.</span><button class="luego">Después</button><button class="si">Actualizar</button>'; document.body.append(d);
-  d.querySelector<HTMLButtonElement>('.luego')!.onclick = () => d.remove();
-  d.querySelector<HTMLButtonElement>('.si')!.onclick = () => { const w = reg.waiting; if (!w) { location.reload(); return } navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true }); w.postMessage({ type: 'SKIP_WAITING' }) };
+/** Muestra la versión y mantiene la app al día: la nueva toma el control al instalarse y la página se recarga cuando no molesta. */
+import { toast } from './util';
+declare const VERSION: { commit: string; fecha: string };
+const CADA = 30 * 60e3, QUIETO = 5e3, REPO = 'https://github.com/Debaq/calculadoras-cabanas'; let pendiente = false, uso = Date.now();
+function pie() {
+  if (!VERSION.commit) return; const p = document.createElement('p'), a = document.createElement('a'); p.className = 'version'; p.style.cssText = 'margin:14px 0 6px;font-size:13px;text-align:center'; a.href = `${REPO}/commit/${VERSION.commit}`; a.style.color = '#5b607c'; a.textContent = `Versión ${VERSION.commit} · ${VERSION.fecha}`; p.append(a); (document.querySelector('footer') ?? document.querySelector('#medidas') ?? document.querySelector('.panel') ?? document.body).append(p);
 }
-async function instala() {
+/** Descargando datos, eligiendo un respaldo o con una ventana abierta no se recarga nunca; con la app a la vista, tampoco mientras se usa. */
+const ocupado = () => !!document.querySelector('dialog[open],[data-ocupado],#rev #si') || document.visibilityState == 'visible' && (Date.now() - uso < QUIETO || !!document.activeElement?.matches('input:not([type=checkbox]):not([type=range]),select,textarea'));
+const panel = () => document.querySelector<HTMLElement>('.der'), detalles = () => [...document.querySelectorAll('details')];
+function recarga() {
+  if (!pendiente || ocupado()) return; pendiente = false;
+  try { sessionStorage.setItem('volver', JSON.stringify({ p: location.pathname, t: document.querySelector<HTMLElement>('nav [aria-selected=true]')?.dataset.t, y: scrollY, d: panel()?.scrollTop ?? 0, a: detalles().map(x => x.open) })) } catch { /* sin almacenamiento */ } location.reload();
+}
+/** Tras actualizar, vuelve a la pestaña y al punto en que estaba. */
+function vuelve() {
   try {
-    const sw = navigator.serviceWorker, reg = await sw.register('./sw.js', { scope: './' });
-    if (reg.waiting && sw.controller) avisa(reg); // quedó pendiente de una visita anterior
-    const sigue = (n: ServiceWorker | null) => n?.addEventListener('statechange', () => { if (n.state == 'installed' && sw.controller) avisa(reg) }); // sin controlador es la primera instalación
-    sigue(reg.installing); reg.addEventListener('updatefound', () => sigue(reg.installing));
-    const busca = () => { if (document.visibilityState == 'visible') reg.update().catch(() => { /* sin internet */ }) }; document.addEventListener('visibilitychange', busca); setInterval(busca, 36e5);
+    const g = JSON.parse(sessionStorage.getItem('volver') || 'null'); sessionStorage.removeItem('volver'); if (g?.p != location.pathname) return;
+    const D = detalles(); if (Array.isArray(g.a) && g.a.length == D.length) D.forEach((x, i) => x.open = !!g.a[i]); if (/^\w+$/.test(g.t)) document.querySelector<HTMLElement>(`nav [data-t=${g.t}]`)?.click();
+    requestAnimationFrame(() => { scrollTo(0, +g.y || 0); const d = panel(); if (d) d.scrollTop = +g.d || 0 }); if (document.querySelector('#toast')) toast('App actualizada');
+  } catch { /* sin almacenamiento */ }
+}
+async function vigila() {
+  try {
+    const sw = navigator.serviceWorker; let habia = !!sw.controller; // en la primera visita también cambia el control, pero no hay nada que recargar
+    sw.addEventListener('controllerchange', () => { pendiente = habia; habia = true; recarga() }); for (const e of ['pointerdown', 'pointermove', 'keydown', 'input', 'scroll', 'wheel']) addEventListener(e, () => { uso = Date.now() }, { passive: true, capture: true }); document.addEventListener('visibilitychange', recarga); setInterval(recarga, 1000);
+    const reg = await sw.register('./sw.js', { scope: './', updateViaCache: 'none' }), busca = () => { if (document.visibilityState == 'visible') reg.update().catch(() => { /* sin internet, a la próxima */ }) }; document.addEventListener('visibilitychange', busca); addEventListener('online', busca); setInterval(busca, CADA);
   } catch { /* sin HTTPS o bloqueado: la app funciona igual, solo con internet */ }
 }
-if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load', instala);
+pie(); addEventListener('load', () => { vuelve(); if (import.meta.env.PROD && 'serviceWorker' in navigator) vigila() });
