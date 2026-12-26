@@ -46,6 +46,14 @@ export function tareas(D: Datos): Tarea[] {
   return lista(o);
 }
 
+/* ---------- fletes de lo que va fuera de la casa ---------- */
+/** kg y m³ por unidad de cada tarea. Son supuestos propios; la tierra del lugar no viaja. */
+export const CARGA: { hu: Record<keyof Hu, [number, number]>; ca: Record<Sis, [number, number]> } = {
+  hu: { llu: [650, 5], hue: [45, .07], inv: [20, .1], gal: [70, .3], mal: [4, .02], com: [45, .2], fru: [16, .06], len: [50, .15] },
+  ca: { trombe: [620, .4], agua: [18, .25], aire: [18, .1], inver: [22, .1], piso: [245, .16], cohete: [1000, .65], chica: [20, .05], rusa: [1000, .65], campana: [1000, .65], cocina: [1000, .65], masa: [1000, .65], tubos: [6, .06], serp: [90, .5], losa: [14, .05], bomba: [90, .6], geo: [1.2, .01] }
+};
+export function carga(D: Datos) { const s = (o: object | undefined, k: Record<string, [number, number]>) => Object.entries(o ?? {}).reduce((a, [i, q]) => k[i] && q > 0 ? { kg: a.kg + q * k[i][0], m3: a.m3 + q * k[i][1] } : a, { kg: 0, m3: 0 }); return { hu: s(D.hu, CARGA.hu), ca: s(D.ca, CARGA.ca) } }
+
 /* ---------- calendario: días como número desde 1970, sin horas ni husos ---------- */
 export const aDia = (s: string) => { const [a, m, d] = s.split('-').map(Number), n = Date.UTC(a, m - 1, d) / 864e5; return Number.isFinite(n) ? n : NaN }, aFecha = (n: number) => new Date(n * 864e5), aISO = (n: number) => aFecha(n).toISOString().slice(0, 10);
 const FIJOS = new Set(['01-01', '05-01', '05-21', '07-16', '08-15', '09-18', '09-19', '11-01', '12-08', '12-25']);
@@ -65,9 +73,9 @@ export function programa(S: Est, D: Datos) {
     for (let j = 0; j < n; j++) if ((uso[a + j] ?? 0) + per > S.gente) { a += j + 1; j = -1 }
     for (let j = 0; j < n; j++) uso[a + j] = (uso[a + j] ?? 0) + per; const p: Prog = { ...t, r, hh, per, a, b: a + n, ini: dia(Math.floor(a / 2)), fin: dia(Math.floor((a + n - 1) / 2)) }; out.push(p); fin.set(t.id, p);
   }
-  const hh = suma(out, p => p.hh), ult = Math.max(d0, ...out.map(p => p.fin)), pri = Math.min(...out.map(p => p.ini), ult), c = CAM[S.camion], kg = D.kg + D.kgF, m3 = (D.muro + D.techo + D.piso) * .1 + kg / 900;
+  const hh = suma(out, p => p.hh), ult = Math.max(d0, ...out.map(p => p.fin)), pri = Math.min(...out.map(p => p.ini), ult), c = CAM[S.camion], ex = carga(D), kg0 = D.kg + D.kgF, kg = kg0 + ex.hu.kg + ex.ca.kg, m3 = (D.muro + D.techo + D.piso) * .1 + kg0 / 900 + ex.hu.m3 + ex.ca.m3;
   const compras = out.filter(p => p.compra).map(p => ({ id: p.id, t: p.compra, para: p.n, usa: p.ini, pide: p.ini - S.plazo })).sort((a, b) => a.pide - b.pide);
-  return { T: out, hh, ini: pri, fin: ult, sem: (ult - pri + 1) / 7, hab: Math.ceil(Math.max(0, ...out.map(p => p.b)) / 2), avance: hh ? suma(out.filter(p => S.hecho.includes(p.id)), p => p.hh) / hh : 0, costo: hh * S.valor, compras, kg, m3, viajes: Math.ceil(Math.max(kg / c.kg, m3 / c.m3) - 1e-9) };
+  return { T: out, hh, ini: pri, fin: ult, sem: (ult - pri + 1) / 7, hab: Math.ceil(Math.max(0, ...out.map(p => p.b)) / 2), avance: hh ? suma(out.filter(p => S.hecho.includes(p.id)), p => p.hh) / hh : 0, costo: hh * S.valor, compras, kg, m3, ex, viajes: Math.ceil(Math.max(kg / c.kg, m3 / c.m3) - 1e-9) };
 }
 export type Plan = ReturnType<typeof programa>;
 

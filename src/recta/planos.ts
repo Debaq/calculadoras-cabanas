@@ -2,6 +2,8 @@
 import { f, fp } from '../comun/util';
 import { C, Hoja, hoja } from '../comun/hoja';
 import type { Lamina } from '../comun/app';
+import { caja } from '../comun/muebles';
+import { muebles } from './muebles';
 import { APOYO, BARANDA, HOLGURA, DIST, ESP, Estado, LADO, Lado, Modelo, NOM, Palo, RUTA, VTRO, esA } from './modelo';
 type P2 = [number, number];
 const SUB = '#54597a', MUR = '#e6d3ae', TEC = '#b9b4b0', GRIS = '#d9dbe3';
@@ -24,6 +26,7 @@ function planta(S: Estado, M: Modelo, cw: number) {
   g.rc(-w, -L, W, L, C.t, C.t, 1); g.rc(-w + em, -L + em, W - 2 * em, L - 2 * em, '#fff', null);
   if (M.La) { const y0 = Math.max(M.yAlt, em); g.rc(-w + em, -L + em, M.Wi, L - em - y0, '#f1f3f8', C.g, 1, [6, 4]); g.tx(-w + em, -y0, `Altillo arriba ${f(M.aAlt, 1)} m²`, { a: 'start', c: SUB, s: .85, dy: 1 }) }
   if (M.arb) M.arboles.forEach(t => { if (Math.abs(t.x) < w && t.y < 0) { g.ci(t.x, -t.y, M.hue, '#fff', C.g, .8, [3, 3]); g.ci(t.x, -t.y, t.r, '#a98b6d', C.t, 1.2) } });
+  muebles(S, M).filter(m => !m.z).forEach(m => { const q = caja(m); g.rc(q.x0, Y(q.y1), q.x1 - q.x0, q.y1 - q.y0, '#f7f8fb', '#b9bdcf', .8) });
   M.tab.forEach(t => { const ve = t.x0 == t.x1, e = .045; if (ve) g.rc(t.x0 - e, Y(t.y1), 2 * e, t.y1 - t.y0, C.t, null); else g.rc(t.x0, Y(t.y0) - e, t.x1 - t.x0, 2 * e, C.t, null); if (t.p === undefined) return;
     if (ve) { g.rc(t.x0 - e, Y(t.p) - .4, 2 * e, .8, '#fff', '#fff', 1); g.ln(t.x0, Y(t.p) - .4, t.x0 - .8, Y(t.p) - .4, C.t, 1.3) } else { g.rc(t.p - .4, Y(t.y0) - e, .8, 2 * e, '#fff', '#fff', 1); g.ln(t.p - .4, Y(t.y0), t.p - .4, Y(t.y0) - .8, C.t, 1.3) } });
   S.vanos.forEach(v => {

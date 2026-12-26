@@ -12,31 +12,27 @@ La app enseña cómo se construye. Cada cifra dice su origen y cada persona ve s
 - Confort térmico, con humedad y ventilación; agua, luz y estufa; huerta, lluvia y gallinero; calefacción natural con 16 sistemas.
 - Fichas de uniones: 40 dibujos con sus clavos o pernos, pasos y error común, en Armado, Modo obra y la impresión.
 - Costo real contra presupuesto: compras anotadas en Modo obra, cuánto va, cuánto falta y en cuánto terminaría.
+- Compartir por enlace o QR, y Cuidar la casa: qué revisar, cuándo y con recordatorios.
+- Muebles en el interior de cabañas y yurta, terrazas en pendiente, y fletes con huerta y calefacción.
 - Respaldo único, uso sin internet y actualización automática.
 
 ## 1. Lo próximo: construir de verdad
 
 | Qué | Para qué | Tamaño |
 |---|---|---|
-| Precios reales | De 136 reglas de precio, 30 vienen de una tienda; el resto es estimado. Poner fecha y tienda en cada uno | M |
 | Construir con lo que hay | Partir de las maderas, tubos o ventanas que ya se tienen y proponer la casa | L |
 
 ## 2. Después: usarla con otros y cuidar la casa
 
 | Qué | Para qué | Tamaño |
 |---|---|---|
-| Compartir por enlace o QR | Pasar un proyecto a otro teléfono sin cuenta ni servidor | M |
-| Calendario de mantención | Qué revisar cada año según casa, techo, estufa, fosa y paneles | M |
 | Muebles y altillos | Camas, mesones y repisas con medidas, cortes y materiales | L |
 | Más materiales naturales | Adobe, fardos de paja, tierra apisonada, piedra y techo vivo | L |
 
 ## 3. Completar lo que hay
 
 - [ ] Estufas, piso radiante y bomba de calor dentro del 3D. Hoy Mi terreno dibuja solo lo de afuera. (M)
-- [ ] Yurta y cabañas con muebles en la vista interior. (S)
 - [ ] Domo y yurta con distribución propia: baño, dormitorio y tabiques. (M)
-- [ ] Fletes con los materiales de huerta y calefacción. (S)
-- [ ] Terrazas en terreno en pendiente: hoy todos los apoyos tienen la misma altura. (S)
 - [ ] Sol con sombra de aleros y tabiques. (M)
 
 ## 4. Cálculo: límites conocidos

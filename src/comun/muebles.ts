@@ -1,0 +1,66 @@
+/** Muebles de ejemplo para ver el tamaño de cada ambiente: van contra los muros sin tapar puertas, pasos ni ventanas. Sin DOM. */
+import type { V3 } from './tres';
+export interface Rect { x0: number; x1: number; y0: number; y1: number }
+type RGB = [number, number, number];
+export type TipoM = 'cama' | 'ropero' | 'velador' | 'meson' | 'refri' | 'sofa' | 'comedor' | 'estufa' | 'ducha' | 'inodoro' | 'lavamanos';
+/** `o`: esquina junto al muro; `d`: a lo largo del muro; `n`: hacia el ambiente; `w` × `p` × `h`. */
+export interface Mueble { t: TipoM; o: [number, number]; d: [number, number]; n: [number, number]; w: number; p: number; h: number; z: number }
+/** Medidas que se prueban, de la más cómoda a la más chica, y espacio libre al frente. */
+const MED: Record<TipoM, { m: [number, number][]; h: number; libre: number }> = {
+  cama: { m: [[1.5, 2], [1.4, 1.9], [.9, 1.9], [1.9, .9]], h: .5, libre: .5 }, ropero: { m: [[1.8, .6], [1.2, .6], [.8, .55]], h: 2, libre: .6 }, velador: { m: [[.45, .4]], h: .5, libre: .2 }, meson: { m: [[3, .6], [2.4, .6], [1.8, .6], [1.2, .6], [.9, .5]], h: .9, libre: .7 }, refri: { m: [[.6, .65]], h: 1.7, libre: .7 },
+  sofa: { m: [[2, .85], [1.6, .8], [1.2, .75]], h: .8, libre: .6 }, comedor: { m: [[1.4, 1.5], [1.2, 1.4], [.8, 1.3]], h: .75, libre: .3 }, estufa: { m: [[.6, .5]], h: .85, libre: .9 }, ducha: { m: [[.8, .8], [.7, .7]], h: .08, libre: .5 }, inodoro: { m: [[.5, .65]], h: .75, libre: .5 }, lavamanos: { m: [[.55, .42], [.4, .3]], h: .85, libre: .5 }
+};
+/** Ventana en un muro: tramo que ocupa y altura a la que parte. */
+export interface Hueco { lado: 'F' | 'P' | 'I' | 'D'; a: number; b: number; z: number }
+const choca = (a: Rect, b: Rect) => a.x0 < b.x1 - 1e-6 && b.x0 < a.x1 - 1e-6 && a.y0 < b.y1 - 1e-6 && b.y0 < a.y1 - 1e-6;
+export const caja = (m: Mueble, libre = 0): Rect => { const x = [m.o[0], m.o[0] + m.d[0] * m.w + m.n[0] * (m.p + libre)], y = [m.o[1], m.o[1] + m.d[1] * m.w + m.n[1] * (m.p + libre)]; return { x0: Math.min(...x), x1: Math.max(...x), y0: Math.min(...y), y1: Math.max(...y) } };
+export const dentroDe = (a: Rect, b: Rect) => a.x0 >= b.x0 - 1e-6 && a.x1 <= b.x1 + 1e-6 && a.y0 >= b.y0 - 1e-6 && a.y1 <= b.y1 + 1e-6;
+/** Pone lo que cabe, en orden. `pasos`: lugares que deben quedar libres; `puerta`: por dónde se entra; `techo`: alto libre en un punto. */
+export function amuebla(R: Rect, que: TipoM[], o: { pasos?: Rect[]; huecos?: Hueco[]; puerta?: [number, number]; techo?: (x: number, y: number) => number; z?: number } = {}): Mueble[] {
+  const out: Mueble[] = [], pasos = o.pasos ?? [], cen = [(R.x0 + R.x1) / 2, (R.y0 + R.y1) / 2], ent = o.puerta ?? [cen[0], R.y0], G = .04;
+  const muros = [{ l: 'F' as const, o: [R.x0, R.y0 + G], d: [1, 0], n: [0, 1], L: R.x1 - R.x0 }, { l: 'P' as const, o: [R.x0, R.y1 - G], d: [1, 0], n: [0, -1], L: R.x1 - R.x0 }, { l: 'I' as const, o: [R.x0 + G, R.y0], d: [0, 1], n: [1, 0], L: R.y1 - R.y0 }, { l: 'D' as const, o: [R.x1 - G, R.y0], d: [0, 1], n: [-1, 0], L: R.y1 - R.y0 }];
+  for (const t of que) {
+    let mejor: Mueble | null = null, pun = Infinity;
+    for (const [w, p] of MED[t].m) {
+      const h = MED[t].h; for (const q of muros) for (let s = G; s <= q.L - w - G + 1e-9; s += Math.max(.1, (q.L - w - 2 * G) / 40)) {
+        const m: Mueble = { t, o: [q.o[0] + q.d[0] * s, q.o[1] + q.d[1] * s], d: q.d as [number, number], n: q.n as [number, number], w, p, h, z: o.z ?? 0 }, c = caja(m), cl = caja(m, MED[t].libre);
+        if (!dentroDe(c, R) || pasos.some(z => choca(c, z)) || out.some(z => choca(c, caja(z, Math.min(.5, MED[z.t].libre))) || choca(cl, caja(z)))) continue;
+        const b = q.d[0] ? q.o[0] + s : q.o[1] + s; if ((o.huecos ?? []).some(v => v.lado == q.l && v.z < h - .02 && v.a < b + w && v.b > b)) continue;
+        if (o.techo && [[c.x0, c.y0], [c.x1, c.y0], [c.x0, c.y1], [c.x1, c.y1]].some(e => o.techo!(e[0], e[1]) < h + .05)) continue;
+        const x = (c.x0 + c.x1) / 2, y = (c.y0 + c.y1) / 2, dp = Math.hypot(x - ent[0], y - ent[1]), esq = Math.min(s, q.L - w - s), de = (k: TipoM) => { const z = out.find(z => z.t == k); if (!z) return 0; const r = caja(z); return Math.hypot(Math.max(0, r.x0 - c.x1, c.x0 - r.x1), Math.max(0, r.y0 - c.y1, c.y0 - r.y1)) };
+        const v = (t == 'cama' ? -dp + esq * .3 : t == 'meson' ? -dp * .5 + esq : t == 'refri' ? de('meson') * 3 : t == 'velador' ? de('cama') * 3 : t == 'comedor' ? de('meson') : t == 'estufa' ? -de('sofa') * .1 - Math.min(1, de('meson')) - Math.min(1.5, dp) : t == 'sofa' ? -de('meson') + esq * .5 : esq) ; if (v < pun - 1e-9) { pun = v; mejor = m }
+      } if (mejor) break;
+    }
+    if (mejor) out.push(mejor);
+  }
+  return out;
+}
+const B: RGB = [236, 236, 232], BL: RGB = [250, 250, 250], ME: RGB = [206, 198, 184], NE: RGB = [60, 66, 70], AZ: RGB = [110, 132, 140], AZ2: RGB = [94, 116, 124], TA: RGB = [186, 150, 104], RO: RGB = [176, 142, 100];
+/** Cajas de un mueble: a lo largo, desde el muro, alto y color. */
+function partes(m: Mueble): [number, number, number, number, number, number, RGB][] {
+  const { w, p, h } = m; switch (m.t) {
+    case 'cama': return [[0, w, 0, p, 0, .45, B], w > p ? [.05, .38, .08, p - .08, .45, .55, BL] : [.08, w - .08, .05, .38, .45, .55, BL]];
+    case 'meson': return [[0, w, 0, p, 0, .86, ME], [0, w, 0, p, .86, .9, NE], [w * .15, w * .15 + .5, .1, p - .1, .9, .91, [170, 178, 184]]];
+    case 'sofa': return [[0, w, 0, .22, 0, h, AZ2], [0, w, .22, p, 0, .42, AZ]];
+    case 'comedor': return [[w / 2 - .4, w / 2 + .4, .1, p - .45, .7, .75, TA], [w / 2 - .05, w / 2 + .05, p / 2 - .25, p / 2 - .15, 0, .7, TA], ...(w > 1.1 ? [[0, .16, .3, .7, 0, .45, RO], [w - .16, w, .3, .7, 0, .45, RO]] as [number, number, number, number, number, number, RGB][] : []), [w / 2 - .2, w / 2 + .2, p - .4, p, 0, .45, RO]];
+    case 'estufa': return [[0, w, 0, p, .15, h, NE], [.06, w - .06, 0, p, 0, .15, [44, 48, 52]], [w / 2 - .07, w / 2 + .07, .1, .24, h, 2, [84, 90, 96]]];
+    case 'inodoro': return [[.06, w - .06, 0, .18, 0, .75, BL], [.08, w - .08, .18, p, 0, .4, BL]]; case 'lavamanos': return [[.05, w - .05, 0, p - .05, 0, .75, ME], [0, w, 0, p, .75, h, BL]];
+    case 'ducha': return [[0, w, 0, p, 0, h, [190, 214, 224]]]; case 'ropero': return [[0, w, 0, p, 0, h, RO]]; case 'refri': return [[0, w, 0, p, 0, h, [214, 218, 220]]]; default: return [[0, w, 0, p, 0, h, RO]];
+  }
+}
+/** Caras para el 3D: puntos, color y hacia dónde miran. */
+export function caras(M: Mueble[]): { p: V3[]; col: RGB; n: V3 }[] {
+  const o: { p: V3[]; col: RGB; n: V3 }[] = []; for (const m of M) for (const [a, b, c, d, z0, z1, col] of partes(m)) {
+    const P = (u: number, v: number, z: number): V3 => [m.o[0] + m.d[0] * u + m.n[0] * v, m.o[1] + m.d[1] * u + m.n[1] * v, m.z + z], D: V3 = [m.d[0], m.d[1], 0], N: V3 = [m.n[0], m.n[1], 0], neg = (v: V3): V3 => [-v[0], -v[1], 0];
+    o.push({ p: [P(a, c, z1), P(b, c, z1), P(b, d, z1), P(a, d, z1)], col, n: [0, 0, 1] }, { p: [P(a, d, z0), P(b, d, z0), P(b, d, z1), P(a, d, z1)], col, n: N }, { p: [P(a, c, z0), P(b, c, z0), P(b, c, z1), P(a, c, z1)], col, n: neg(N) }, { p: [P(a, c, z0), P(a, d, z0), P(a, d, z1), P(a, c, z1)], col, n: neg(D) }, { p: [P(b, c, z0), P(b, d, z0), P(b, d, z1), P(b, c, z1)], col, n: D });
+  } return o;
+}
+export const esquinas = (m: Mueble): [number, number][] => [[0, 0], [m.w, 0], [m.w, m.p], [0, m.p]].map(([u, v]) => [m.o[0] + m.d[0] * u + m.n[0] * v, m.o[1] + m.d[1] * u + m.n[1] * v]);
+/** Dos rectángulos girados se cruzan si ningún lado los separa. */
+const cruzan = (a: Mueble, b: Mueble) => { const p = esquinas(a), q = esquinas(b); return [a.d, a.n, b.d, b.n].every(e => { const f = (l: [number, number][]) => l.map(x => x[0] * e[0] + x[1] * e[1]), u = f(p), v = f(q); return Math.min(...u) < Math.max(...v) - .02 && Math.min(...v) < Math.max(...u) - .02 }) };
+/** En una planta redonda: el mueble mira al centro, con sus esquinas de atrás contra el muro. El número es el ángulo desde el frente; si choca con otro, se corre. */
+export function redondo(R: number, l: [TipoM, number][], puerta = .8): Mueble[] {
+  const out: Mueble[] = [], paso: Mueble = { t: 'velador', o: [-puerta / 2 - .05, -R], d: [1, 0], n: [0, 1], w: puerta + .1, p: .9, h: 0, z: 0 }; for (const [t, a0] of l) busca: for (const [w, p] of MED[t].m) for (const k of [0, 1, -1, 2, -2, 3, -3, 4, -4]) {
+    const r = Math.sqrt(Math.max(0, R * R - w * w / 4)) - .05, a = a0 + k * .06; if (r < p + (w > p ? .1 : .4)) break; const s = Math.sin(a), c = -Math.cos(a), d: [number, number] = [-c, s], m: Mueble = { t, w, p, h: MED[t].h, z: 0, d, n: [-s, -c], o: [s * r - d[0] * w / 2, c * r - d[1] * w / 2] }; if (w <= Math.max(R, 1.95) && ![paso, ...out].some(z => cruzan(z, m))) { out.push(m); break busca }
+  } return out;
+}

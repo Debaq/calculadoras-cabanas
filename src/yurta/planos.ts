@@ -1,4 +1,6 @@
 import { f } from '../comun/util';
+import { esquinas } from '../comun/muebles';
+import { muebles } from './muebles';
 import { C, Hoja, hoja, lineaSuelo } from '../comun/hoja';
 import type { Lamina } from '../comun/app';
 import { ESP, Estado, Modelo, VEN, VUELO, pol } from './modelo';
@@ -13,7 +15,7 @@ function planta(S: Estado, M: Modelo, cw: number) {
   const cor = [0, ...M.ven].map((a, i) => ({ a, h: (i ? VEN.w : S.pw) / 2 / R })), orden = [...cor].sort((p, q) => p.a - q.a); orden.forEach((c, i) => { const n = orden[(i + 1) % orden.length], fin = n.a + (i == orden.length - 1 ? 2 * Math.PI : 0) - n.h; trozo(c.a + c.h, fin, C.t, 4) }); M.ven.forEach(a => trozo(a - VEN.w / 2 / R, a + VEN.w / 2 / R, '#3b7fa3', 3));
   const pu: P2 = [-S.pw / 2, R * Math.cos(M.aP)]; g.ln(pu[0], pu[1], pu[0], pu[1] - S.pw, C.t, 1.6); g.pa(`M${pu[0]} ${pu[1] - S.pw}Q${pu[0] + S.pw} ${pu[1] - S.pw} ${pu[0] + S.pw} ${pu[1]}`, 'none', C.g, .7, [3, 3]);
   g.ci(0, 0, M.r0, 'none', C.g, 1, [6, 4]); g.tx(0, 0, `Corona arriba, Ø ${f(S.dAro)}`, { c: SUB, dy: -.8 }); g.tx(0, 0, `${f(M.aPiso, 1)} m²`, { b: 1, s: 1.2, dy: .8 }); M.cols.forEach(a => { const p = pol(M.r0, a, 0); g.rc(p[0] - .06, -p[1] - .06, .12, .12, C.t, null) });
-  const e = pol(R - .75, Math.PI * .62, 0); g.ci(e[0], -e[1], .28, '#fff', C.t, 1); g.tx(e[0], -e[1], 'Estufa', { s: .8 }); g.dh(-R, R, R + .1, 1.4, `Ø ${f(S.D)}`); g.tx(0, R + .1, 'Frente', { dy: 4.6, c: SUB }); return g.fin();
+  muebles(S, M).forEach(m => { const q = esquinas(m); g.pl(q.map(([x, y]) => [x, -y] as P2), '#f7f8fb', '#b9bdcf', .8); if (m.t == 'estufa') g.tx((q[0][0] + q[2][0]) / 2, -(q[0][1] + q[2][1]) / 2, 'Estufa', { s: .8 }) }); g.dh(-R, R, R + .1, 1.4, `Ø ${f(S.D)}`); g.tx(0, R + .1, 'Frente', { dy: 4.6, c: SUB }); return g.fin();
 }
 function alzado(S: Estado, M: Modelo, cw: number, corte: boolean) {
   const R = M.R, w = R + VUELO + .3, pf = corte ? (x: number) => M.lad.baja(x, 0) : M.lad.perfil('F'), hondo = M.zt + M.lad.desn + (S.tipoPil == 'dado' ? .15 : S.ePil), g = hoja(-w, w, -M.H, hondo, { l: 5, r: 5, t: 1.5, b: 3.5 }, cw, S.cotasPl), z = M.zt, ex = S.tipoPil == 'dado' ? 0 : S.ePil, h1 = ESP + M.hj;

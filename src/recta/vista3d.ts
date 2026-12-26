@@ -1,6 +1,8 @@
 import { f } from '../comun/util';
 import { Cara, Cota3, V3, pinta } from '../comun/tres';
 import { BARANDA, ESP, Estado, Lado, Modelo, esA } from './modelo';
+import { caras } from '../comun/muebles';
+import { muebles } from './muebles';
 import { ejesY, radio } from './planos';
 type RGB = [number, number, number];
 /** `terminada`, `estructura`, `dentro` o el número de la etapa de la guía. */
@@ -55,6 +57,7 @@ export function escena(S: Estado, M: Modelo, modo: Modo): Cara[] {
     for (const c of ['F', 'P', 'I', 'D'] as Lado[]) { const l = M.muros[c].lar, a = M.muros[c].alt, u = lat(c) || !M.dos ? [em, l - em] : [em, l / 2, l - em], n: V3 = [-nor[c][0], -nor[c][1], 0]; cara([pt(c, em, 0, -em), ...u.map(x => pt(c, x, a(x), -em)), pt(c, l - em, 0, -em)], INTE[S.int], .8, n); if (S.int == 'quila') { const h = Math.min(a(em), a(l - em)); for (let z = .15; z < h; z += .15) cara([pt(c, em, z, -em - .002), pt(c, l - em, z, -em - .002), pt(c, l - em, z + .012, -em - .002), pt(c, em, z + .012, -em - .002)], [164, 136, 70], .81, n, { fino: true }) } S.vanos.filter(v => v.c == c).forEach(v => vano(v, -em + .01, .9, n)) }
     M.tab.forEach(t => { const e = .045, hz = M.hTab; t.x0 == t.x1 ? caja(t.x0 - e, t.x0 + e, t.y0, t.y1, 0, hz, TABI[S.rtab], 2) : caja(t.x0, t.x1, t.y0 - e, t.y0 + e, 0, hz, TABI[S.rtab], 2); if (t.p !== undefined) for (const s of [-1, 1]) { const k = s * (e + .01), q = (d: number, z: number): V3 => t.x0 == t.x1 ? [t.x0 + k, t.p! + d, z] : [t.p! + d, t.y0 + k, z]; cara([q(-.4, 0), q(.4, 0), q(.4, 2), q(-.4, 2)], PTA, 2, t.x0 == t.x1 ? [s, 0, 0] : [0, s, 0], { enc: .5 }) } });
   }
+  if (dentro) caras(muebles(S, M)).forEach(q => cara(q.p, q.col, q.p[0][2] >= S.hl && M.La ? 2.3 : 2, q.n, { fino: true }));
   const abierto = modo == 'estructura' || num;
   M.palos.forEach(p => {
     if (p.et == 4 && et >= 4 && abierto && !forro && p.s != 'TR') palo(p, 2, M.troncos && p.m ? { fuera: [nor[p.m][0], nor[p.m][1]] } : {}); if (p.et == 5 && et >= 5) { if (abierto && !forro) palo(p, /cumbrera/.test(p.nom) && !/Pilar/.test(p.nom) ? 2.6 : 2); else if (dentro && /altillo/.test(p.nom)) palo(p, 2.1) }

@@ -1,5 +1,7 @@
 import { f } from '../comun/util';
 import { Cara, Cota3, V3, pinta } from '../comun/tres';
+import { caras } from '../comun/muebles';
+import { muebles } from './muebles';
 import { ESP, Estado, Modelo, VEN, VUELO, pol } from './modelo';
 type RGB = [number, number, number];
 export const camara = { yaw: -.5, pitch: .26 };
@@ -26,7 +28,7 @@ export function escena(S: Estado, M: Modelo, modo: string | number): Cara[] {
   if (S.col && !tela && et >= 5) M.palos.filter(p => p.et == 5).forEach(p => linea(p.p0, p.p1, OSC, .1, 1.4));
   if (modo == 'estructura' || num && et >= 5 && !tela) { banda(r0, zAro - .06, r0, zAro + S.hAro / 1000 - .06, [206, 160, 98], 2.4); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4; linea(pol(r0, a, zAro + S.hAro / 1000), pol(-r0, a, zAro + S.hAro / 1000), OSC, .035, 2.5) } }
   if (modo == 'estructura' || num && et == 6) { M.palos.filter(p => p.et == 6).forEach(p => linea(p.p0, p.p1, MAD, .06, 2.2)); for (let i = 0; i < N; i++) { const a = i / N * 2 * Math.PI; linea(pol(R, a, S.hm), pol(R, a + 2 * Math.PI / N, S.hm), [90, 98, 118], .02, 2.1) } }
-  if (dentro) { banda(R, 0, R, S.hm, S.forr == 'estera' ? [214, 192, 128] : [240, 232, 216], .9, {}, true, a => false); }
+  if (dentro) { banda(R, 0, R, S.hm, S.forr == 'estera' ? [214, 192, 128] : [240, 232, 216], .9, {}, true); caras(muebles(S, M)).forEach(q => cara(q.p, q.col, 1.6, q.n, { fino: true })) }
   /* lona */
   const aber = (a: number, w: number, z0: number, z1: number, col: RGB, ni: number, dr = .02, x: object = {}) => { const q = (s: number, z: number) => pol(R + dr, a + s * w / 2 / R, z); cara([q(-1, z0), q(0, z0), q(1, z0), q(1, z1), q(0, z1), q(-1, z1)], col, ni, pol(1, a, 0), { fino: true, ...x }) };
   if (tela) {

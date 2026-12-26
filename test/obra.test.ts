@@ -24,3 +24,4 @@ it('la huerta suma tareas sin atrasar la casa', () => {
 it('la calefacción suma tareas sin atrasar la casa y termina antes del piso', () => {
   const a = programa(S0, D0), b = programa(S0, { ...D0, ca: { masa: 1, tubos: 30, losa: 40, bomba: 1 } }); expect(b.T.length - a.T.length).toBe(4); expect(b.hh - a.hh).toBeCloseTo(8 + 24 + 36 + 12, 6); const g = (id: string) => b.T.find(x => x.id == id)!; expect(g('pint').a).toBeGreaterThanOrEqual(g('klosa').b); expect(g('kbomba').a).toBeGreaterThanOrEqual(g('luz').b); expect(tareas({ ...D0, ca: {} }).length).toBe(a.T.length);
 });
+it('los fletes cuentan huerta y calefacción', () => { const a = programa(S0, D0), b = programa(S0, { ...D0, ca: { rusa: 2 }, hu: { llu: 1, hue: 20, inv: 0, gal: 0, mal: 0, com: 0, fru: 0, len: 0 } }); expect(a.ex.hu.kg + a.ex.ca.kg).toBe(0); expect(b.kg - a.kg).toBeCloseTo(2000 + 650 + 900, 6); expect(b.viajes).toBeGreaterThanOrEqual(a.viajes); expect(b.m3).toBeGreaterThan(a.m3) });

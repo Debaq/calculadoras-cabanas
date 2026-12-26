@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cuidar la casa: calendario de mantención</title>
+<meta name="description" content="Qué revisar en tu casa, cada cuánto y en qué mes: techo, estufa, fosa, postes y paneles.">
+<meta name="theme-color" content="#25294a">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icono-180.png">
+</head>
+<body class="confort">
+<header>
+  <a class="volver" href="./" aria-label="Todas las calculadoras">‹</a>
+  <svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true"><path d="M4 16 17 5l13 11M8 14v14h18V14" fill="none" stroke="#c9d3ee" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><path d="m12 20 4 4 7-8" fill="none" stroke="#f0b27a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h1>Cuidar la casa</h1>
+</header>
+<section class="panel activo" id="medidas">
+  <div class="resumen" id="resumen"></div>
+  <details open><summary>Cómo es tu casa</summary><div class="cuerpo" id="fcasa"></div></details>
+  <p class="nota">Parte con lo que guardaste en las calculadoras; cambia lo que no calce. Los plazos son una guía general: manda el manual de cada equipo. Los datos se guardan en este dispositivo.</p>
+</section>
+<nav role="tablist" aria-label="Secciones"><button role="tab" data-t="medidas" aria-selected="true">Mi casa</button><button role="tab" data-t="agenda" aria-selected="false">Qué toca</button><button role="tab" data-t="todo" aria-selected="false">Todo</button></nav>
+<div class="der">
+  <section class="panel" id="agenda"><h2>Qué toca</h2><div id="agendac"></div><div class="botones"><button class="boton fuerte" id="ics">Pasar a mi calendario (.ics)</button><button class="boton" id="imprimir">Imprimir o guardar en PDF</button></div></section>
+  <section class="panel" id="todo"><h2>Todo lo que hay que cuidar</h2><div id="todoc"></div></section>
+</div>
+<div id="toast" role="status"></div>
+<script type="module" src="/src/cuidado/ui.ts"></script>
+</body>
+</html>

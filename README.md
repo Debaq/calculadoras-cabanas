@@ -172,6 +172,18 @@ MIT. Ver `LICENSE`. Los resultados son de anteproyecto: la estructura definitiva
 - Lo que falta de un material es la cantidad pendiente al precio pagado. Si alguna compra no dice cantidad, se descuenta la plata. «Con esto alcanza» lo deja en cero. «Terminaría en» no suma imprevistos.
 - Pruebas: `test/gastos.test.ts` y `node test/gastos.mjs URL carpeta [ancho]`.
 
+## Compartir y cuidar
+
+- `src/comun/enlace.ts` mete el proyecto comprimido en la parte `#c=` del enlace, que no llega a ningún servidor. `qr.ts` dibuja el código y `compartir.ts` las ventanas. Lo que llega pasa por `sana` de cada casa; el proyecto propio queda como versión.
+- `mantencion.html` y `src/cuidado`: tareas según techo, muros, apoyo, estufa y desagüe de la casa guardada, con próxima fecha y `.ics`. Se guarda en `cuidado`. Los plazos son guía de oficio.
+- Pruebas: `test/enlace.test.ts`, `test/cuidado.test.ts` y `node test/compartir.mjs URL carpeta [ancho]`, que lee el QR con `zbarimg`.
+
+## Muebles, pendiente y fletes
+
+- `src/comun/muebles.ts` ubica muebles de ejemplo contra los muros sin tapar puertas, pasos ni ventanas. Lo usan cabañas y yurta en la vista interior y en la planta. No entran a la lista de materiales.
+- Terrazas: `desn` y `bajaA` dan el alto de cada poste; el pie de la escalera cae donde está el suelo y desde ahí se reparten las contrahuellas. `h` se mide donde el terreno está más alto.
+- Fletes: `CARGA` en `src/obra/calculo.ts` da kg y m³ por unidad de huerta y calefacción. Son supuestos.
+
 ## Uniones
 
 - `src/uniones`: `fichas.ts` (qué uniones lleva cada casa, según sus piezas y materiales, sin DOM), `dibujos.ts` (perspectiva en SVG) y `ver.ts` (ventana). Salen en Armado, Modo obra y la impresión. Pruebas: `test/uniones.test.ts` y `node test/uniones.mjs URL carpeta`.

@@ -6,6 +6,7 @@ import { Grupo, adopta, mezcla, ponPrecio, precio, relee, todos } from './precio
 import type { Lateral } from './lateral';
 import { CARGAS, Cargas, copiaCargas, distinto, ponTerreno, terreno } from './terreno';
 import { SUELOS } from './suelo';
+import { comparte, recibe } from './compartir';
 import { BDEF, Costos, EXTRAS, costos } from './presupuesto';
 import { cant } from './cantidad';
 import { Datos as DatosU, Union, deGuia, uniones } from '../uniones/fichas';
@@ -94,6 +95,7 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
     $('#lista').innerHTML = Mat.map((g, i) => `<div class="grupo"><h3>${g.t}<span data-sub="${i}"></span></h3>${g.i.map(x => `<div class="item"><div>${x.nom}${x.det ? `<div class="det">${x.det}</div>` : ''}</div><div class="cant">${cant(x)}</div>${x.own ? '' : `<div class="precio"><label for="p-${x.id}">Precio por ${UNI[x.u] || x.u}</label><input id="p-${x.id}" type="number" inputmode="decimal" min="0" step="any" data-precio="${x.id}" placeholder="$ por ${UNI[x.u] || x.u}" value="${precio(x, P) || ''}"><output data-imp="${x.id}"></output></div>`}</div>`).join('')}</div>`).join('');
     totales();
   }
+  const guardaVersion = (n: string) => { Pr.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), n, f: new Date().toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }), S: clon(o.S()), cmp: Pr.filter(p => p.cmp).length < 2 }); return guardaProy() };
   function presupuesto(mat: Grupo[], m: M): Presupuesto {
     const it = mat.flatMap(g => g.i).filter(x => !x.own), area = o.area(m), { mat: t, mo, imp, tax, total } = costos(mat, area, B, x => precio(x, P));
     return { mat: t, falta: it.filter(x => !precio(x, P)).length, tot: it.length, total, area, l: ([['Materiales', t], ...EXTRAS.map(([k, n]) => [n, k == 'mo' ? mo : B[k]]), [`Imprevistos (${B.imp} %)`, imp], [`Impuestos (${B.tax} %)`, tax]] as [string, number][]).filter((x, i) => !i || x[1]) };
@@ -218,7 +220,8 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
     $('#csv').onclick = () => { const q = (v: string) => `"${v.replace(/"/g, '""')}"`, n = (v: number) => String(+v.toFixed(2)).replace('.', ','), r = presupuesto(Mat, o.M()); baja(o.archivos.csv, '\ufeff' + ['Grupo;Material;Cantidad;Unidad;Precio unitario;Importe;Detalle', ...Mat.flatMap(g => g.i.map(x => { const p = x.own ? 0 : precio(x, P); return [q(g.t), q(x.nom), n(x.c), x.u, p ? n(p) : '', p ? n(p * x.c) : '', q(x.det)].join(';') })), '', ...[...r.l, ['Total', r.total] as [string, number]].map(([t, v]) => [q('Presupuesto'), q(t), '', '', '', n(v), ''].join(';'))].join('\r\n'), 'text/csv') };
     $$('[data-imprimir]').forEach(b => b.onclick = () => window.print()); addEventListener('beforeprint', () => { imprimiendo = true; dibujaPlanos(); listaMat(); cortesHTML(); guiaHTML() }); addEventListener('afterprint', () => { imprimiendo = false; viejos.add('planos'); pintaPanel() });
 
-    $('#guardaproy').onclick = () => { const i = $<HTMLInputElement>('#nomproy'); Pr.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), n: i.value.trim() || `${o.S().nombre} ${Pr.length + 1}`, f: new Date().toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }), S: clon(o.S()), cmp: Pr.filter(p => p.cmp).length < 2 }); i.value = ''; const ok = guardaProy(); proyHTML(); toast(ok ? 'Versión guardada' : 'Guardada solo hasta cerrar esta página') };
+    $('#guardaproy').onclick = () => { const i = $<HTMLInputElement>('#nomproy'), ok = guardaVersion(i.value.trim() || `${o.S().nombre} ${Pr.length + 1}`); i.value = ''; proyHTML(); toast(ok ? 'Versión guardada' : 'Guardada solo hasta cerrar esta página') };
+    $('#compartir').onclick = () => comparte(o.app, o.S());
     $('#listaproy').addEventListener('click', e => {
       const d = (e.target as HTMLElement).dataset;
       if (d.abre) { const p = Pr.find(p => p.id == d.abre)!; aplica(o.completa(clon(p.S)), `Abriste «${esc(p.n)}».`); $('nav [data-t=medidas]').click(); proyHTML() }
@@ -248,6 +251,7 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
     const g = lee(o.clave); o.pon(g?.S ? viejo(g.S) : copiaCargas(o.inicial(), terreno())); if (g) { P = g.P || {}; B = { ...BDEF, ...g.B } }
     const p = lee(o.clave + '-proy'); Pr = Array.isArray(p) ? p.map(x => ({ ...x, S: viejo(x.S) })) : [];
     armaVista(!g?.S); eventos(); o.calcula(); otrosHTML(); armaForm(); if (matchMedia('(min-width:1000px)').matches) $('nav [data-t=planos]').click(); render();
+    const hay = !!g?.S, llega = () => recibe<E>(o.app, S => o.sana({ zsis: terreno()?.zsis ?? '3', arr: 'no', ...S } as unknown as E), S => `${esc(S.nombre)}. ${o.ficha(S)}`, hay, S => { if (hay) { guardaVersion(`${o.S().nombre}, antes del enlace`) } aplica(S, `Abriste «${esc(S.nombre)}».`); $('nav [data-t=medidas]').click(); proyHTML() }); llega(); addEventListener('hashchange', llega);
   }
   return { arranca, render, actualiza, limpia, aplica, armaForm, muestraCambios, recuerda, presupuesto, din, dibujaPlanos };
 }
