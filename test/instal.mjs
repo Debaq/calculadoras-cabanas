@@ -1,7 +1,7 @@
 // Uso: node test/instal.mjs URL carpeta — recorre Agua, luz y estufa en el navegador.
 import { chromium } from 'playwright-core';
 const [, , U, dir] = process.argv, b = await chromium.launch({ executablePath: '/usr/bin/chromium' }); let mal = 0; const ok = (t, c, d = '') => { if (!c) mal++; console.log(c ? 'ok   ' : 'FALLA', t, d) };
-const abre = async (ini = {}) => { const c = await b.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }), p = await c.newPage(); p.on('pageerror', e => ok('error ' + e.message, false)); await p.goto(U + '/'); await p.evaluate(o => { for (const k in o) localStorage.setItem(k, JSON.stringify(o[k])) }, ini); return p }, sano = async p => !/NaN|undefined|Infinity/.test(await p.evaluate(() => document.body.innerText));
+const abre = async (ini = {}) => { const c = await b.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }), _ = await c.addInitScript(() => { localStorage.vista ??= '"todo"' }), p = await c.newPage(); p.on('pageerror', e => ok('error ' + e.message, false)); await p.goto(U + '/'); await p.evaluate(o => { for (const k in o) localStorage.setItem(k, JSON.stringify(o[k])) }, ini); return p }, sano = async p => !/NaN|undefined|Infinity/.test(await p.evaluate(() => document.body.innerText));
 await Promise.all([
   (async () => { // todas las opciones, sin casa guardada
     const p = await abre(); await p.goto(U + '/instalaciones.html'); ok('sin casas parte a mano', await p.$eval('#s-casa', e => e.value) == 'M'); await p.evaluate(() => document.querySelectorAll('details').forEach(d => d.open = true));

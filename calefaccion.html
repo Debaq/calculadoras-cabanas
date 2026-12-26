@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Calefacción natural</title>
-<meta name="description" content="Cuánto calor pierde tu casa cada mes y cómo se construye un muro Trombe, un colector de aire, un invernadero adosado y estufas de masa.">
+<meta name="description" content="Cuánto calor pierde tu casa cada mes y cómo se construye un muro Trombe, un colector de aire, un invernadero adosado, estufas de masa, piso radiante, tubos enterrados y bombas de calor.">
 <meta name="theme-color" content="#25294a">
 <link rel="icon" href="/icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icono-180.png">
@@ -20,15 +20,17 @@
   <div class="resumen" id="resumen"></div>
   <ul class="avisos" id="avisos"></ul>
   <details open><summary>Sistemas de sol <small id="solres"></small></summary><div class="cuerpo" id="fsol"></div></details>
+  <details><summary>Agua, aire y tierra <small id="otrres"></small></summary><div class="cuerpo" id="fotr"></div></details>
   <p class="nota">Las capas de la casa se cambian en <a href="./confort.html">Clima y confort</a>. Antes de sumar calor, aísla: es lo que más rinde.</p>
   <p class="nota">Esta app enseña cómo se construye. Revisa las normas de tu país y comuna.</p>
 </section>
-<nav role="tablist" aria-label="Secciones"><button role="tab" data-t="medidas" aria-selected="true">Datos</button><button role="tab" data-t="balance" aria-selected="false">Balance</button><button role="tab" data-t="solar" aria-selected="false">Sol</button><button role="tab" data-t="estufas" aria-selected="false">Estufas</button><button role="tab" data-t="compras" aria-selected="false">Compras</button></nav>
+<nav role="tablist" aria-label="Secciones"><button role="tab" data-t="medidas" aria-selected="true">Datos</button><button role="tab" data-t="balance" aria-selected="false">Balance</button><button role="tab" data-t="solar" aria-selected="false">Sol</button><button role="tab" data-t="estufas" aria-selected="false">Estufas</button><button role="tab" data-t="otros" aria-selected="false">Otros</button><button role="tab" data-t="compras" aria-selected="false">Compras</button></nav>
 <div class="der">
   <section class="panel" id="balance"><h2>Calor mes a mes</h2><div id="balancec"></div></section>
   <section class="panel" id="solar"><h2>Calor del sol</h2><div class="campo ancho"><label for="s-sol">Sistema</label><select id="s-sol" data-s="sol"></select></div><div id="solarc"></div></section>
   <section class="panel" id="estufas"><h2>Estufas</h2><div class="campo ancho"><label for="s-est">Estufa</label><select id="s-est" data-s="est"></select></div><div id="estufasc"></div></section>
-  <section class="panel" id="compras"><h2>Compras</h2><p class="nota">Los precios quedan guardados y sirven en todas las calculadoras.</p><div id="lista"></div><div class="total"><span id="faltan">Total</span><span id="total"></span></div><div class="botones"><button class="boton" id="csv">Descargar lista (CSV)</button><button class="boton" id="imprimir">Imprimir o guardar en PDF</button></div></section>
+  <section class="panel" id="otros"><h2>Agua, aire y tierra</h2><div class="campo ancho"><label for="s-otr">Sistema</label><select id="s-otr" data-s="otr"></select></div><div id="otrosc"></div></section>
+  <section class="panel" id="compras"><h2>Compras</h2><p class="nota">Los precios quedan guardados y sirven en todas las calculadoras.</p><div id="lista"></div><div class="total"><span id="faltan">Total</span><span id="total"></span></div><p class="nota" id="encasa"></p><div class="botones"><button class="boton fuerte" id="pasa">Sumar al costo de la casa</button><button class="boton" id="csv">Descargar lista (CSV)</button><button class="boton" id="imprimir">Imprimir o guardar en PDF</button></div></section>
 </div>
 <div id="toast" role="status"></div>
 <script type="module" src="/src/calor/ui.ts"></script>

@@ -19,7 +19,7 @@ export function arma3D(modo){
   const bl=(m,u0,u1,v0,v1,z0,z1,col,seg)=>{const [x,y,w,h]=RG(m,u0,u1,v0,v1);bloque(x,x+w,-y-h,-y,z0,z1,col,seg)};
   const GR=[172,180,184],col=COLOR[S.color][1],osc=col.map(v=>v*.82),bor=col.map(v=>v*.7);
   nivel=-5;if(M.losa)M.mods.filter(m=>!m.n).forEach(m=>bloque(m.x0-.3,m.x1+.3,m.y0-.3,m.y1+.3,-.15,0,GR,3));
-  else M.ap.forEach(p=>bloque(p.x-S.dPil/2,p.x+S.dPil/2,p.y-S.dPil/2,p.y+S.dPil/2,-S.hPil,0,GR,3));
+  else M.ap.forEach(p=>bloque(p.x-S.dPil/2,p.x+S.dPil/2,p.y-S.dPil/2,p.y+S.dPil/2,-S.hPil-M.lad.baja(p.x,p.y),0,GR,3));
   if(modo===1)return out;
   const NAR=[176,98,38],colu=()=>M.cols.forEach(p=>{nivel=(p.m.n-1)*10;bloque(p.x-.07,p.x+.07,p.y-.07,p.y+.07,0,p.h,NAR,3)});
   const dent=num?(modo==7||modo==8?0:-1):String(modo).startsWith('dentro')?+modo.slice(6):-1;
@@ -36,7 +36,7 @@ export function arma3D(modo){
     M.cubs.filter(c=>c.n==dent).forEach(c=>{const zp=c.z+.165,Y=c.eje=='y',cv=t=>Y?[c.x0,c.x1,t,t+.08]:[t,t+.08,c.y0,c.y1];if(c.uso!='cochera'){nivel=dent*10+.5;bloque(c.x0,c.x1,c.y0,c.y1,c.z,zp,c.uso=='interior'?[222,196,152]:[196,158,112],1)}
       nivel=dent*10+2;if(c.fr!='abierto')bloque(...cv(c.i0),zp,zp+1.15,c.fr=='vidrio'?[168,200,216]:[232,232,228],.9);if(c.fo!='abierto')bloque(...cv(c.i1-.08),zp,zp+1.15,c.fo=='vidrio'?[168,200,216]:[232,232,228],.9);
       if(!num||modo==8){const mx=(c.x0+c.x1)/2,my=(c.y0+c.y1)/2,b=(w,h,dx,dy,z,co)=>Y?bloque(mx+dx-w/2,mx+dx+w/2,my+dy-h/2,my+dy+h/2,zp,zp+z,co,2):bloque(mx+dy-h/2,mx+dy+h/2,my+dx-w/2,my+dx+w/2,zp,zp+z,co,2);
-        if(c.uso=='cochera'){if(c.l>4.6&&c.w>2.2){const z0=-S.hPil,q=(w,h,z1,z2,co)=>Y?bloque(mx-w/2,mx+w/2,my-h/2,my+h/2,z0+z1,z0+z2,co,5):bloque(mx-h/2,mx+h/2,my-w/2,my+w/2,z0+z1,z0+z2,co,5);q(1.75,4.3,.25,.85,[178,70,56]);q(1.5,2.2,.85,1.4,[70,84,92])}}else if(c.w>2.4&&c.l>3){b(1.9,.85,0,-c.l*.2,.42,[110,132,140]);b(.9,.55,0,-c.l*.2+1.2,.38,[186,150,104]);if(c.l>6)b(.9,1.7,0,c.l*.22,.74,[186,150,104])}}});
+        if(c.uso=='cochera'){if(c.l>4.6&&c.w>2.2){const z0=-S.hPil-M.lad.baja(mx,my),q=(w,h,z1,z2,co)=>Y?bloque(mx-w/2,mx+w/2,my-h/2,my+h/2,z0+z1,z0+z2,co,5):bloque(mx-h/2,mx+h/2,my-w/2,my+w/2,z0+z1,z0+z2,co,5);q(1.75,4.3,.25,.85,[178,70,56]);q(1.5,2.2,.85,1.4,[70,84,92])}}else if(c.w>2.4&&c.l>3){b(1.9,.85,0,-c.l*.2,.42,[110,132,140]);b(.9,.55,0,-c.l*.2+1.2,.38,[186,150,104]);if(c.l>6)b(.9,1.7,0,c.l*.22,.74,[186,150,104])}}});
     if(dent==0)colu();
     return out;
   }
@@ -80,5 +80,5 @@ function cotas3D(capa){
 export function dibuja(cv,caras,conCotas,capa){
   const b=M.bb,pts=[];for(const x of [b.x0-.3,b.x1+.3])for(const y of [b.y0-.3,b.y1+.3])for(const z of [b.z0,b.z1])pts.push([x,y,z]);
   pinta(cv,caras,camara,{cen:[(b.x0+b.x1)/2,(b.y0+b.y1)/2,(b.z0+b.z1)/2],D:Math.hypot(b.x1-b.x0,b.y1-b.y0,b.z1-b.z0)/2*4.2,pts,cot:conCotas?cotas3D(capa):[],margen:conCotas?[30,13]:[10,8],piso:'#d3dce0',velo:[214,221,225],
-    sombra:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([p,q])=>[p<0?b.x0-.7:b.x1+.7,q<0?b.y0-.7:b.y1+.7,b.z0])});
+    sombra:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([p,q])=>[p<0?b.x0-.7:b.x1+.7,q<0?b.y0-.7:b.y1+.7]).map(([x,y])=>[x,y,-S.hPil-M.lad.baja(x,y)])});
 }

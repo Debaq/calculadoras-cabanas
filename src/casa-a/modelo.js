@@ -2,10 +2,11 @@
 import { compraInt, kgCara } from '../comun/interior';
 import { empalma, repartir } from '../comun/cortes';
 import { G as G9, admisible, hundimiento, pilote } from '../comun/suelo';
-import { ARR, CF, CLAV, FUNDA, KW, apoyos, avisosLat, coef, corteTablero, lineas, uLat } from '../comun/lateral';
+import { ARR, CF, CLAV, FUNDA, KW, avisosLat, coef, corteTablero, lineas, uLat } from '../comun/lateral';
 import { uViga } from '../comun/viga';
 import { ACERO, CLAVES, NOM, SECS, STD, VIGASA, esA, resiste } from '../comun/secciones';
 import { TIPOS, matPilotes } from '../comun/fundacion';
+import { apoyosLadera, avisosLadera, ladera, pandeoPoste, paraMateriales } from '../comun/ladera';
 import { clon, f, fp, red, suma } from '../comun/util';
 
 export { ACERO, CLAVES, NOM, SECS, STD, VIGASA, esA };
@@ -22,7 +23,7 @@ export const DEF={
   std:'cl',secPar:'2x10',capas:1,sep:0.6,secPiso:'2x6',secAlt:'2x8',secMae:'2x10',secPan:'2x4',capasAlt:1,nb:4,sepPil:1.6,
   disp:{'2x2':[3.2],'2x4':[3.2],'2x6':[3.2],'2x8':[3.2],'2x10':[3.2],A4:[6],A6a:[6],A6b:[6],A6c:[6],A8:[6],A10:[],U4:[3,6],U6:[6],U8:[6]},stock:[],
   dPil:0.25,base:0.65,suelo:'nose',qSuelo:0,viento:0.7,nieve:0.5,zsis:'3',tsis:'E',arr:'si',clav:'150',
-  tipoPil:'concreto',hPil:0.5,ePil:0.6,conc:'obra',largos:'3.2, 4.0, 4.8, 6.0',
+  tipoPil:'concreto',hPil:0.5,ePil:0.6,desn:0,bajaA:'P',conc:'obra',largos:'3.2, 4.0, 4.8, 6.0',
   T:1.5,af:0.6,at:0.3,cub:'metal',anchoPanel:0.9,
   qPiso:2.5,qAlt:2,qTecho:1.2,E:8000,fb:7,
   merma:10,hm:1.5,rollo:30,paq:10,caja:3,clar:[],int:'tabla',rcie:'tabla',rtab:'tabla',eBarro:.04,
@@ -49,7 +50,7 @@ export const MODELOS=[
 export function completa(x){const o={...clon(DEF),...x,clar:x.clar||[],stock:x.stock||[]};if(!x.disp&&x.largos&&x.largos!=DEF.largos){const l=String(x.largos).split(/[,;]\s+|;|\s+/).map(t=>parseFloat(t.replace(',','.'))).filter(v=>v>=1&&v<=15).sort((a,b)=>a-b);if(l.length)SECS.forEach(k=>o.disp[k]=[...l])}o.disp={...clon(DEF.disp),...o.disp};return o}
 export const MAD=500;
 export function cargas(S,m){
-  const P=pilote(S),vol=k=>suma(m.piezas.filter(p=>k.includes(p.nom)),p=>p.n*p.l*m.kgm(p.s));
+  const hM=m.lad.hMax,P=pilote({...S,hPil:hM}),vol=k=>suma(m.piezas.filter(p=>k.includes(p.nom)),p=>p.n*p.l*m.kgm(p.s));
   const piso=['Viga maestra (doble)','Viga de piso','Borde lateral de piso','Bloqueo entre vigas de piso','Zanca de escalera','Peldaño'],fach=['Solera inferior','Solera inclinada','Pie derecho','Jamba de vano','Dintel de vano (doble)','Alféizar','Pie derecho de tabique','Solera de tabique'];
   const mad=suma(m.piezas,p=>p.n*p.l*m.kgm(p.s)),mp=vol(piso),mf=vol(fach),mt=mad-mp-mf;
   const aT=m.aTecho-m.aClar,aV=suma(S.vanos,v=>v.w*v.h),aF=Math.max(0,S.W*S.H-aV),aFi=Math.max(0,m.Wi*m.Hi-aV),aTi=Math.max(0,m.Wi/m.cos*S.L-m.aClar),A=S.W*S.L;
@@ -57,17 +58,17 @@ export function cargas(S,m){
   // kg por zona: techo, altillo, piso y fachadas
   const techo=mt*1.03+aT*7.2+cub+aTi*kT+m.aClar*35,alt=m.aAlt*20,suelo=mp*1.03+A*(11.7+3)+m.aPiso*8+S.W*S.T*14,fac=mf*1.03+aF*(7.2+11)+aV*30+aFi*kI+m.tabArea*kB+inst;
   const items=[['Estructura de madera y acero',mad*1.03],['Tableros de techo, fachadas y pisos',aT*7.2+aF*7.2+A*11.7+m.aAlt*11.7],['Cubierta y listones',cub],['Aislamiento y revestimiento interior',aTi*kT+aFi*kI+A*3+m.tabArea*kB],['Fachadas, puertas y ventanas',aF*11+aV*30+m.aClar*35],['Piso terminado y terraza',(m.aPiso+m.aAlt)*8+S.W*S.T*14+m.aAlt*.3],['Cocina, baño e instalaciones',inst]];
-  const casa=techo+alt+suelo+fac,fund=P.kg*m.npil,qp=Math.max(0,S.qPiso-.5),qa=Math.max(0,S.qAlt-.5);
+  const casa=techo+alt+suelo+fac,fund=paraMateriales(S,m.lad).Pz.kg*m.npil,qp=Math.max(0,S.qPiso-.5),qa=Math.max(0,S.qAlt-.5);
   const uso=(qp*S.W*m.Lpl+qa*m.aAlt)/G9,nieve=S.nieve*S.W*m.LR/G9;
   // carga por metro de viga maestra, kN/m
   const qD=(suelo/(S.W*m.Lpl)+fac/A)*G9,tr=m.sepMae,lz=m.luzPil,kp=P.kg*G9,kn=(P.kg-P.vEnt*1600)*G9; // kn: descuenta la tierra que el concreto reemplaza
   const dT=(techo/2/S.L+(m.La?alt/2/m.La:0))*G9,dB=dT+qD*tr/2,vB=qp*tr/2+(m.La?qa*m.wl/2:0),nB=S.nieve*S.W*m.LR/S.L/2;
-  const Fv=S.viento*S.H*m.LR,wB=Fv*(S.H/2+ESP_PISO+m.h(S.secPiso)+m.h(S.secMae)+S.hPil)/S.W/m.Lpl;
+  const Fv=S.viento*S.H*m.LR,wB=Fv*(S.H/2+ESP_PISO+m.h(S.secPiso)+m.h(S.secMae)+hM)/S.W/m.Lpl;
   const borde=Math.max(dB+vB,dB+nB,dB+.75*(vB+nB+wB))*lz+kn,centro=S.nb>2?(qD+qp)*tr*lz+kn:0;
   const N=Math.max(borde,centro),q=admisible(S),s=N/P.area,B=Math.sqrt(P.area),as=x=>hundimiento(x/P.area,B,S.suelo); // mm
   const base1=q>0?Math.ceil(Math.sqrt(N/q*(S.tipoPil=='madera'?4/Math.PI:1))*20-1e-6)/20:null;
   // sismo: el tramo sobre pilotes sueltos (R = 2) o con tensores (R = 3) mueve toda la casa más un cuarto del uso
-  const C=coef(S,S.arr=='si'?3:2),pesoS=casa+.25*uso,hp=ESP_PISO+m.h(S.secPiso)+m.h(S.secMae)+S.hPil,vol2=C*G9*(techo*(S.H*.42+hp)+(alt+.25*qa*m.aAlt/G9)*(S.hl+hp)+fac*(S.H/3+hp)+(suelo+.25*qp*S.W*m.Lpl/G9)*hp),wBs=vol2/S.W/m.Lpl;
+  const C=coef(S,S.arr=='si'?3:2),pesoS=casa+.25*uso,hp=ESP_PISO+m.h(S.secPiso)+m.h(S.secMae)+hM,vol2=C*G9*(techo*(S.H*.42+hp)+(alt+.25*qa*m.aAlt/G9)*(S.hl+hp)+fac*(S.H/3+hp)+(suelo+.25*qp*S.W*m.Lpl/G9)*hp),wBs=vol2/S.W/m.Lpl;
   const levW=.6*wB*lz-.6*(dB*lz+kp),levS=wBs*lz-.6*(dB*lz+kp),lev=Math.max(levW,levS);
   return{P,items,casa,fund,uso,nieve,total:casa+fund+uso+nieve,borde,centro,N,q,s,u:q>0?s/q:null,as:as(N),dif:Math.abs(as(borde)-as(centro||borde)),base1,lev,porSismo:levS>levW,empuje:Fv,Vs:C*pesoS*G9,Nper:casa*G9/m.npil+kn,Nsis:(dB+.25*vB+wBs)*lz+kn,arriba:(techo+alt+fac+.25*qa*m.aAlt/G9)*G9};
 }
@@ -97,6 +98,7 @@ export function modelo(S,rapido){
   // áreas
   const sTir=esA(S.secPar)?'A6a':'2x6',sTab=esA(S.secPan)?'A4':'2x4';
   const m={st,b,h,kgm,sTir,sTab,th,sin,cos,tan,grados,d,Wi,Hi,anchoInt,anchoExt,altInt,Lp,n,sep,ys,La,dj,zbAlt,wl,yAlt,ysAlt,zt,kj,sj,Lpl,yj,npl,npil,luzPil,sepMae,run,yTop,pel,anEsc,hueco,zonas,Dz,hTab,xdiv,av};
+  m.lad=ladera(S,{x0:-S.W/2,x1:S.W/2,y0:-S.T,y1:S.L},Array.from({length:npil},(_,i)=>({x:-S.W/2+.08+Math.floor(i/npl)*(S.W-.16)/(S.nb-1),y:-S.T+.08+i%npl*(Lpl-.16)/(npl-1)})));
   m.aPiso=Wi*S.L; m.aPisoUtil=anchoInt(S.hm)*S.L; m.aAlt=La?wl*La-(hueco?anEsc*run:0):0; m.aAltUtil=La?anchoInt(S.hl+S.hm)*La:0;
   m.LR=S.L+S.af+S.at; m.aTecho=2*(S.W/2/cos)*m.LR;
   // entramado de fachadas
@@ -215,10 +217,11 @@ export function modelo(S,rapido){
   if(cg.u!==null&&(cg.as>25||cg.dif>12))aviso(`El hundimiento estimado llega a ${f(cg.as,0)} mm. Reparte la carga en más pilotes o en bases más anchas.`);
   if(cg.P.t>S.ePil-.05&&S.tipoPil!='dado')error(`La base de ${f(cg.P.t)} m de espesor no cabe en ${f(S.ePil)} m de profundidad. Profundiza los pilotes.`);
   if(cg.lev>0)aviso(`${cg.porSismo?'Sismo':'Viento'}: puede levantar cada pilote del borde con cerca de ${fp(Math.ceil(cg.lev/G9/10)*10)} kg más de lo que lo retiene el peso. Necesitas anclajes calculados${S.tipoPil=='dado'?', y un dado superficial no los ofrece':' o pilotes más pesados y profundos'}.`);
-  if(S.tipoPil=='dado'&&S.hPil>.8)aviso('Los dados superficiales no son adecuados para una casa tan elevada: no resisten bien el empuje lateral.');
+  avisosLadera(S,m.lad).forEach(aviso);
+  if(S.tipoPil=='dado'&&m.lad.hMax>.8)aviso('Los dados superficiales no son adecuados para una casa tan elevada: no resisten bien el empuje lateral.');
   // viento lateral y sismo
   {const R=esA(S.secPar)?3:5.5,ct=corteTablero(S.clav),sano=l=>Math.max(.5,S.L-suma(S.clar.filter(c=>c.lado==l),c=>c.w)),larg=sano('I')+sano('D'),Q=coef(S,R)*cg.arriba,Wl=KW*CF*S.viento*S.W*S.H/2,Wt=KW*CF*S.viento*S.H*m.LR,u=Math.max(Q/ct.s,Wl/ct.w)/larg;
-   const a=apoyos(S,cg.P,S.hPil,luzPil,{s:cg.Vs,w:Wt},npil,cg.Nper,cg.Nsis);
+   const a=apoyosLadera(S,cg.P,m.lad,luzPil,{s:cg.Vs,w:Wt},npil,cg.Nper,cg.Nsis);a.rev.push(...pandeoPoste(S,m.lad,cg.N));
    m.lat={...a,lin:lineas(S,S.arr=='si'?3:2,cg.Vs,Wt),rev:[{nom:'Techo como muro, a lo largo',u,det:`Los dos faldones reciben ${f(Math.max(Q,Wl),1)} kN. El tablero clavado cada ${S.clav=='75'?'7,5':S.clav/10} cm resiste ${f(ct.s,1)} kN por metro ante sismo`,con:'Clava el tablero más junto o reduce las ventanas de techo.'},...a.rev]};
    m.lat.lin.push(['Empuje en la base de cada marco',`${f(Math.max(Q,Wt)/n/2,1)} kN por lado`]);av.push(...avisosLat(m.lat))}
   // otros avisos
@@ -237,7 +240,7 @@ export function modelo(S,rapido){
 }
 export function materiales(S,M){
   const k=1+S.merma/100,aT=M.aTecho-M.aClar,g=[],G=t=>{const o={t,i:[]};g.push(o);return(id,nom,c,u,det='')=>{if(c>0)o.i.push({id,nom,c:u=='un'||u=='kg'||u=='rollos'||u=='paquetes'||u=='sacos'?Math.ceil(c-1e-6):Math.ceil(c*10-1e-6)/10,u,det})}};
-  let a=G('Fundación');matPilotes(a,S,pilote(S),M.npil,k,M.lat);
+  let a=G('Fundación');const pm=paraMateriales(S,M.lad);matPilotes(a,pm.S,pm.Pz,M.npil,k,M.lat,pm.alt);
   const largo=l=>f(l,Math.abs(l*10-Math.round(l*10))>1e-6?2:1);
   a=G('Estructura');
   for(const s of CLAVES){const c=M.compra[s];if(!c)continue;const A=ACERO[s],cs=[...new Set(c.bs.map(q=>q.cap))].sort((x,y)=>x-y),nom=A?`${A.u?'Canal U':'Perfil C'} galvanizado ${A.n}`:`Madera ${s}`,det=A?`${A.h} × ${A.ala} mm, ${f(A.kg)} kg/m`:`Sección real ${M.st.b} × ${M.st.h[s]} mm`;
@@ -271,7 +274,7 @@ export function materiales(S,M){
   a=G('Interior');a('rev',`Revestimiento interior de ${S.int!='tabla'?'techo':S.rcie!='tabla'?'fachadas':'techo y fachadas'}`,((S.rcie=='tabla'?aTi:0)+(S.int=='tabla'?aFi:0))*k,'m²');{const us=t=>(S.rcie==t?aTi:0)+(S.int==t?aFi:0)+(S.rtab==t?M.tabArea*2:0);compraInt(a,S,us('quila'),us('barro'),S.sep,k)}
   a('tab','Revestimiento de tabiques, dos caras',S.rtab=='tabla'?M.tabArea*2*k:0,'m²');if(M.zonas)a('pint','Puerta interior de 0,80 × 2,00 m',2,'un');
   a('pis','Piso terminado',(M.aPiso+M.aAlt)*k,'m²','Planta baja y altillo');if(M.La)a('bara','Baranda de altillo',(M.yAlt>.05?M.wl:0)+(M.hueco?2*M.run+M.anEsc:0),'m');
-  if(S.T>0){a=G('Terraza');a('dec','Tabla para terraza',S.W*S.T*k,'m²');if(S.hPil>.6)a('bart','Baranda de terraza',S.W+2*S.T,'m','Descuenta el acceso')}
+  if(S.T>0){a=G('Terraza');a('dec','Tabla para terraza',S.W*S.T*k,'m²');if(S.hPil+S.desn>.6)a('bart','Baranda de terraza',S.W+2*S.T,'m','Descuenta el acceso')}
   a=G('Uniones y fijaciones (estimado)');
   a('pcu',esA(S.secPar)?'Placa de acero de unión en cumbrera':'Placa de unión en cumbrera',M.n*2,'un','Una por cara de cada marco');a('ppi','Conector de par a piso',M.n*2,'un','Debe resistir empuje y levantamiento por viento');
   if(!esA(S.secPar))a('per','Perno M12 con tuerca y arandelas',(M.n+M.ysAlt.length)*4+(M.empEst-M.empA)*8,'un',M.empEst>M.empA?'2 por extremo en tirantes y altillo, 8 por empalme con cubrejuntas':'2 por extremo en tirantes y vigas de altillo');
@@ -282,7 +285,7 @@ export function materiales(S,M){
   a('clv','Clavo estructural',(M.aTecho-aA+aF-aFA+S.W*S.L+M.aAlt)*.12*(.5+75/S.clav)+M.volumen*5,'kg',`Tableros y armado. Clavo de 3,3 × 64 mm cada ${S.clav=='75'?'7,5':S.clav/10} cm en los bordes`);a('torn','Tornillo para piso y revestimiento',(M.aPiso+M.aAlt+aTi+aFi)*14,'un','14 por m² aproximado');
   return g.filter(o=>o.i.length);
 }
-export const DATOS=['nombre','cotas','cotasPl','std','largos','disp','stock','merma','rollo','paq','caja','qPiso','qAlt','qTecho','E','fb','cub','anchoPanel','tipoPil','conc','dPil','suelo','qSuelo','viento','nieve','zsis','tsis'];
+export const DATOS=['nombre','cotas','cotasPl','std','largos','disp','stock','merma','rollo','paq','caja','qPiso','qAlt','qTecho','E','fb','cub','anchoPanel','tipoPil','conc','dPil','suelo','qSuelo','viento','nieve','zsis','tsis','desn','bajaA'];
 export function desdeModelo(mo,S){const n=clon(DEF);DATOS.forEach(k=>n[k]=clon(S[k]));Object.assign(n,clon(mo.s));const j=juegoDe(S);if(j&&j!='madera')Object.assign(n,JUEGOS[j].s);return corrige(n).S}
 export function juegoDe(S){const a=['secPar','secAlt','secPan'].filter(k=>k!='secAlt'||S.La>0).map(k=>esA(S[k])),c=['secPiso','secMae'].map(k=>esA(S[k])),t=x=>x.every(v=>v),n=x=>x.every(v=>!v);return n(a)&&n(c)?'madera':t(a)&&n(c)?'mixta':t(a)&&t(c)?'acero':null}
 export function conJuego(S,j){return corrige({...clon(S),...JUEGOS[j].s,capas:1,capasAlt:1}).S}

@@ -1,5 +1,6 @@
 /** Casa container: láminas en SVG. */
 import { hoja as lienzo } from '../comun/hoja';
+import { lineaSuelo } from '../comun/hoja';
 import { G as G9 } from '../comun/suelo';
 import { f } from '../comun/util';
 import { M, S } from './estado.js';
@@ -68,17 +69,17 @@ export function abre(g,o,c,t){ // bisagra, cierre, punta de la hoja abierta
 export const HEX=k=>'#'+COLOR[k][1].map(v=>Math.round(v*.45+255*.55).toString(16).padStart(2,'0')).join('');
 export function fachadaC(d){return cw=>{ // S: desde el frente, N: desde atrás, E: desde la derecha, O: desde la izquierda
   const b=M.bb,eje=d=='S'||d=='N'?'x':'y',sg=d=='S'||d=='E'?1:-1,h=t=>sg*t,a0=b[eje+'0'],a1=b[eje+'1'],x0=Math.min(h(a0),h(a1)),x1=Math.max(h(a0),h(a1)),zt=S.hPil,oth=eje=='x'?'y':'x',al=S.techo=='sobre'?S.alero:0;
-  const g=hoja(x0-al-.2,x1+al+.2,-b.z1,M.losa?.15:zt,{l:5.4,r:2,t:1.8,b:3.6},cw),dist=m=>d=='S'?m.y0:d=='N'?-m.y1:d=='E'?-m.x1:m.x0,ms=[...M.mods,...M.cubs.map(c=>({...c,cubo:1}))].sort((p,q)=>p.n-q.n||dist(q)-dist(p));
-  const gz=M.losa?.15:zt;g.ln(x0-al-.2,gz,x1+al+.2,gz,C.t,1.8);
-  if(M.losa)g.rc(x0-.3,0,x1-x0+.6,.15,'#cfd6d3',C.t,.8);else M.ap.forEach(p=>g.rc(h(p[eje])-S.dPil/2,0,S.dPil,zt,'#cfd6d3',C.t,.8));
+  const pf=M.lad.perfil({S:'F',N:'P',E:'D',O:'I'}[d]),g=hoja(x0-al-.2,x1+al+.2,-b.z1,M.losa?.15:zt+M.lad.desn,{l:5.4,r:2,t:1.8,b:3.6},cw),dist=m=>d=='S'?m.y0:d=='N'?-m.y1:d=='E'?-m.x1:m.x0,ms=[...M.mods,...M.cubs.map(c=>({...c,cubo:1}))].sort((p,q)=>p.n-q.n||dist(q)-dist(p));
+  const gz=M.losa?.15:zt;if(M.lad.desn)lineaSuelo(g,x0-al-.2,x1+al+.2,u=>zt+pf(u),C.t,C.g);else g.ln(x0-al-.2,gz,x1+al+.2,gz,C.t,1.8);
+  if(M.lad.desn)M.lad.vistos({S:'F',N:'P',E:'D',O:'I'}[d]).forEach(p=>g.rc(p.u-S.dPil/2,0,S.dPil,p.h,'#cfd6d3',C.t,.8));else if(M.losa)g.rc(x0-.3,0,x1-x0+.6,.15,'#cfd6d3',C.t,.8);else M.ap.forEach(p=>g.rc(h(p[eje])-S.dPil/2,0,S.dPil,zt,'#cfd6d3',C.t,.8));
   M.cols.forEach(p=>g.rc(h(p[eje])-.06,-p.h,.12,p.h,'#b0621b',C.t,.7));
   ms.forEach(m=>{if(m.cubo){cubF(g,m,d,h,eje,al);return}const u0=Math.min(h(m[eje+'0']),h(m[eje+'1'])),w=m[eje+'1']-m[eje+'0'],y=-(m.z+m.H),c=d=='S'?(m.r?'I':'F'):d=='N'?(m.r?'D':'P'):d=='E'?(m.r?'P':'D'):(m.r?'F':'I');
     g.rc(u0,y,w,m.H,HEX(S.color),C.t,1.1);for(let x=.28;x<w-.2;x+=.14)g.ln(u0+x,y+.14,u0+x,y+m.H-.16,'#00000022',.6);
     g.rc(u0,y,w,.12,C.ac,C.t,.5);g.rc(u0,y+m.H-.15,w,.15,C.ac,C.t,.5);for(const q of [u0,u0+w-.16])g.rc(q,y,.16,m.H,C.ac,C.t,.6);
     m.cuts[c].filter(k=>k.t!='paso').forEach(k=>{const p=h(m[eje+'0']+(k.a+k.b)/2),wd=k.b-k.a,yb=-(m.z+.15+k.z);g.rc(p-wd/2-.05,yb-k.h-.05,wd+.1,k.h+.05+(k.z?.05:0),'#fff',C.t,.9);g.rc(p-wd/2,yb-k.h,wd,k.h,C.v,C.t,.9);if(wd>1.1)g.ln(p,yb,p,yb-k.h,C.t,1);if(wd<.75)return;g.tx(p,yb-k.h/2,f(wd)+' ×',{c:C.tz,s:.72,dy:-.42});g.tx(p,yb-k.h/2,f(k.h),{c:C.tz,s:.72,dy:.42})});
     if(m.techo){const t=perfilTecho(m),lon='ID'.includes(c);if(lon)m.tt.forEach(([p,q])=>{const a=h(m[eje+'0']+p),b=h(m[eje+'0']+q);g.rc(Math.min(a,b),-(m.z+m.H+t.zb),Math.abs(b-a),t.zb-t.za+.05,'#7b8b93',C.t,.9)});else{const f1=h(m[eje+'0']+t.lo),f2=h(m[eje+'0']+t.hi);g.pl([[f1,-(m.z+m.H+t.za)],[f2,-(m.z+m.H+t.zb)],[f2,-(m.z+m.H+t.zb+.06)],[f1,-(m.z+m.H+t.za+.06)]],'#7b8b93',C.t,.9)}}});
-  M.esc.forEach(e=>{const [a]=[e.pt(e.t0,.5)],[b]=[e.pt(e.t1,.5)],i=eje=='x'?0:1,x=h(a[i]),x2=h(b[i]),z=e.m.z+.15;if(Math.abs(x2-x)>1)g.ln(x,-z,x2,zt,C.ac,3);else{const w0=Math.min(h(e.b[eje+'0']),h(e.b[eje+'1']));g.rc(w0,-z,e.b[eje+'1']-e.b[eje+'0'],z+zt,'none',C.ac,1.6)}});
-  const zs=[...new Set(M.mods.map(m=>(m.z+m.H).toFixed(3)))].map(Number).sort((a,b)=>a-b);let z=0;zs.forEach(q=>{if(q-z>1){g.dv(-q,-z,x0-al-.2,-.8);z=q}});g.dv(-b.z1,gz,x0-al-.2,-1.8);g.dh(x0,x1,gz,1.1);
+  M.esc.forEach(e=>{const [a]=[e.pt(e.t0,.5)],[b]=[e.pt(e.t1,.5)],i=eje=='x'?0:1,x=h(a[i]),x2=h(b[i]),z=e.m.z+.15;if(Math.abs(x2-x)>1)g.ln(x,-z,x2,e.alto-e.m.z,C.ac,3);else{const w0=Math.min(h(e.b[eje+'0']),h(e.b[eje+'1']));g.rc(w0,-z,e.b[eje+'1']-e.b[eje+'0'],z+e.alto-e.m.z,'none',C.ac,1.6)}});
+  const zs=[...new Set(M.mods.map(m=>(m.z+m.H).toFixed(3)))].map(Number).sort((a,b)=>a-b);let z=0;zs.forEach(q=>{if(q-z>1){g.dv(-q,-z,x0-al-.2,-.8);z=q}});g.dv(-b.z1,gz+pf(x0),x0-al-.2,-1.8);g.dh(x0,x1,gz+M.lad.desn,1.1);if(M.lad.desn)g.dv(0,gz+pf(x1),x1+al+.2,.9);
   return g.fin()}}
 // espacio techado visto en fachada
 export function cubF(g,c,d,h,eje,al){
@@ -92,10 +93,10 @@ export function cubF(g,c,d,h,eje,al){
 export function perfilTecho(m){const p=S.pend/100,D=m.baja=='D';return{za:.12,zb:.12+(A+S.alero)*p,lo:D?A+S.alero:-S.alero,hi:D?0:A}}
 export function corteC(cw){
   if(M.cubs.length)return corteCub(cw);
-  const m=M.mods.find(q=>!q.n)||M.mods[0],col=M.mods.filter(q=>q.n>=m.n&&Math.abs(q.x0-m.x0)<.1&&Math.abs(q.y0-m.y0)<.1).sort((a,b)=>a.n-b.n),top=col[col.length-1],zt=S.hPil,al=S.techo=='sobre'?S.alero:.1;
-  const H=top.z+top.H+(top.techo?perfilTecho(top).zb+.06:0),g=hoja(-al-.15,A+al+.15,-H,zt+(M.losa?0:S.ePil),{l:1.6,r:4.8,t:1.6,b:5.2},cw),e=M.eI,gz=M.losa?.15:zt;
-  g.ln(-al-.15,gz,A+al+.15,gz,C.t,1.8);
-  if(M.losa){g.rc(-.3,0,A+.6,.15,'#cfd6d3',C.t,.9)}else for(const x of [.09,A-.09]){const p=M.Pz;g.rc(x-p.B/2,zt+S.ePil-p.t,p.B,p.t,'#cfd6d3',C.t,.8);g.rc(x-p.d/2,0,p.d,zt+Math.max(0,S.ePil-p.t),'#cfd6d3',C.t,.8)}
+  const m=M.mods.find(q=>!q.n)||M.mods[0],col=M.mods.filter(q=>q.n>=m.n&&Math.abs(q.x0-m.x0)<.1&&Math.abs(q.y0-m.y0)<.1).sort((a,b)=>a.n-b.n),top=col[col.length-1],zt=S.hPil,al=S.techo=='sobre'?S.alero:.1,lb=w=>M.lad.baja(...GL(m,m.L/2,w)),zm=Math.max(lb(0),lb(A));
+  const H=top.z+top.H+(top.techo?perfilTecho(top).zb+.06:0),g=hoja(-al-.15,A+al+.15,-H,zt+zm+(M.losa?0:S.ePil),{l:1.6,r:4.8,t:1.6,b:5.2},cw),e=M.eI,gz=M.losa?.15:zt;
+  if(M.lad.desn)lineaSuelo(g,-al-.15,A+al+.15,u=>zt+lb(u),C.t,C.g);else g.ln(-al-.15,gz,A+al+.15,gz,C.t,1.8);
+  if(M.losa){g.rc(-.3,0,A+.6,.15,'#cfd6d3',C.t,.9)}else for(const x of [.09,A-.09]){const p=M.Pz,zx=zt+lb(x);g.rc(x-p.B/2,zx+S.ePil-p.t,p.B,p.t,'#cfd6d3',C.t,.8);g.rc(x-p.d/2,0,p.d,zx+Math.max(0,S.ePil-p.t),'#cfd6d3',C.t,.8)}
   col.forEach(q=>{const y=-(q.z+q.H),pi=-(q.z+.15);if(S.lado=='fuera')g.rc(-S.eAis-.03,y,A+2*S.eAis+.06,q.H,C.ais,C.g,.7);g.rc(0,y,A,q.H,'#fff',C.t,1.2);
     const x0=(A-AI)/2,yi=pi-q.T.hi;if(e){g.rc(x0,yi,AI,q.T.hi,C.ais,C.g,.6)}g.rc(x0+e,yi+e,AI-2*e,q.hf,'#fff',C.t,.8);g.rc(x0,pi-.015,AI,.015,C.p2,C.t,.5);g.rc(0,pi,A,.028,C.p,C.t,.5);
     for(let x=.15;x<A-.1;x+=.3)g.rc(x,pi+.028,.05,.11,C.ac,null);if(!q.n)g.rc(.05,pi+.045,A-.1,.05,C.ais,C.g,.4);
@@ -103,21 +104,21 @@ export function corteC(cw){
     g.dv(yi+e,pi-.015,x0+e+.35,.001,f(q.hf)+' libre')});
   if(top.techo){const t=perfilTecho(top),z=top.z+top.H;g.pl([[t.lo,-(z+t.za)],[t.hi,-(z+t.zb)],[t.hi,-(z+t.zb+.06)],[t.lo,-(z+t.za+.06)]],'#7b8b93',C.t,1);for(const v of [.1,A-.14]){const zz=t.za+(t.zb-t.za)*Math.abs(v-t.lo)/(A+S.alero);g.rc(v,-(z+zz),.05,zz,C.ac,C.t,.7)}}
   const px=A*.68;const y=-(m.z+.165);g.ci(px,y-1.58,.11,C.g,null);g.pa(`M ${px-.2} ${y-1.38} L ${px+.2} ${y-1.38} L ${px+.15} ${y-.75} L ${px+.12} ${y} L ${px-.12} ${y} L ${px-.15} ${y-.75} Z`,C.g,C.g,.5);
-  g.dh((A-AI)/2+e,A-(A-AI)/2-e,zt+(M.losa?0:S.ePil),.9,f(AI-2*e)+' interior');g.dh(0,A,zt+(M.losa?0:S.ePil),2);
-  col.forEach(q=>g.dv(-(q.z+q.H),-q.z,A+al+.15,1.1));g.dv(0,gz,A+al+.15,1.1);
+  g.dh((A-AI)/2+e,A-(A-AI)/2-e,zt+zm+(M.losa?0:S.ePil),.9,f(AI-2*e)+' interior');g.dh(0,A,zt+zm+(M.losa?0:S.ePil),2);
+  col.forEach(q=>g.dv(-(q.z+q.H),-q.z,A+al+.15,1.1));g.dv(0,gz+lb(A),A+al+.15,1.1);
   return g.fin();
 }
 // corte a lo ancho por el primer espacio techado
 export function corteCub(cw){
-  const c=M.cubs[0],o=c.eje=='y'?'x':'y',at=(c.libre[0]||[c.i0,c.i1]),p=(at[0]+at[1])/2,ms=M.mods.filter(m=>m[c.eje+'0']<p&&m[c.eje+'1']>p&&(m[o+'1']-m[o+'0'])<3),x0=Math.min(...ms.map(m=>m[o+'0'])),x1=Math.max(...ms.map(m=>m[o+'1'])),t=altCub(S,c),zt=S.hPil,gz=M.losa?.15:zt,al=S.techo=='sobre'?S.alero:.1;
-  const H=Math.max(c.z+c.H+t.cum,...ms.map(m=>m.z+m.H+(m.techo?perfilTecho(m).zb+.06:0))),g=hoja(x0-al,x1+al,-H,zt+(M.losa?0:S.ePil),{l:1.6,r:4.8,t:1.6,b:5.2},cw),e=M.eI,P=M.Pz;
-  g.ln(x0-al,gz,x1+al,gz,C.t,1.8);if(M.losa)g.rc(x0-.3,0,x1-x0+.6,.15,'#cfd6d3',C.t,.9);else ms.filter(m=>!m.n).forEach(m=>{for(const x of [m[o+'0']+.09,m[o+'1']-.09]){g.rc(x-P.B/2,zt+S.ePil-P.t,P.B,P.t,'#cfd6d3',C.t,.7);g.rc(x-P.d/2,0,P.d,zt+Math.max(0,S.ePil-P.t),'#cfd6d3',C.t,.7)}});
+  const c=M.cubs[0],o=c.eje=='y'?'x':'y',at=(c.libre[0]||[c.i0,c.i1]),p=(at[0]+at[1])/2,ms=M.mods.filter(m=>m[c.eje+'0']<p&&m[c.eje+'1']>p&&(m[o+'1']-m[o+'0'])<3),x0=Math.min(...ms.map(m=>m[o+'0'])),x1=Math.max(...ms.map(m=>m[o+'1'])),t=altCub(S,c),zt=S.hPil,gz=M.losa?.15:zt,al=S.techo=='sobre'?S.alero:.1,lb=v=>o=='x'?M.lad.baja(v,p):M.lad.baja(p,v),zm=Math.max(lb(x0),lb(x1));
+  const H=Math.max(c.z+c.H+t.cum,...ms.map(m=>m.z+m.H+(m.techo?perfilTecho(m).zb+.06:0))),g=hoja(x0-al,x1+al,-H,zt+zm+(M.losa?0:S.ePil),{l:1.6,r:4.8,t:1.6,b:5.2},cw),e=M.eI,P=M.Pz;
+  if(M.lad.desn)lineaSuelo(g,x0-al,x1+al,u=>zt+lb(u),C.t,C.g);else g.ln(x0-al,gz,x1+al,gz,C.t,1.8);if(M.losa)g.rc(x0-.3,0,x1-x0+.6,.15,'#cfd6d3',C.t,.9);else ms.filter(m=>!m.n).forEach(m=>{for(const x of [m[o+'0']+.09,m[o+'1']-.09]){const zx=zt+lb(x);g.rc(x-P.B/2,zx+S.ePil-P.t,P.B,P.t,'#cfd6d3',C.t,.7);g.rc(x-P.d/2,0,P.d,zx+Math.max(0,S.ePil-P.t),'#cfd6d3',C.t,.7)}});
   ms.forEach(m=>{const a=m[o+'0'],y=-(m.z+m.H),i=(A-AI)/2;g.rc(a,y,A,m.H,'#fff',C.t,1.2);g.rc(a+i,-(m.z+.15)-m.T.hi,AI,m.T.hi,e?C.ais:'#fff',C.g,.6);g.rc(a+i+e,-(m.z+.15)-m.T.hi+e,AI-2*e,m.hf,'#fff',C.t,.7);g.rc(a,-(m.z+.15),A,.15,C.ac,C.t,.7);g.rc(a,y,A,.05,C.ac,C.t,.6);for(const q of [a,a+A-.05])g.rc(q,y,.05,m.H,C.ac,C.t,.6);
     if(m.techo){const q=perfilTecho(m),z=m.z+m.H;g.pl([[a+q.lo,-(z+q.za)],[a+q.hi,-(z+q.zb)],[a+q.hi,-(z+q.zb+.06)],[a+q.lo,-(z+q.za+.06)]],'#7b8b93',C.t,.9)}g.dh(a+i+e,a+A-i-e,-(m.z+.15)-m.hf*.45,.001,f(AI-2*e))});
   const z=c.z+c.H,m=(c.p+c.q)/2;g.pl([[c.p,-(z+t.b)],[m,-(z+t.cum)],[c.q,-(z+t.b)],[c.q,-(z+t.b-.06)],[m,-(z+t.cum-.06)],[c.p,-(z+t.b-.06)]],'#7b8b93',C.t,.9);g.rc(c.p,-z,c.w,c.vig.h/1000,C.p,C.t,.8);
   if(c.vip){g.rc(c.p,-(c.z+.15),c.w,.03,C.p2,C.t,.6);g.rc(c.p,-(c.z+.12),c.w,c.vip.h/1000,C.p,C.t,.7)}
-  const yb=c.vip?-(c.z+.15):gz,px=c.p+c.w*.7;g.ci(px,yb-1.58,.11,C.g,null);g.pa(`M ${px-.2} ${yb-1.38} L ${px+.2} ${yb-1.38} L ${px+.15} ${yb-.75} L ${px+.12} ${yb} L ${px-.12} ${yb} L ${px-.15} ${yb-.75} Z`,C.g,C.g,.5);
-  g.dv(-z+c.vig.h/1000,yb,c.p+c.w*.3,.001,f(-yb+z-c.vig.h/1000)+' libre');g.dh(c.p,c.q,zt+(M.losa?0:S.ePil),.9);g.dh(x0,x1,zt+(M.losa?0:S.ePil),2);g.dv(-z,-c.z,x1+al,1.1);
+  const px=c.p+c.w*.7,yb=c.vip?-(c.z+.15):gz+lb(px);g.ci(px,yb-1.58,.11,C.g,null);g.pa(`M ${px-.2} ${yb-1.38} L ${px+.2} ${yb-1.38} L ${px+.15} ${yb-.75} L ${px+.12} ${yb} L ${px-.12} ${yb} L ${px-.15} ${yb-.75} Z`,C.g,C.g,.5);
+  g.dv(-z+c.vig.h/1000,yb,c.p+c.w*.3,.001,f(-yb+z-c.vig.h/1000)+' libre');g.dh(c.p,c.q,zt+zm+(M.losa?0:S.ePil),.9);g.dh(x0,x1,zt+zm+(M.losa?0:S.ePil),2);g.dv(-z,-c.z,x1+al,1.1);
   return g.fin();
 }
 export function fundacionC(cw){
@@ -126,6 +127,7 @@ export function fundacionC(cw){
   ms.forEach(m=>{g.rc(m.x0,-m.y1,m.x1-m.x0,m.y1-m.y0,M.losa?'#fff8':'#f7f9fa',C.t,1);for(let u=.4;u<m.L-.2;u+=.4)g.ln(...(([x,y,w,h])=>m.r?[x,y,x,y+h]:[x,y,x+w,y])(RG(m,u,u,0,A)),C.s,.5)});
   M.cubs.filter(c=>!c.n).forEach(c=>g.rc(c.x0,-c.y1,c.x1-c.x0,c.y1-c.y0,'none',C.g,.8,[5,4]));
   const u=S.base/2;if(!M.losa)M.ap.forEach((p,i)=>{g.rc(p.x-u,-p.y-u,2*u,2*u,p.col?'#e3b98c':p.esq?'#cfd6d3':'#e6e2d3',C.t,1);if(S.tipoPil=='prefab')g.rc(p.x-S.dPil/2,-p.y-S.dPil/2,S.dPil,S.dPil,C.t,null);else g.ci(p.x,-p.y,S.dPil/2,C.t,null);g.tx(p.x+u,-p.y,f((p.D+p.V)/G9/1000,1)+' t',{a:'start',s:.82,dy:0})});
+  if(M.lad.desn)M.lad.p.forEach(p=>g.tx(p.x,-p.y-u,f(p.h),{dy:-.7,s:.9,b:1}));
   const xs=[...new Set(M.ap.map(p=>p.x.toFixed(1)))].map(Number).sort((a,b)=>a-b),ys=[...new Set(M.ap.map(p=>p.y.toFixed(1)))].map(Number).sort((a,b)=>a-b),jun=a=>a.filter((x,i)=>!i||x-a[i-1]>.5);
   const X=jun(xs),Y=jun(ys);Y.forEach((y,i)=>{if(i)g.dv(-y,-Y[i-1],b.x0-.3,-.8)});X.forEach((x,i)=>{if(i)g.dh(X[i-1],x,-b.y0+.3,.9)});g.dv(-b.y1,-b.y0,b.x0-.3,-1.9);g.dh(b.x0,b.x1,-b.y0+.3,2);
   return g.fin();
@@ -140,5 +142,5 @@ export function detalleC(cw){
   return g.fin();
 }
 export const LAM=()=>{const l=[];for(let n=0;n<M.pisos;n++)l.push([M.pisos==1?'Planta':n==0?'Planta primer piso':n==1?'Planta segundo piso':'Planta tercer piso',plantaC(n),'El frente está abajo.']);
-  return[...l,['Fachada frontal',fachadaC('S')],['Fachada derecha',fachadaC('E')],['Fachada posterior',fachadaC('N')],['Fachada izquierda',fachadaC('O')],[M.cubs.length?'Corte por el espacio techado':'Corte transversal',corteC,`Aislante de ${f(S.eAis*100,0)} cm. La figura mide 1,70 m.`],['Fundación',fundacionC,M.losa?`Losa de ${f(M.aLo,1)} m².`:`${M.ap.length} apoyos. El número es la carga en toneladas.`],...(M.refz.length?[['Refuerzo de la abertura mayor',detalleC,'Medidas preliminares.']]:[])]};
+  return[...l,['Fachada frontal',fachadaC('S')],['Fachada derecha',fachadaC('E')],['Fachada posterior',fachadaC('N')],['Fachada izquierda',fachadaC('O')],[M.cubs.length?'Corte por el espacio techado':'Corte transversal',corteC,`Aislante de ${f(S.eAis*100,0)} cm. La figura mide 1,70 m.`],['Fundación',fundacionC,M.losa?`Losa de ${f(M.aLo,1)} m².`:`${M.ap.length} apoyos. El número${M.lad.desn?' con t':''} es la carga en toneladas.${M.lad.desn?' En negrita, cuánto sobresale cada apoyo del suelo, en metros.':''}`],...(M.refz.length?[['Refuerzo de la abertura mayor',detalleC,'Medidas preliminares.']]:[])]};
 export const laminas=()=>LAM().map(([t,d,nota])=>({t,d,nota}));

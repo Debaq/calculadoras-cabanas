@@ -1,7 +1,7 @@
 /** Vista 3D en un canvas, sin librerías: caras planas ordenadas por fondo y cotas legibles. Común a todas las casas. */
 export type V3 = [number, number, number];
 /** `ni`: capa de dibujo; `enc`: adelanta la cara; `frente`: pasa atrás cuando se mira desde el fondo. */
-export type Cara = { ni: number; enc?: number; frente?: boolean; /** sentido en que la pieza queda fuera de la casa: pasa atrás si mira al lado contrario de la cámara */ fuera?: [number, number]; tenue?: boolean } & ({ p: V3[]; col: number[]; n: number[]; dim?: boolean; fino?: boolean } | { a: V3; b: V3; col: number[]; w: number; corta?: boolean });
+export type Cara = { ni: number; /** capa cuando se mira desde el fondo */ tras?: number; enc?: number; frente?: boolean; /** sentido en que la pieza queda fuera de la casa: pasa atrás si mira al lado contrario de la cámara */ fuera?: [number, number]; tenue?: boolean } & ({ p: V3[]; col: number[]; n: number[]; dim?: boolean; fino?: boolean } | { a: V3; b: V3; col: number[]; w: number; corta?: boolean });
 export interface Cota3 { a: V3; b: V3; t: string; ref?: [V3, V3][]; /** solo el texto, sin línea */ solo?: boolean }
 export interface Camara { yaw: number; pitch: number }
 export interface Escena {
@@ -22,7 +22,7 @@ export function pinta(cv: HTMLCanvasElement, caras: Cara[], cam: Camara, e: Esce
   for (const f of caras) {
     const q = 'p' in f ? f.p.map(proy) : [proy(f.a), proy(f.b)];
     if ('p' in f) { let ar = 0; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; ar += a[0] * b[1] - b[0] * a[1] } if (ar <= 0) continue }
-    out.push({ f, q, z: q.reduce((s, a) => s + a[2], 0) / q.length - (f.enc || 0) * .6, ni: f.frente && atras ? 1.5 : f.fuera && f.fuera[0] * sy + f.fuera[1] * cy > 0 ? .65 : f.ni });
+    out.push({ f, q, z: q.reduce((s, a) => s + a[2], 0) / q.length - (f.enc || 0) * .6, ni: f.tras !== undefined && atras ? f.tras : f.frente && atras ? 1.5 : f.fuera && f.fuera[0] * sy + f.fuera[1] * cy > 0 ? .65 : f.ni });
   }
   out.sort((a, b) => a.ni - b.ni || b.z - a.z); if (e.redondo) c.lineJoin = 'round';
   for (const { f, q, z } of out) {

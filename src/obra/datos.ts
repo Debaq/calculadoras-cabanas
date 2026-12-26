@@ -8,6 +8,7 @@ import * as R from '../recta/modelo';
 import * as Y from '../yurta/modelo';
 import { CLAVE, Casa } from '../confort/casas';
 import { G, guardada } from '../huerta/datos';
+import { obraCalor } from '../calor/datos';
 import { CAM, DIAS, Datos, Est, Hu, LIM, aDia, aISO } from './calculo';
 /** Apoyos, losa y pesos según la calculadora de cada casa. */
 export function base(k: string, S0: any): Partial<Datos> {
@@ -29,12 +30,16 @@ export function huerta(): { casa: string; hu: Hu } | null {
   return Object.values(hu).some(x => x > 0) ? { casa: S.casa, hu } : null;
 }
 
+/** Sistemas de Calefacción natural elegidos para una casa. */
+export const calor = () => { try { return obraCalor() } catch { return null } };
+/** Lo anotado en huerta y calefacción para esta casa. */
+export function extras(S: Est, HU: ReturnType<typeof huerta>, CA: ReturnType<typeof calor>): Partial<Datos> { return { ...(S.hue && HU?.casa == S.casa ? { hu: HU.hu } : {}), ...(S.cal && CA?.casa == S.casa ? { ca: CA.ca } : {}) } }
 /** Hoy, como día desde 1970, en la hora del equipo. */
 export const hoy = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5 };
-export const DEF: Est = { casa: '', man: [8, 6, 2.5], ini: aISO(hoy() + 14), gente: 3, hora: 7, dias: 'lv', lluvia: 20, plazo: 7, valor: 0, camion: 'tres', r: {}, no: [], hecho: [], listo: [], hue: true };
+export const DEF: Est = { casa: '', man: [8, 6, 2.5], ini: aISO(hoy() + 14), gente: 3, hora: 7, dias: 'lv', lluvia: 20, plazo: 7, valor: 0, camion: 'tres', r: {}, no: [], hecho: [], listo: [], hue: true, cal: true };
 const txt = (v: unknown, m: number) => Array.isArray(v) ? v.filter(x => typeof x == 'string' && x.length < 80).slice(0, m) : [];
 export function sana(g: any): Est { // los datos guardados pueden venir de otra versión
   const o = clon(DEF); if (!g || typeof g != 'object') return o; for (const k in LIM) if (typeof g[k] == 'number' && isFinite(g[k])) (o as any)[k] = Math.min(LIM[k][1], Math.max(LIM[k][0], g[k]));
   if (g.dias in DIAS) o.dias = g.dias; if (g.camion in CAM) o.camion = g.camion; if (typeof g.casa == 'string') o.casa = g.casa; if (/^20\d\d-\d\d-\d\d$/.test(g.ini) && isFinite(aDia(g.ini))) o.ini = aISO(aDia(g.ini)); if (Array.isArray(g.man) && g.man.length == 3 && g.man.every((x: unknown) => typeof x == 'number' && x >= 1.5 && x <= 40)) o.man = g.man;
-  if (g.r && typeof g.r == 'object') for (const k of Object.keys(g.r).slice(0, 60)) if (typeof g.r[k] == 'number' && g.r[k] >= 0 && g.r[k] <= 2000) o.r[k] = g.r[k]; if (g.hue === false) o.hue = false; o.no = txt(g.no, 60); o.hecho = txt(g.hecho, 60); o.listo = txt(g.listo, 200); return o;
+  if (g.r && typeof g.r == 'object') for (const k of Object.keys(g.r).slice(0, 60)) if (typeof g.r[k] == 'number' && g.r[k] >= 0 && g.r[k] <= 2000) o.r[k] = g.r[k]; if (g.hue === false) o.hue = false; if (g.cal === false) o.cal = false; o.no = txt(g.no, 60); o.hecho = txt(g.hecho, 60); o.listo = txt(g.listo, 200); return o;
 }

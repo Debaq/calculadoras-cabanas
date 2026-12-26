@@ -5,7 +5,7 @@ import { VENT } from '../confort/base';
 import { Casa, guardadas, manual } from '../confort/casas';
 import { termica } from '../confort/termica';
 import { horizonte } from '../lugar/calculo';
-import { Amb, Clima, DEF, Est, LIM, MASA, NOM, Sis } from './calculo';
+import { Amb, Clima, DEF, Est, LIM, MASA, NOM, OTR, Otr, Res, Sis, TIE, calcula } from './calculo';
 export const G = guardadas(), ENTERO = ['pers', 'frente'];
 const nu = (v: unknown, [a, b]: number[], d: number) => typeof v == 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d, doce = (a: unknown, x: number, y: number): a is number[] => Array.isArray(a) && a.length == 12 && a.every(v => typeof v == 'number' && v >= x && v <= y);
 const esClima = (c: any): c is Clima => !!c && doce(c.T, -60, 50) && doce(c.H, 0, 14) && typeof c.lat == 'number' && c.ano > 1900 && c.ano < 2200;
@@ -16,7 +16,18 @@ export function sano(g: any): Est {
   const o = clon(DEF); o.casa = Object.keys(G)[0] ?? 'M'; o.lugar = terreno()?.lugar ?? ''; const I = lee('instal'); if (I?.pers > 0) o.pers = Math.min(20, Math.round(I.pers)); if (!g || typeof g != 'object') { o.frente = rumboDe(o.casa); return o }
   if (g.casa == 'M' || G[g.casa]) o.casa = g.casa; o.frente = rumboDe(o.casa); for (const k in LIM) (o as any)[k] = nu(g[k], LIM[k], (o as any)[k]); for (const k of ENTERO) (o as any)[k] = Math.round((o as any)[k]); if (Array.isArray(g.man) && g.man.length == 3) o.man = g.man.map((x: unknown, i: number) => nu(x, [1.5, 40], DEF.man[i])); if (typeof g.lugar == 'string') o.lugar = g.lugar.slice(0, 80);
   if (Object.hasOwn(MASA, g.mat)) o.mat = g.mat; if (g.vid == 'simple') o.vid = 'simple'; if (g.sel == 'selec') o.sel = 'selec'; if (g.cub == 'poli') o.cub = 'poli'; if (Array.isArray(g.hace)) o.hace = [...new Set(g.hace.filter((x: unknown) => typeof x == 'string' && Object.hasOwn(NOM, x)))] as Sis[]; if (['trombe', 'agua', 'aire', 'inver', 'piso'].includes(g.sol)) o.sol = g.sol; if (['cohete', 'chica', 'rusa', 'campana', 'cocina', 'masa'].includes(g.est)) o.est = g.est;
+  if (typeof g.otr == 'string' && Object.hasOwn(OTR, g.otr)) o.otr = g.otr as Otr; if (typeof g.tie == 'string' && Object.hasOwn(TIE, g.tie)) o.tie = g.tie;
   if (esClima(g.clima)) o.clima = { n: String(g.clima.n ?? '').slice(0, 80), lat: g.clima.lat, ano: g.clima.ano, T: g.clima.T, H: g.clima.H }; return o;
+}
+/** Lo que Mi terreno dibuja: medidas del campo de tubos y de la toma de aire, y lo que va pegado al muro del sol (sistema, ancho, alto y fondo). */
+export interface Tam { casa: string; cam?: [number, number]; toa?: [number, number]; muro: [string, number, number, number][] }
+export function tam(S: Est, r: Res): Tam {
+  const o: Tam = { casa: S.casa, muro: [] }, d = r.dim, m1 = (x: number) => Math.round(x * 10) / 10; for (const s of r.sis) { if (s == 'geo') { const a = Math.sqrt(d.geo.area * 1.5); o.cam = [m1(a), m1(d.geo.area / a)] } else if (s == 'tubos') o.toa = [1, 1]; else if (s == 'trombe') o.muro.push([s, m1(d.trombe.l), d.trombe.h, d.trombe.e + .15]); else if (s == 'agua') o.muro.push([s, m1(d.agua.l), d.agua.h, .1]); else if (s == 'aire') o.muro.push([s, m1(d.aire.w), d.aire.h, d.aire.p + .05]); else if (s == 'inver') o.muro.push([s, m1(d.inver.l), d.inver.h0, d.inver.p]) } return o;
+}
+/** Tareas para el calendario: cantidad de cada sistema elegido. */
+export function obraCalor(): { casa: string; ca: Partial<Record<Sis, number>> } | null {
+  const g = lee('calor'); if (!g) return null; const S = sano(g); if (!S.hace.length) return null; const r = calcula(S, ambiente(S)), d = r.dim, ca: Partial<Record<Sis, number>> = {}, t = (k: number) => k / 1000;
+  const q: Record<Sis, number> = { trombe: S.a, agua: d.agua.n, aire: S.a, inver: d.inver.piso, piso: S.ap, cohete: t(d.cohete.kg), chica: 1, rusa: t(d.rusa.kg), campana: t(d.campana.kg), cocina: t(d.cocina.kg), masa: t(d.masa.kg), tubos: S.tl, serp: 1, losa: d.losa.area, bomba: 1, geo: d.geo.area }; for (const s of r.sis) ca[s] = Math.round(q[s] * 10) / 10; return { casa: S.casa, ca };
 }
 /** Sombra de los cerros, si la casa está puesta en Mi terreno. */
 export function sombra(k: string): ((az: number) => number) | undefined { const t = lee('sitio'); if (!t?.listo || t.casa != k || !t.malla?.z || !Array.isArray(t.c) || !Array.isArray(t.lejos)) return undefined; try { const h = horizonte(t.malla, t.lejos, t.des, t.c, t.arb ?? 0); return Number.isFinite(h(0)) ? h : undefined } catch { return undefined } }

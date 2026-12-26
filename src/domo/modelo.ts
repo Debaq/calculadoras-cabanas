@@ -4,6 +4,8 @@ import { Compra, PLANCHA, Trozo, planchasTri, repartir, tramos } from '../comun/
 import { CONC, G, Pilote, admisible, pilote } from '../comun/suelo';
 import { FUNDA, KW, Lateral, apoyos, avisosLat, coef, corteTablero, lineas, uLat } from '../comun/lateral';
 import { rectangulo, uViga } from '../comun/viga';
+import { matPilotes } from '../comun/fundacion';
+import { Ladera, apoyosLadera, avisosLadera, corta, ladera, pandeoPoste, paraMateriales } from '../comun/ladera';
 import type { Grupo } from '../comun/precios';
 import { CORTES, Malla, V3, malla, punto, seccion } from './geometria';
 import { Seccion, resuelve, usoBarra } from './estructura';
@@ -32,7 +34,7 @@ export interface Estado {
   pw: number; ph: number; vent: Vent[]; vidrio: string;
   sec: string; std: string; hub: number; perno: number; secMuro: string; disp: Record<string, number[]>;
   cub: string; ais: string; eAis: number; forro: number;
-  fund: string; borde: number; secPiso: string; sepPiso: number; secMae: string; sepMae: number; sepPil: number; tipoPil: string; dPil: number; base: number; hPil: number; ePil: number; eLosa: number; conc: string;
+  fund: string; borde: number; secPiso: string; sepPiso: number; secMae: string; sepMae: number; sepPil: number; tipoPil: string; dPil: number; base: number; hPil: number; ePil: number; desn: number; bajaA: string; eLosa: number; conc: string;
   suelo: string; qSuelo: number; viento: number; nieve: number; zsis: string; tsis: string; arr: string; clav: string; qPiso: number;
   Fy: number; E: number; fb: number; fc: number; merma: number; hm: number; paq: number; caja: number; rollo: number; dT: number;
 }
@@ -41,7 +43,7 @@ export const DEF: Estado = {
   pw: .9, ph: 2.05, vent: [], vidrio: 'pvc',
   sec: 'T38.1-1.5', std: 'cl', hub: .04, perno: 12, secMuro: '2x4', disp: { '2x4': [3.2], '2x6': [3.2], '2x8': [3.2], '2x10': [3.2], T: [6] },
   cub: 'membrana', ais: 'reflec', eAis: .09, forro: 1,
-  fund: 'plat', borde: .4, secPiso: '2x6', sepPiso: .6, secMae: '2x8', sepMae: 1.8, sepPil: 1.6, tipoPil: 'concreto', dPil: .25, base: .6, hPil: .4, ePil: .6, eLosa: .1, conc: 'obra',
+  fund: 'plat', borde: .4, secPiso: '2x6', sepPiso: .6, secMae: '2x8', sepMae: 1.8, sepPil: 1.6, tipoPil: 'concreto', dPil: .25, base: .6, hPil: .4, ePil: .6, desn: 0, bajaA: 'P', eLosa: .1, conc: 'obra',
   suelo: 'nose', qSuelo: 0, viento: .7, nieve: .5, zsis: '3', tsis: 'E', arr: 'si', clav: '150', qPiso: 2.5,
   Fy: 230, E: 8000, fb: 7, fc: 6.5, merma: 10, hm: 1.9, paq: 10, caja: 3, rollo: 30, dT: 18
 };
@@ -74,7 +76,7 @@ export interface Rev { nom: string; u: number; det: string }
 export interface Aviso { n: 'error' | 'aviso'; t: string }
 export interface Plat { r: number; ym: number[]; cm: number[]; pil: [number, number][]; xv: number[]; cv: number[]; luzM: number; luzP: number; nBorde: number }
 export interface Modelo {
-  lat: Lateral;
+  lat: Lateral; lad: Ladera | null;
   g: Malla; av: Aviso[]; vent: Set<number>; aVent: number; aPuerta: number; aCub: number; aMuro: number; aUtil: number; aPiso: number; vol: number; H: number;
   prof: number; cortadas: number; corte: number[]; piezas: Pieza[]; compra: Record<string, Compra>;
   uso: number[]; N: number[]; caso: string[]; uMax: number; kMax: number; uPerno: number; rev: Rev[]; reac: { baja: number; sube: number; lado: number };
@@ -152,7 +154,7 @@ export function modelo(S: Estado): Modelo {
   }
   const mp = S.muro > 0 ? S.secMuro : '2x4'; add(mp, 'Jamba del marco de puerta', 4, S.ph); add(mp, 'Dintel del marco de puerta (doble)', 2, S.pw + 4 * b);
   if (prof > .05 && isFinite(prof)) add(mp, 'Largueros del portal', 4, prof + .1, 'Un extremo según la curva del domo');
-  const plat = S.fund == 'plat' ? plataforma(S) : null;
+  const plat = S.fund == 'plat' ? plataforma(S) : null, lad = plat ? ladera(S, { x0: -plat.r, x1: plat.r, y0: -plat.r, y1: plat.r }, plat.pil.map(([x, y]) => ({ x, y }))) : null;
   if (plat) {
     plat.cm.forEach(l => { add(S.secMae, 'Viga maestra (doble)', 1, l, 'Extremo según el borde', { paso: plat.luzP }); add(S.secMae, 'Viga maestra (doble)', 1, l, 'Extremo según el borde', { paso: plat.luzP, alt: true }) });
     plat.cv.forEach((l, i) => add(S.secPiso, 'Viga de piso', 1, l, 'Extremo según el borde', { paso: plat.luzM, alt: i % 2 == 1 }));
@@ -180,7 +182,7 @@ export function modelo(S: Estado): Modelo {
   const levN = Math.max(0, levNeto);
   if (plat) {
     viga('Vigas de piso', S.qPiso * (plat.xv[1] - plat.xv[0]), plat.luzM, S.secPiso, 1, 360); viga('Vigas maestras', S.qPiso * plat.luzM + pLin, plat.luzP, S.secMae, 2, 300);
-    pil = pilote(S); napoyo = plat.pil.length;
+    pil = pilote({ ...S, hPil: lad!.hMax }); napoyo = plat.pil.length;
     carga = S.qPiso * plat.luzM * plat.luzP + pLin * Math.max(plat.luzM, plat.luzP) + pil.kg * G; presion = carga / pil.area;
     levPil = levN / plat.nBorde - .6 * (pil.kg * G + .25 * plat.luzM * plat.luzP / 2);
     if (S.tipoPil == 'concreto' && pil.t > S.ePil - .05) error(`La base de ${f(pil.t)} m de espesor no cabe en ${f(S.ePil)} m de profundidad. Profundiza los pilotes.`);
@@ -193,10 +195,10 @@ export function modelo(S: Estado): Modelo {
   const uSuelo = q > 0 ? presion / q : null;
 
   /* --- viento lateral y sismo --- */
-  const lat: Lateral = { rev: [], lin: [], tens: 0, largoT: 0 }, usoKN = plat ? .25 * Math.max(0, S.qPiso - .5) * Math.PI * plat.r ** 2 : 0, R2 = plat ? S.arr == 'si' ? 3 : 2 : tubo ? 3 : 5.5, Vsis = coef(S, R2) * (casa * G + usoKN), Vw = KW * (empW + S.viento * S.D * (S.muro + (plat ? S.hPil : 0)));
+  const lat: Lateral = { rev: [], lin: [], tens: 0, largoT: 0 }, usoKN = plat ? .25 * Math.max(0, S.qPiso - .5) * Math.PI * plat.r ** 2 : 0, R2 = plat ? S.arr == 'si' ? 3 : 2 : tubo ? 3 : 5.5, Vsis = coef(S, R2) * (casa * G + usoKN), Vw = KW * (empW + S.viento * S.D * (S.muro + (plat ? lad!.hMax : 0)));
   lat.lin = lineas(S, R2, Vsis, Vw);
   if (S.muro > 0) { const ct = corteTablero(S.clav), lib = Math.max(.2, 1 - S.pw / g.perim), Q = coef(S, 5.5) * (pesoCup + muroKN), Wm = KW * (empW + S.viento * S.D * S.muro), k = 2 / g.perim / lib; lat.rev.push({ nom: 'Muro de arranque', u: Math.max(Q / ct.s, Wm / ct.w) * k, det: `Recibe ${f(Math.max(Q, Wm), 1)} kN. El tablero clavado resiste ${f(ct.s, 1)} kN por metro ante sismo`, con: 'Clava el tablero más junto.' }) }
-  if (plat && pil) { const kn = (pil.kg - pil.vEnt * 1600) * G, a = apoyos(S, pil, S.hPil, plat.luzP, { s: Vsis, w: Vw }, napoyo, casa * G / napoyo + kn, S.qPiso * .4 * plat.luzM * plat.luzP + pLin * Math.max(plat.luzM, plat.luzP) * .6 + kn); lat.rev.push(...a.rev); lat.tens = a.tens; lat.largoT = a.largoT }
+  if (plat && pil) { const kn = (pil.kg - pil.vEnt * 1600) * G, a = apoyosLadera(S, pil, lad!, plat.luzP, { s: Vsis, w: Vw }, napoyo, casa * G / napoyo + kn, S.qPiso * .4 * plat.luzM * plat.luzP + pLin * Math.max(plat.luzM, plat.luzP) * .6 + kn); lat.rev.push(...a.rev, ...pandeoPoste(S, lad!, carga)); lat.tens = a.tens; lat.largoT = a.largoT }
   else if (dado) { const kn = (dado.kg - S.base ** 2 * dado.h * 1600) * G; lat.rev.push(...apoyos({ suelo: S.suelo, qSuelo: S.qSuelo }, { B: S.base, d: S.base, t: dado.h, hondo: dado.h, area: S.base ** 2 }, 0, 1, { s: Vsis, w: Vw }, napoyo, casa * G / napoyo + kn).rev) }
   else if (losa) { const Nl = casa * G + losa.vol * CONC * G; lat.rev.push({ nom: 'Deslizamiento de la losa', u: Math.max(Vw, Vsis) / (.25 * Nl + 15.7 * losa.al ** 2 / 2 * (S.D + 2 * S.borde)), det: 'Roce bajo la losa y tierra contra su borde', con: 'Profundiza el borde o agrega un diente de anclaje bajo la losa.' }) }
 
@@ -205,7 +207,7 @@ export function modelo(S: Estado): Modelo {
   const partes: [string, number][] = [['Cubierta y muro', (aCub + aMuro) * U], ['Ventanas y puerta', aVent * Uv + aPuerta * 3], ['Piso', g.aBase * (plat ? .8 : .6)], ['Renovación de aire', .34 * (g.vol + g.aBase * S.muro)]], w = suma(partes, x => x[1]) * S.dT;
 
   /* --- avisos --- */
-  av.push(...avisosLat(lat));
+  av.push(...avisosLat(lat)); if (lad) avisosLadera(S, lad).forEach(aviso); else if (S.desn > .3) aviso(corta(S.desn, S.fund == 'losa' ? 'la losa' : 'poner dados sin piso'));
   rev.filter(r => r.u > 1).forEach(r => aviso(`${r.nom}: ${r.nom.startsWith('Pernos') ? 'quedan cortos' : 'la sección elegida queda corta'} (uso ${f(r.u * 100, 0)} %). ${r.det}.`));
   if (tubo) { const t = TB(S.sec), rg = Math.sqrt((t.d ** 2 + (t.d - 2 * t.e) ** 2)) / 4, la = g.tb[g.tb.length - 1].l * 1000 / rg; if (la > 200) aviso(`Las barras son muy esbeltas (relación ${f(la, 0)}, se recomienda hasta 200). Usa un tubo más grueso o sube la frecuencia.`) }
   if (cortadas) aviso(`La puerta interrumpe ${cortadas} ${cortadas == 1 ? 'barra' : 'barras'}. El marco debe tomar esa fuerza, hasta ${f(Math.max(...g.barras.map((x, i) => x.corta ? Math.abs(N[i]) : 0)), 1)} kN por barra: necesita diseño estructural.`);
@@ -220,7 +222,7 @@ export function modelo(S: Estado): Modelo {
   if (g.H < 2.2) error('La altura interior es insuficiente para habitar el domo.');
   if (S.D > 9 && S.V < 4) aviso('Sobre 9 m de diámetro conviene la frecuencia 4: barras más cortas y livianas.');
   if (S.vent.length && vent.size < S.vent.length) aviso('Algunas ventanas coinciden entre sí o con la puerta y se omitieron.');
-  return { lat, g, av, vent, aVent, aPuerta, aCub, aMuro, aUtil, aPiso, vol: g.vol + g.aBase * S.muro, H: g.H, prof: isFinite(prof) ? prof : 0, cortadas, corte, piezas: pz, compra, uso, N, caso: cs, uMax, kMax, uPerno, rev, reac, V, levNeto, empuje, pesos, casa, plat, pil, dado, losa, napoyo, carga, presion, qAdm: q, uSuelo, levPil, kgBarras, calor: { ug: U, w, partes: partes.map(([t, x]) => [t, x * S.dT]) } };
+  return { lat, lad, g, av, vent, aVent, aPuerta, aCub, aMuro, aUtil, aPiso, vol: g.vol + g.aBase * S.muro, H: g.H, prof: isFinite(prof) ? prof : 0, cortadas, corte, piezas: pz, compra, uso, N, caso: cs, uMax, kMax, uPerno, rev, reac, V, levNeto, empuje, pesos, casa, plat, pil, dado, losa, napoyo, carga, presion, qAdm: q, uSuelo, levPil, kgBarras, calor: { ug: U, w, partes: partes.map(([t, x]) => [t, x * S.dT]) } };
 }
 
 /* ========== MATERIALES ========== */
@@ -231,10 +233,7 @@ export function materiales(S: Estado, M: Modelo): Grupo[] {
   let a = G2('Fundación');
   const conc = (v: number, d: string) => { v *= k; if (S.conc == 'listo') return a('conc', 'Concreto premezclado', v, 'm³', d); a('cem', 'Cemento en sacos de 25 kg', v * 300 / 25, 'sacos', `${d}. Para ${f(v, 1)} m³ de concreto, a 300 kg por m³`); a('are', 'Arena', v * .5, 'm³'); a('gra', 'Grava', v * .8, 'm³') };
   if (P) {
-    const n = M.napoyo;
-    if (S.tipoPil == 'madera') { a('pil', 'Pilote de madera impregnada, Ø 15 cm', n, 'un', `Largo mínimo ${f(P.largo)} m cada uno`); conc(P.vConc * n, `Relleno de hoyos de ${cm(P.B)} cm de diámetro`) }
-    else { conc(P.vConc * n, `Pilotes de Ø ${cm(P.d)} cm con base de ${cm(P.B)} × ${cm(P.B)} × ${cm(P.t)} cm`); a('mold', `Tubo de molde Ø ${cm(P.d)} cm`, n * P.largo * 1.05, 'm', `${f(P.largo)} m por pilote`); a('fe10', 'Barra de acero 10 mm', n * (4 * (P.largo + P.t + .3) + 6 * P.B) * 1.1, 'm', '4 barras por pilote y parrilla en la base'); a('fe6', 'Barra de acero 6 mm para estribos', n * Math.ceil(P.largo / .2) * (Math.PI * Math.max(.08, P.d - .1) + .12) * 1.1, 'm', 'Estribos cada 20 cm') }
-    a('anc', 'Anclaje metálico de viga a pilote', n, 'un', 'Debe resistir el levantamiento por viento y sismo'); if (M.lat.tens) a('tens', 'Tensor de acero de 12 mm con tensor de ajuste y placas', M.lat.tens, 'un', `Cerca de ${f(M.lat.largoT + .1)} m cada uno, en cruz entre pilotes`);
+    const pm = paraMateriales(S, M.lad!); matPilotes(a, pm.S, pm.Pz, M.napoyo, k, M.lat, pm.alt);
   } else if (M.losa) {
     const L = M.losa; conc(L.vol, `Losa de ${cm(S.eLosa)} cm con borde de ${cm(L.an)} × ${cm(L.al)} cm`); a('malla', 'Malla electrosoldada', L.area * 1.15, 'm²', 'Con traslape'); a('fe10', 'Barra de acero 10 mm', L.per * 4 * 1.15, 'm', '4 barras en el borde'); a('fe6', 'Barra de acero 6 mm para estribos', L.per / .25 * 1.2, 'm', 'Estribos cada 25 cm');
     a('ripio', 'Ripio compactado', L.area * .15 * k, 'm³', 'Capa de 15 cm'); a('polie', 'Polietileno bajo losa', L.area * 1.15, 'm²'); a('mol', 'Moldaje flexible del borde', 2 * Math.PI * (S.D / 2 + S.borde) * 1.1, 'm');

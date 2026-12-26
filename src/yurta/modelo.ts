@@ -3,10 +3,11 @@
 import { clon, f, fp, red, suma } from '../comun/util';
 import { Compra, repartir, tramos } from '../comun/cortes';
 import { G, admisible, hundimiento, pilote } from '../comun/suelo';
-import { CF, FUNDA, KW, Lateral, apoyos, avisosLat, coef, lineas, uLat } from '../comun/lateral';
+import { CF, FUNDA, KW, Lateral, avisosLat, coef, lineas, uLat } from '../comun/lateral';
 import { uViga } from '../comun/viga';
 import { NOM, SECS, STD, resiste } from '../comun/secciones';
 import { matPilotes } from '../comun/fundacion';
+import { apoyosLadera, avisosLadera, ladera, pandeoPoste, paraMateriales } from '../comun/ladera';
 import { nieveMu } from '../recta/modelo';
 import type { Grupo } from '../comun/precios';
 import type { V3 } from '../comun/tres';
@@ -16,7 +17,7 @@ export interface Estado {
   D: number; hm: number; pend: number; dAro: number; pw: number; ph: number; nVen: number; col: number; /** piezas por pilar: 2 de 2x4 o 3 de 2x6 */ capCol: number;
   std: string; sepC: number; secCab: string; refz: string; /** reja de listones o de varas de colihue */ rej: string; /** diámetro de la vara, mm */ dCan: number; eList: number; bList: number; ang: number; cable: number; bAro: number; hAro: number; disp: Record<string, number[]>;
   cub: string; ais: string; eAis: number; /** forro del muro: tela o estera de quila partida */ forr: string;
-  secPiso: string; sepPiso: number; secMae: string; nb: number; sepPil: number; tipoPil: string; dPil: number; base: number; hPil: number; ePil: number; conc: string; arr: string;
+  secPiso: string; sepPiso: number; secMae: string; nb: number; sepPil: number; tipoPil: string; dPil: number; base: number; hPil: number; ePil: number; desn: number; bajaA: string; conc: string; arr: string;
   suelo: string; qSuelo: number; viento: number; nieve: number; zsis: string; tsis: string; qPiso: number; E: number; fb: number; fc: number; merma: number;
 }
 export const ESP = .018, VUELO = .15, VEN = { w: .8, h: .9, z: .8 };
@@ -32,7 +33,7 @@ export const DEF: Estado = {
   nombre: 'Mi yurta', cotas: true, cotasPl: true, D: 6, hm: 2, pend: 30, dAro: 1.2, pw: .9, ph: 1.85, nVen: 2, col: 0, capCol: 2,
   std: 'cl', sepC: .5, secCab: '2x4', refz: 'no', rej: 'liston', dCan: 28, eList: 15, bList: 40, ang: 60, cable: 6, bAro: 70, hAro: 140, disp: { LK: [2.4, 3.2], '2x4': [3.2, 4], '2x6': [3.2, 4, 4.8], '2x8': [3.2, 4, 4.8], '2x10': [3.2, 4, 4.8] },
   cub: 'pvc', ais: 'fieltro', eAis: 20, forr: 'tela',
-  secPiso: '2x6', sepPiso: .4, secMae: '2x8', nb: 4, sepPil: 1.8, tipoPil: 'concreto', dPil: .25, base: .6, hPil: .4, ePil: .6, conc: 'obra', arr: 'si',
+  secPiso: '2x6', sepPiso: .4, secMae: '2x8', nb: 4, sepPil: 1.8, tipoPil: 'concreto', dPil: .25, base: .6, hPil: .4, ePil: .6, desn: 0, bajaA: 'P', conc: 'obra', arr: 'si',
   suelo: 'nose', qSuelo: 0, viento: .7, nieve: .5, zsis: '3', tsis: 'E', qPiso: 2.5, E: 8000, fb: 7, fc: 6.5, merma: 10
 };
 export const MODELOS: { id: string; n: string; d: string; s: Partial<Estado> }[] = [
@@ -108,25 +109,25 @@ export function modelo(S: Estado, rapido = false) {
   const viga = (id: string, nom: string, w: number, l: number, s: string, n: number, lim: number) => { const r = resiste(s, n, b, alto(s), S.fb, S.E); rev.push({ id, nom, u: uViga(w, l, r.Mr, r.EI, lim), det: `${n > 1 ? '2 de ' : ''}${NOM(s)}, luz de ${f(l)} m` }) };
   viga('piso', 'Vigas de piso', S.qPiso * sj, sepMae, S.secPiso, 1, 360); const muroM = (Vm * n + kM * G) / (Math.PI * S.D); viga('mae', 'Vigas maestras', S.qPiso * sepMae + muroM * .5, luzPil, S.secMae, 2, 300);
   /* --- fundación --- */
-  const Pz = pilote(S), npil = pil.length, nBor = 2 * S.nb, qa = Math.max(0, S.qPiso - .5), kn = (Pz.kg - Pz.vEnt * 1600) * G, dP = kP * G / aPiso, N = Math.max((dP + qa) * sepMae * luzPil, (dP + qa) * sepMae * luzPil * .6 + (Math.max(pN, 0) * aPiso + (kT + kM) * G) / nBor) + (S.col ? Vt * n * .5 / Math.max(S.col, 1) * .5 : 0) + kn;
-  const res = { casa, fund: Pz.kg * npil, uso: qa * aPiso / G, nieve: pN * aPiso / G, N, s: N / Pz.area, q: admisible(S), u: null as number | null, as: hundimiento(N / Pz.area, Math.sqrt(Pz.area), S.suelo) }; res.u = res.q > 0 ? res.s / res.q : null;
-  const lat: Lateral = { rev: [], lin: [], tens: 0, largoT: 0 }, C = coef(S, S.arr == 'si' ? 3 : 2), V = { s: C * (casa + .25 * res.uso) * G, w: KW * Fv }, Mv = Math.max(KW * Fv * (H * .55 + zt), C * (kT * (zAro * .8 + zt) + kM * (S.hm / 2 + zt) + (kP + .25 * res.uso) * zt) * G), tu = 4 * Mv / S.D / nBor, a = apoyos(S, Pz, S.hPil, luzPil, V, npil, casa * G / npil + kn, casa * G / npil + tu + kn);
-  lat.rev.push(...a.rev); lat.tens = a.tens; lat.largoT = a.largoT; lat.lin = lineas(S, S.arr == 'si' ? 3 : 2, V.s, V.w);
+  const lad = ladera(S, { x0: -Rp, x1: Rp, y0: -Rp, y1: Rp }, pil), Pz = pilote({ ...S, hPil: lad.hMax }), zM = zt + (lad.hMax - S.hPil), npil = pil.length, nBor = 2 * S.nb, qa = Math.max(0, S.qPiso - .5), kn = (Pz.kg - Pz.vEnt * 1600) * G, dP = kP * G / aPiso, N = Math.max((dP + qa) * sepMae * luzPil, (dP + qa) * sepMae * luzPil * .6 + (Math.max(pN, 0) * aPiso + (kT + kM) * G) / nBor) + (S.col ? Vt * n * .5 / Math.max(S.col, 1) * .5 : 0) + kn;
+  const res = { casa, fund: paraMateriales(S, lad).Pz.kg * npil, uso: qa * aPiso / G, nieve: pN * aPiso / G, N, s: N / Pz.area, q: admisible(S), u: null as number | null, as: hundimiento(N / Pz.area, Math.sqrt(Pz.area), S.suelo) }; res.u = res.q > 0 ? res.s / res.q : null;
+  const lat: Lateral = { rev: [], lin: [], tens: 0, largoT: 0 }, C = coef(S, S.arr == 'si' ? 3 : 2), V = { s: C * (casa + .25 * res.uso) * G, w: KW * Fv }, Mv = Math.max(KW * Fv * (H * .55 + zM), C * (kT * (zAro * .8 + zM) + kM * (S.hm / 2 + zM) + (kP + .25 * res.uso) * zM) * G), tu = 4 * Mv / S.D / nBor, a = apoyosLadera(S, Pz, lad, luzPil, V, npil, casa * G / npil + kn, casa * G / npil + tu + kn);
+  lat.rev.push(...a.rev, ...pandeoPoste(S, lad, N)); avisosLadera(S, lad).forEach(aviso); lat.tens = a.tens; lat.largoT = a.largoT; lat.lin = lineas(S, S.arr == 'si' ? 3 : 2, V.s, V.w);
   /* anclaje de la yurta a la plataforma: levanta el viento sobre el cono y vuelca el empuje */
-  const nAnc = n, sube1 = KW * .8 * S.viento * aPiso, volc = 4 * KW * Fv * H * .5 / S.D, anc = Math.max(0, (sube1 + volc - .6 * (kT + kM) * G) / nAnc), alza = (sube1 + 4 * KW * Fv * (H * .5 + zt) / S.D) / nBor - .6 * (casa * G / nBor * .8 + Pz.kg * G);
+  const nAnc = n, sube1 = KW * .8 * S.viento * aPiso, volc = 4 * KW * Fv * H * .5 / S.D, anc = Math.max(0, (sube1 + volc - .6 * (kT + kM) * G) / nAnc), alza = (sube1 + 4 * KW * Fv * (H * .5 + zM) / S.D) / nBor - .6 * (casa * G / nBor * .8 + Pz.kg * G);
   if (alza > 0) aviso(`Viento: puede levantar cada pilote del borde con cerca de ${fp(Math.ceil(alza / G / 10) * 10)} kg más de lo que lo retiene el peso. Usa bases más grandes.`);
   if (S.tipoPil != 'dado' && Pz.t > S.ePil - .05) error(`La base de ${f(Pz.t)} m de espesor no cabe en ${f(S.ePil)} m de profundidad. Profundiza los pilotes.`);
   av.push(...avisosLat(lat)); rev.filter(r => r.u > 1).forEach(r => aviso(`${r.nom}: ${r.id == 'cable' ? 'el cable elegido queda corto' : 'la medida elegida queda corta'} (uso ${f(r.u * 100, 0)} %). ${r.det}.`));
   if (res.u === null) error('En suelo blando, orgánico o de relleno no se puede suponer una resistencia. Haz un estudio de suelo y escribe su resultado en «Suelo, viento, nieve y sismo».'); else if (res.u > 1) aviso(`Suelo: la fundación apoya con ${f(res.s, 0)} kPa y el terreno admite ${f(res.q, 0)} kPa. Ensancha las bases o agrega pilotes.`);
   if (!S.col && pN > 1.5) aviso('Con esta nieve usa pilares bajo la corona: una carga despareja la tuerce y es la falla típica de las yurtas.');
   if (S.ais == 'no') aviso('Sin aislamiento la cubierta gotea por dentro en invierno.');
-  return { av, rev, lat, palos, piezas, compra, empalmes, items, res, Pz, npil, pil, R, r0, n, s, a1, aP, giro, lLis, lk, cruces, nLis, lc, H, zAro, sube, tan, cos, sin, ang, b, st, alto, Rp, zt, hj, hMa, xj, ypi, sepMae, sj, luzPil, cuerda, ven, cols, aPiso, aCono, aMuro, aVen, aCup, vol, lAro, T, empuje, anc, nAnc, q, perV, NM, volMad: suma(piezas, p => p.n * p.l * (p.s == 'LK' ? Alis : b * alto(p.s))) };
+  return { av, rev, lat, lad, palos, piezas, compra, empalmes, items, res, Pz, npil, pil, R, r0, n, s, a1, aP, giro, lLis, lk, cruces, nLis, lc, H, zAro, sube, tan, cos, sin, ang, b, st, alto, Rp, zt, hj, hMa, xj, ypi, sepMae, sj, luzPil, cuerda, ven, cols, aPiso, aCono, aMuro, aVen, aCup, vol, lAro, T, empuje, anc, nAnc, q, perV, NM, volMad: suma(piezas, p => p.n * p.l * (p.s == 'LK' ? Alis : b * alto(p.s))) };
 }
 export type Modelo = ReturnType<typeof modelo>;
 
 export function materiales(S: Estado, M: Modelo): Grupo[] {
   const k = 1 + S.merma / 100, g: Grupo[] = [], G2 = (t: string) => { const o: Grupo = { t, i: [] }; g.push(o); return (id: string, nom: string, c: number, u: string, det = '') => { if (c > 1e-9) o.i.push({ id, nom, c: /^(un|kg|rollos|sacos|planchas)$/.test(u) ? Math.ceil(c - 1e-6) : Math.ceil(c * 10 - 1e-6) / 10, u, det }) } };
-  let a = G2('Fundación'); matPilotes(a, S, M.Pz, M.npil, k, M.lat);
+  let a = G2('Fundación'); const pm = paraMateriales(S, M.lad); matPilotes(a, pm.S, pm.Pz, M.npil, k, M.lat, pm.alt);
   a = G2('Plataforma'); const mad = (re: RegExp) => { for (const s of ['LK', ...SECS]) { const c = M.compra[s]; if (!c || !re.test(s)) continue; for (const l of [...new Set(c.bs.map(q => q.cap))].sort((x, y) => x - y)) a(`m${s}-${l}`, s == 'LK' ? `${S.rej == 'colihue' ? `Vara de colihue o quila de ${S.dCan} mm` : `Listón de ${S.eList} × ${S.bList} mm`} de ${f(l, 1)} m` : `Madera ${s} de ${f(l, 1)} m`, c.bs.filter(q => q.cap == l).length, 'un', s == 'LK' ? S.rej == 'colihue' ? 'Madura, seca, derecha y sin grietas. Mide el diámetro en la punta delgada' : 'Veta recta y sin nudos: fresno, raulí o pino seleccionado' : `Sección real ${M.st.b} × ${M.st.h[s]} mm`) } };
   a('ter', 'Tablero de piso 18 mm (1,22 × 2,44 m)', M.aPiso * 1.18 * k / 2.977, 'un', 'El círculo desperdicia cerca de 18 %'); a('aip', 'Aislamiento de piso', M.aPiso * 1.05, 'm²'); a('cant', 'Tablero flexible de 6 mm para el borde', Math.PI * 2 * M.Rp * k, 'm', 'Tapa el canto de la plataforma y recibe la lona'); a('esq', 'Soporte metálico para viga de piso', M.ypi.length * 2, 'un'); a('emp', 'Placa para empalme sobre apoyo', M.empalmes * 2, 'un'); a('pis', 'Piso terminado', M.aPiso * k * 1.05, 'm²');
   a = G2('Madera'); mad(/./);

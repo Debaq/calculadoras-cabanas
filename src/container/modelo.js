@@ -2,8 +2,9 @@
 import { compraInt, kgCara } from '../comun/interior';
 import { repartir } from '../comun/cortes';
 import { CONC, G as G9, admisible, hundimiento, pilote } from '../comun/suelo';
-import { CF, FUNDA, KW, apoyos, avisosLat, coef, lineas, uLat } from '../comun/lateral';
+import { CF, FUNDA, KW, avisosLat, coef, lineas, uLat } from '../comun/lateral';
 import { uViga } from '../comun/viga';
+import { apoyosLadera, avisosLadera, corta, ladera, paraMateriales } from '../comun/ladera';
 import { clon, f, fp, red, suma } from '../comun/util';
 
 export const A=2.438;
@@ -74,7 +75,7 @@ export const MODELOS=[
 export const DEF={nombre:'Mi casa container',cotas:true,cotasPl:true,color:'azul',...JSON.parse(JSON.stringify(MODELOS[1].s)),cub:[],
   lado:'dentro',int:'tabla',rcie:'tabla',rtab:'tabla',eBarro:.03,ais:'pur',eAis:.05,str:'acero',hmin:2.3,
   techo:'sobre',pend:8,alero:.4,
-  tipoPil:'concreto',dPil:.3,hPil:.4,ePil:.6,base:.9,conc:'obra',suelo:'nose',qSuelo:0,viento:.7,nieve:.5,zsis:'3',tsis:'E',arr:'si',qPiso:2,
+  tipoPil:'concreto',dPil:.3,hPil:.4,ePil:.6,desn:0,bajaA:'P',base:.9,conc:'obra',suelo:'nose',qSuelo:0,viento:.7,nieve:.5,zsis:'3',tsis:'E',arr:'si',qPiso:2,
   disp:{T:[6],G:[6],W:[3.2]},merma:10};
 export function completa(x){return{...clon(DEF),...x,cub:x.cub||[],disp:{...clon(DEF.disp),...x.disp}}}
 export const CARA={I:'lado izquierdo',D:'lado derecho',F:'extremo frontal',P:'extremo posterior'};
@@ -157,9 +158,10 @@ export function modelo(S,rapido){
   const hfMin=Math.min(...mods.map(m=>m.hf));
   mods.filter(m=>m.hf<S.hmin-.001).forEach(m=>aviso(`${NN(m)} queda con ${f(m.hf)} m de altura libre y se exigen ${f(S.hmin)} m. Usa un High Cube, menos espesor o aislamiento por fuera.`));
   if(!S.vanos.some(v=>v.t=='puerta'&&mods[v.m]&&!mods[v.m].n)&&!cubs.some(c=>c.cerr&&!c.n&&(c.fr=='vidrio'||c.fo=='vidrio')))error('Falta una puerta exterior en el primer piso.');
+  const caja={x0:Math.min(...mods.map(m=>m.x0)),x1:Math.max(...mods.map(m=>m.x1)),y0:Math.min(...mods.map(m=>m.y0)),y1:Math.max(...mods.map(m=>m.y1))},plano=S.tipoPil=='losa',sue=ladera(S,caja,[],plano);
   // una escalera exterior por cada piso alto, en su primera puerta
   const esc=[];for(let n=1;n<=Math.max(...mods.map(m=>m.n));n++){const v=S.vanos.find(v=>v.t=='puerta'&&mods[v.m]?.n==n&&!(mods[v.m].vec[v.c]||[]).length);if(!v){aviso(`El piso ${n+1} no tiene una puerta exterior para llegar con la escalera.`);continue}
-    const m=mods[v.m],lado='ID'.includes(v.c),L=lado?m.L:A,alto=m.z+S.hPil,np=Math.ceil(alto/.19),hu=.25,pt=(t,o)=>{const u=lado?t:(v.c=='F'?-o:m.L+o),w=lado?(v.c=='I'?-o:A+o):t;return GL(m,u,w)};
+    const m=mods[v.m],lado='ID'.includes(v.c),L=lado?m.L:A,hu=.25,pt=(t,o)=>{const u=lado?t:(v.c=='F'?-o:m.L+o),w=lado?(v.c=='I'?-o:A+o):t;return GL(m,u,w)},alto=m.z+S.hPil+Math.max(0,sue.baja(...pt(v.x,.5))),np=Math.ceil(alto/.19);
     const caja2=(t0,t1,o0,o1)=>{const [a,b]=pt(t0,o0),[c,d]=pt(t1,o1);return{x0:Math.min(a,c),x1:Math.max(a,c),y0:Math.min(b,d),y1:Math.max(b,d)}};
     let mejor=null;for(const d of v.x>L/2?[1,-1]:[-1,1]){const t0=v.x+d*.6,t1=t0+d*(np-1)*hu,b=caja2(t0,t1,.05,.95),ch=mods.filter(q=>q.n<n&&cruza(q,b)).length+cubs.filter(q=>cruza(q,b)).length;if(!mejor||ch<mejor.ch)mejor={d,t0,t1,b,ch}}
     if(mejor.ch)aviso(`La escalera al piso ${n+1} choca con lo que hay debajo. Mueve la puerta de ese piso a otro lado.`);
@@ -215,9 +217,10 @@ export function modelo(S,rapido){
     if(q.cuts[c].some(k=>k.a-.12<s&&k.b+.12>s))aviso(`Un pilar que sostiene el container ${m.i+1} cae sobre una abertura del container ${q.i+1}, ${nomC(q,c)}. Mueve la abertura o el container de arriba.`);
     if(q.n)aviso(`El container ${m.i+1} carga fuera de las esquinas del ${q.i+1}, que está en altura. Necesita vigas calculadas.`)}));
   const jun=[];ap.forEach(p=>{const q=jun.find(q=>Math.hypot(q.x-p.x,q.y-p.y)<.45);if(q){q.x=(q.x*q.c+p.x)/(q.c+1);q.y=(q.y*q.c+p.y)/(q.c+1);q.c++;q.D+=p.D;q.V+=p.V;q.esq=q.esq||p.esq}else jun.push({...p,c:1})});
-  const Pz=pilote(S),q=admisible(S),losa=S.tipoPil=='losa';
+  const ldr=ladera(S,caja,jun,plano),hM=ldr.hMax,Pz=pilote({...S,hPil:hM}),q=admisible(S),losa=plano;
   const uso=suma(mods,m=>m.uso),nieve=suma(mods,m=>m.nv);let per=0;mods.filter(m=>!m.n).forEach(m=>per+=2*(m.L+A));con.filter(c=>!c.a.n).forEach(c=>per-=2*(c.j-c.i));
-  const aLo=suma(mods.filter(m=>!m.n),m=>m.L*A)+per*.3,vLo=aLo*.15+per*.3*.25,fund=losa?vLo*CONC:Pz.kg*jun.length;
+  const aLo=suma(mods.filter(m=>!m.n),m=>m.L*A)+per*.3,vLo=aLo*.15+per*.3*.25,fund=losa?vLo*CONC:paraMateriales(S,ldr).Pz.kg*jun.length;
+  if(losa&&S.desn>.3)aviso(corta(S.desn,'la losa'));if(!losa)avisosLadera(S,ldr).forEach(aviso);
   const kn=(Pz.kg-Pz.vEnt*1600)*G9,Nm=losa?0:Math.max(...jun.map(p=>p.D+p.V))+kn,sg=losa?((casa+uso+nieve)*G9+vLo*(CONC-1000)*G9)/aLo:Nm/Pz.area,bb=losa?A:Pz.B,as=hundimiento(sg,bb,S.suelo);
   if(!q)error('En suelo blando, orgánico o de relleno no se puede suponer una resistencia. Haz un estudio de suelo y escribe su resultado en «Fundación y suelo».');
   else if(sg>q)aviso(`Suelo: cada apoyo carga con ${f(sg,0)} kPa y el terreno admite ${f(q,0)} kPa. Ensancha la base.`);
@@ -227,7 +230,7 @@ export function modelo(S,rapido){
   // viento por grupo de containers unidos o apilados
   const gr=mods.map((_,i)=>i),raiz=i=>gr[i]==i?i:raiz(gr[i]);con.forEach(c=>gr[raiz(c.b.i)]=raiz(c.a.i));cubs.forEach(c=>gr[raiz(c.b.i)]=raiz(c.a.i));mods.forEach(m=>m.pts.forEach(p=>{if(p.q)gr[raiz(m.i)]=raiz(p.q.i)}));
   const bbz=a=>Math.max(...a.map(m=>m.z+m.H));let lev=-1e9,levSis=false;[...new Set(mods.map(m=>raiz(m.i)))].forEach(g=>{const ms=mods.filter(m=>raiz(m.i)==g),x0=Math.min(...ms.map(m=>m.x0)),x1=Math.max(...ms.map(m=>m.x1)),y0=Math.min(...ms.map(m=>m.y0)),y1=Math.max(...ms.map(m=>m.y1)),h=Math.max(...ms.map(m=>m.z+m.H))+(S.techo=='sobre'?.35:0),D=suma(ms,m=>m.kg)*G9,na=jun.filter(p=>p.x>x0-.1&&p.x<x1+.1&&p.y>y0-.1&&p.y<y1+.1).length||4;
-    for(const [an,la] of [[x1-x0,y1-y0],[y1-y0,x1-x0]]){const mo=S.viento*la*h*(h/2+S.hPil),neto=(.6*mo-.6*D*an/2)/an;lev=Math.max(lev,neto/(na/2))}});
+    for(const [an,la] of [[x1-x0,y1-y0],[y1-y0,x1-x0]]){const mo=S.viento*la*h*(h/2+hM),neto=(.6*mo-.6*D*an/2)/an;lev=Math.max(lev,neto/(na/2))}});
   // empuje lateral: la plancha corrugada hace de muro. Ensayos ISO 1496-1: 75 kN por costado y 150 kN por extremo, con factor 1,5
   const lat={rev:[],lin:[],tens:0,largoT:0};let peor=null;
   [...new Set(mods.map(m=>raiz(m.i)))].forEach(g=>{const ms=mods.filter(m=>raiz(m.i)==g);
@@ -239,14 +242,14 @@ export function modelo(S,rapido){
   {const Cs=coef(S,S.arr=='si'&&!losa?3:2),Pt=(casa+.25*uso)*G9,al=bbz(mods)+(S.techo=='sobre'?.35:0),anc=Math.max(Math.max(...mods.map(m=>m.x1))-Math.min(...mods.map(m=>m.x0)),Math.max(...mods.map(m=>m.y1))-Math.min(...mods.map(m=>m.y0))),V={s:Cs*Pt,w:KW*CF*S.viento*anc*al};
    lat.lin=lineas(S,S.arr=='si'&&!losa?3:2,V.s,V.w);
    if(losa){const r=.25*(casa*G9+vLo*CONC*G9);lat.rev.push({nom:'Deslizamiento de la losa',u:Math.max(V.w,coef(S,3)*Pt)/(r+suma(mods.filter(m=>!m.n),()=>A)*.4*.4/2*31.4),det:'Roce bajo la losa y tierra contra su borde',con:'Agrega un diente de anclaje bajo la losa.'})}
-   else{const a=apoyos(S,Pz,S.hPil,A,V,jun.length,casa*G9/jun.length+kn,Math.max(...jun.map(p=>p.D+.25*p.V))+kn);lat.tens=a.tens;lat.largoT=a.largoT;lat.rev.push(...a.rev)}
+   else{const a=apoyosLadera(S,Pz,ldr,A,V,jun.length,casa*G9/jun.length+kn,Math.max(...jun.map(p=>p.D+.25*p.V))+kn);lat.tens=a.tens;lat.largoT=a.largoT;lat.rev.push(...a.rev)}
    // levantamiento por sismo, por grupo de containers
-   [...new Set(mods.map(m=>raiz(m.i)))].forEach(g=>{const ms=mods.filter(m=>raiz(m.i)==g),D=suma(ms,m=>m.kg)*G9,mo=Cs*suma(ms,m=>m.kg*G9*(m.z+m.H/2+S.hPil)),x0=Math.min(...ms.map(m=>m.x0)),x1=Math.max(...ms.map(m=>m.x1)),y0=Math.min(...ms.map(m=>m.y0)),y1=Math.max(...ms.map(m=>m.y1)),na=jun.filter(p=>p.x>x0-.1&&p.x<x1+.1&&p.y>y0-.1&&p.y<y1+.1).length||4;
+   [...new Set(mods.map(m=>raiz(m.i)))].forEach(g=>{const ms=mods.filter(m=>raiz(m.i)==g),D=suma(ms,m=>m.kg)*G9,mo=Cs*suma(ms,m=>m.kg*G9*(m.z+m.H/2+hM)),x0=Math.min(...ms.map(m=>m.x0)),x1=Math.max(...ms.map(m=>m.x1)),y0=Math.min(...ms.map(m=>m.y0)),y1=Math.max(...ms.map(m=>m.y1)),na=jun.filter(p=>p.x>x0-.1&&p.x<x1+.1&&p.y>y0-.1&&p.y<y1+.1).length||4;
      for(const an of [x1-x0,y1-y0]){const v=(mo-.6*D*an/2)/an/(na/2);if(v>lev){lev=v;levSis=true}}})}
   av.push(...avisosLat(lat));
   if(lev>0)aviso(`${levSis?'Sismo':'Viento'}: puede levantar cada apoyo del borde con cerca de ${fp(Math.ceil(lev/G9/10)*10)} kg más de lo que retiene el peso de la casa. Ancla las esquinas a la fundación con pernos o placas soldadas, calculados.`);
-  const bbx={x0:Math.min(...mods.map(m=>m.x0)),x1:Math.max(...mods.map(m=>m.x1)),y0:Math.min(...mods.map(m=>m.y0)),y1:Math.max(...mods.map(m=>m.y1)),z0:-S.hPil,z1:Math.max(...mods.map(m=>m.z+m.H+(m.techo?.15+A*S.pend/100:0)),...cubs.map(c=>c.z+c.H+altCub(S,c).cum))};
-  return{lat,av,mods,con,pasos,cubs,esc,cols,pil,aTc,aDk,aInt,aVid,aMuC,eI,U,hfMin,aPiso:area[0]+suma(cubs.filter(c=>c.cerr&&!c.n),c=>c.area),aAlt:area[1]+suma(cubs.filter(c=>c.cerr&&c.n),c=>c.area),aTab,nPI,refz,piezas:pz,compra,emp,aMur,aCie,aTe,aVi,aExt,kgT,kgE,ap:losa?[]:jun,Pz,losa,aLo,vLo,per,bb:bbx,pisos:Math.max(...mods.map(m=>m.n))+1,
+  const bbx={x0:Math.min(...mods.map(m=>m.x0)),x1:Math.max(...mods.map(m=>m.x1)),y0:Math.min(...mods.map(m=>m.y0)),y1:Math.max(...mods.map(m=>m.y1)),z0:-S.hPil-ldr.desn,z1:Math.max(...mods.map(m=>m.z+m.H+(m.techo?.15+A*S.pend/100:0)),...cubs.map(c=>c.z+c.H+altCub(S,c).cum))};
+  return{lat,lad:ldr,av,mods,con,pasos,cubs,esc,cols,pil,aTc,aDk,aInt,aVid,aMuC,eI,U,hfMin,aPiso:area[0]+suma(cubs.filter(c=>c.cerr&&!c.n),c=>c.area),aAlt:area[1]+suma(cubs.filter(c=>c.cerr&&c.n),c=>c.area),aTab,nPI,refz,piezas:pz,compra,emp,aMur,aCie,aTe,aVi,aExt,kgT,kgE,ap:losa?[]:jun,Pz,losa,aLo,vLo,per,bb:bbx,pisos:Math.max(...mods.map(m=>m.n))+1,
     cg:{items,casa,fund,uso,nieve,total:casa+fund+uso+nieve,N:Nm,q,s:sg,u:q?sg/q:null,as,lev,grua:Math.max(...mods.map(m=>m.T.tara)),kgMax:Math.max(...mods.map(m=>m.kg))}};
 }
 // alturas del techo del espacio: sigue la pendiente de los sobretechos vecinos hasta una cumbrera al medio
@@ -256,11 +259,11 @@ export function materiales(S,M){
   const k=1+S.merma/100,g=[],G=t=>{const o={t,i:[]};g.push(o);return(id,nom,c,u,det='')=>{if(c>1e-6)o.i.push({id,nom,c:['un','kg','sacos','L','tubos','planchas'].includes(u)?Math.ceil(c-1e-6):Math.ceil(c*10-1e-6)/10,u,det})}},cm=x=>f(x*100,0);
   let a=G('Containers');for(const t in TC){const n=M.mods.filter(m=>m.t==t).length;a('c'+t,`Container de ${TC[t].n}`,n,'un',`Exterior ${f(TC[t].L)} × ${f(A)} × ${f(TC[t].H)} m, cerca de ${fp(TC[t].tara)} kg vacío`)}
   a('flete','Traslado y montaje con grúa',M.mods.length,'un',`Mayor pieza vacía: ${fp(M.cg.grua)} kg`);
-  a=G('Fundación');const z=M.Pz,na=M.ap.length;
+  a=G('Fundación');const {Pz:z}=paraMateriales(S,M.lad),na=M.ap.length,lar=M.lad.desn?`de ${f(z.largo+M.lad.hMin-M.lad.hProm)} a ${f(z.largo+M.lad.hMax-M.lad.hProm)} m, según la lámina de fundación`:'';
   const conc=(v,d)=>{v*=k;if(S.conc=='listo')return a('conc','Concreto premezclado',v,'m³',d);a('cem','Cemento en sacos de 25 kg',v*12,'sacos',`${d}. Para ${f(v,1)} m³ de concreto, a 300 kg por m³`);a('are','Arena',v*.5,'m³');a('gra','Grava',v*.8,'m³')};
   if(M.losa){conc(M.vLo,`Losa de 15 cm con bordes reforzados, ${f(M.aLo,1)} m²`);a('mal','Malla de acero electrosoldada',M.aLo*1.15,'m²');a('fe10','Barra de acero 10 mm',M.per*4*1.1,'m','Refuerzo de bordes');a('pol','Lámina de polietileno',M.aLo*1.1,'m²','Bajo la losa');a('grac','Grava compactada',M.aLo*.1*k,'m³','Capa de 10 cm')}
-  else{if(S.tipoPil=='prefab')a('ppre',`Pilar prefabricado de concreto de ${cm(z.d)} × ${cm(z.d)} cm`,na,'un',`Largo ${f(z.largo)} m, cerca de ${fp(z.kgPieza)} kg cada uno`);conc(na*z.vConc,S.tipoPil=='prefab'?`Bases de ${cm(z.B)} × ${cm(z.B)} × ${cm(z.t)} cm`:`Pilares de Ø ${cm(z.d)} cm con base de ${cm(z.B)} × ${cm(z.B)} × ${cm(z.t)} cm`);
-    if(S.tipoPil!='prefab'){a('mold',`Tubo de molde Ø ${cm(z.d)} cm`,na*z.largo*1.05,'m');a('fe6','Barra de acero 6 mm para estribos',na*Math.ceil(z.largo/.2)*1,'m')}a('fe10','Barra de acero 10 mm',na*((S.tipoPil=='prefab'?0:4*(z.largo+z.t+.3))+6*z.B)*1.1,'m')}
+  else{if(S.tipoPil=='prefab')a('ppre',`Pilar prefabricado de concreto de ${cm(z.d)} × ${cm(z.d)} cm`,na,'un',`Largo ${lar||f(z.largo)+' m'}, cerca de ${fp(z.kgPieza)} kg cada uno`);conc(na*z.vConc,S.tipoPil=='prefab'?`Bases de ${cm(z.B)} × ${cm(z.B)} × ${cm(z.t)} cm`:`Pilares de Ø ${cm(z.d)} cm con base de ${cm(z.B)} × ${cm(z.B)} × ${cm(z.t)} cm`);
+    if(S.tipoPil!='prefab'){a('mold',`Tubo de molde Ø ${cm(z.d)} cm`,na*z.largo*1.05,'m',lar);a('fe6','Barra de acero 6 mm para estribos',na*Math.ceil(z.largo/.2)*1,'m')}a('fe10','Barra de acero 10 mm',na*((S.tipoPil=='prefab'?0:4*(z.largo+z.t+.3))+6*z.B)*1.1,'m')}
   a('pla','Placa de acero de apoyo de 250 × 250 × 10 mm, con anclajes',M.losa?M.mods.filter(m=>!m.n).length*4:na,'un','Cada esquina se suelda o aperna a su placa');
   a=G('Cortes, uniones y refuerzos');
   for(const s in M.compra)if(s[0]=='T')for(const l of [...new Set(M.compra[s].bs.map(q=>q.cap))].sort((x,y)=>x-y))a(`m${s}-${l}`,`${NOM(s)} de ${f(l,1)} m`,M.compra[s].bs.filter(q=>q.cap==l).length,'un',`${f(KG(s),1)} kg/m`);
@@ -286,7 +289,7 @@ export function materiales(S,M){
   a=G('Exterior');if(S.lado=='dentro'){a('lij','Lija y limpieza de óxido',M.aExt,'m²');a('ant','Anticorrosivo',M.aExt/9,'L','Una mano');a('pex','Esmalte exterior',M.aExt*2/9,'L','Dos manos')}else a('ant','Anticorrosivo',M.aExt/9,'L','Una mano, antes de cubrir');
   return g.filter(o=>o.i.length);
 }
-export const DATOS=['nombre','cotas','cotasPl','color','lado','ais','eAis','str','hmin','techo','pend','alero','tipoPil','dPil','hPil','conc','suelo','qSuelo','viento','nieve','zsis','tsis','qPiso','disp','merma'];
+export const DATOS=['nombre','cotas','cotasPl','color','lado','ais','eAis','str','hmin','techo','pend','alero','tipoPil','dPil','hPil','desn','bajaA','conc','suelo','qSuelo','viento','nieve','zsis','tsis','qPiso','disp','merma'];
 export function desdeModelo(mo,S){const n=clon(DEF);DATOS.forEach(k=>n[k]=clon(S[k]));Object.assign(n,{base:.5,ePil:.6},clon(mo.s));return corrige(n)}
 export const REC0=()=>[R('dorm',3.2),R('bano',2.2,{pas:1}),R('estudio',3)];
 export function corrige(S0){

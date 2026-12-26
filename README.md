@@ -89,6 +89,8 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 - Muro Trombe: régimen medio con vidrio, cámara y muro, por 0,6 para repetir el 13 % que NREL midió en Zion (supone 12 °C de diferencia allá). Las rejillas no suman calor.
 - Colector: medidas y rendimiento de Build It Solar; se cuenta 35 % en el año (supuesto). Invernadero: equilibrio medio, con 20 % del sol que pasa directo (supuesto).
 - Cohete: Evans y Jackson. Campana: Peter van den Berg y Yasin Gach. Rusa: en proporción a una de 1.900 ladrillos. Cocina con muro y masa: 0,5 kW/m² y 40 °C (supuestos).
+- Agua, aire y tierra: tubos enterrados, agua caliente con la estufa, piso radiante, bomba de calor con aire y con el suelo. El suelo sigue la onda anual de Kusuda; solo los tubos entran al balance, porque los demás reparten calor o usan electricidad. Rendimiento anual 2,7 con aire y 3,3 con el suelo (punto medio de lo medido por Fraunhofer ISE y Energy Saving Trust). Extracción del suelo según VDI 4640 y piso radiante según EN 1264.
+- Lo marcado «Lo voy a hacer» pasa al costo de la casa (`B.cal`), a Organizar la obra y Modo obra (`Datos.ca`, tareas `k…` con rendimientos supuestos) y al dibujo de Mi terreno (`calor.tam`: campo de tubos, toma de aire y lo que va en el muro del sol).
 
 ## Respaldo, calendario y costo de la huerta
 
@@ -98,8 +100,9 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 
 ## Terreno en pendiente y palafito
 
-- La pendiente vale para cabaña, tiny house fija, palafito y casa de troncos. Casa en A, container, domo, árbol y yurta suponen terreno plano.
-- Cada pilote tiene su alto. El empuje de costado se reparte según la rigidez: sin tensores, los más cortos toman casi todo.
+- La pendiente vale para todas las casas sobre pilotes o postes. `src/comun/ladera.ts` calcula el alto de cada apoyo; las casas de `recta` tienen su propia versión en `modelo.ts`. Con losa o dados sin piso, avisa que hay que cortar una plataforma.
+- Cada pilote tiene su alto. El empuje de costado se reparte según la rigidez: sin tensores, los más cortos toman casi todo. El corto se revisa con su propio peso, que es menor.
+- El terreno baja en un solo sentido y parejo. No se revisa el deslizamiento de la ladera; sobre 33 % la app pide un especialista.
 - Oleaje y corriente: FEMA CCM, con coeficiente 1,75 en pilotes redondos y 2,25 en cuadrados, y ola rota de 0,78 de la profundidad.
 - Supuesto propio: el agua socava dos veces el diámetro del pilote. No incluye tsunami, hielo ni choque de objetos.
 
@@ -155,3 +158,9 @@ MIT. Ver `LICENSE`. Los resultados son de anteproyecto: la estructura definitiva
 - Las etapas y fechas son las de «Organizar la obra» y comparten lo terminado (`obra.hecho`).
 - Los textos de cada etapa están en `src/faena/pasos.ts`; ahí mismo se dice qué cortes y materiales lleva. `test/faena.test.ts` exige que ninguna pieza quede sin etapa.
 - Las notas van en `bitacora` (entra al respaldo). Las fotos van en IndexedDB, `cabanas-fotos`, y no entran al respaldo.
+
+## Medidas: lo principal primero
+
+- Una casa nueva muestra modelo, tamaño, resultados y avisos; el resto queda en una lista con su valor y se abre al tocarlo. Quien ya tenía un proyecto ve todos los detalles. La elección se guarda en `vista` (`src/comun/app.ts`).
+- El 3D tiene vista interior en casa en A, domo, cabañas y yurta: solo se dibujan las caras que miran a la cámara. `Cara.tras` cambia el orden al mirar desde el fondo.
+- `node test/simple.mjs URL [páginas]` recorre ambas cosas a 360 y 1300 px.

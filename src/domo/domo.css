@@ -9,3 +9,4 @@
 #edvent polygon.puerta{fill:#e9d3a4;cursor:default}
 #edvent polygon:focus-visible{outline:none;stroke:var(--tiza);stroke-width:.04}
 #edvent text{font:700 .12px var(--txt);fill:var(--tinta2);text-anchor:middle}
+@media (max-width:420px){#capas3d button{font-size:.76rem;padding-inline:3px}}

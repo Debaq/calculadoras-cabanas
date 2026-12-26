@@ -45,4 +45,4 @@ export const lineas = (S: DatosSismo & { viento: number }, R: 2 | 3 | 4 | 5.5, F
   ['Empuje de costado por viento', `${fp(Math.round(Fw / G / 10) * 10)} kg`], ['Viento de cálculo', `${f(S.viento)} kPa, cerca de ${f(Math.sqrt(S.viento * 1000 / .613) * 3.6, 0)} km/h`]];
 export const avisosLat = (L: Lateral) => L.rev.filter(r => r.u > 1).map(r => ({ n: 'aviso' as const, t: `Viento y sismo. ${r.nom}: ${f(r.u * 100, 0)} % de lo admisible. ${r.con}` }));
 export const uLat = (L: Lateral, re = /./) => Math.max(0, ...L.rev.filter(r => re.test(r.nom)).map(r => r.u));
-export const FUNDA = /^(Apoyos|Deslizamiento|Suelo|Flexión del pilote)/;
+export const FUNDA = /^(Pandeo|Apoyos|Deslizamiento|Suelo|Flexión del pilote)/;

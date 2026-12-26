@@ -24,3 +24,5 @@ export function hoja(x0: number, x1: number, y0: number, y1: number, pad: { l: n
   };
   return g;
 }
+/** Línea del terreno en el dibujo, con la profundidad que tenga en cada punto. */
+export const lineaSuelo = (g: Hoja, a: number, b: number, z: (u: number) => number, t = C.t, c = C.g) => { g.ln(a, z(a), b, z(b), t, 1.4); for (let x = a; x < b; x += .35) g.ln(x, z(x) + .12, Math.min(b, x + .12), z(Math.min(b, x + .12)), c, .6) };

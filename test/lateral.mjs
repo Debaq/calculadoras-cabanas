@@ -2,7 +2,7 @@
 import { chromium } from 'playwright-core';
 const [, , u, dir] = process.argv, b = await chromium.launch({ executablePath: '/usr/bin/chromium' }); let mal = 0; const ok = (c, t, x = '') => { if (!c) mal++; console.log(c ? 'ok   ' : 'FALLA', t, x) };
 const casa = async ([x, k]) => {
-  const c = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }), p = await c.newPage(); p.on('pageerror', e => { mal++; console.log('ERROR', x, e.message) }); const S = () => p.evaluate(k => JSON.parse(localStorage[k]).S, k), lat = () => p.textContent('#lateral');
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }), _ = await c.addInitScript(() => { localStorage.vista ??= '"todo"' }), p = await c.newPage(); p.on('pageerror', e => { mal++; console.log('ERROR', x, e.message) }); const S = () => p.evaluate(k => JSON.parse(localStorage[k]).S, k), lat = () => p.textContent('#lateral');
   await p.goto(`${u}/${x}.html`); ok((await S()).arr == 'si', x + ': proyecto nuevo parte con tensores'); await p.click('nav [data-t=materiales]'); ok((await p.textContent('#lista')).includes('Tensor de acero'), x + ': tensores en materiales'); await p.evaluate(() => dispatchEvent(new Event('beforeprint'))); ok((await p.textContent('#guiaimp')).includes('tensores de acero'), x + ': tensores en la guía');
   // proyecto y versión guardados antes de esta etapa
   await p.evaluate(k => { const g = JSON.parse(localStorage[k]); for (const c of ['zsis', 'tsis', 'arr', 'clav']) delete g.S[c]; localStorage[k] = JSON.stringify(g); localStorage[k + '-proy'] = JSON.stringify([{ id: 'v1', n: 'vieja', f: 'x', cmp: true, S: g.S }]) }, k);

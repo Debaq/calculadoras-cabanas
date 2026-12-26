@@ -2,7 +2,7 @@
 import { chromium } from 'playwright-core';
 const [, , url, dir, ...pags] = process.argv, b = await chromium.launch({ executablePath: '/usr/bin/chromium' }); let mal = 0;
 await Promise.all(pags.map(async x => {
-  const [p, w = '390'] = x.split(':'), c = await b.newContext({ viewport: { width: +w, height: +w > 900 ? 900 : 844 }, serviceWorkers: 'block' }), g = await c.newPage(), er = [];
+  const [p, w = '390'] = x.split(':'), c = await b.newContext({ viewport: { width: +w, height: +w > 900 ? 900 : 844 }, serviceWorkers: 'block' }), _ = await c.addInitScript(() => { localStorage.vista ??= '"todo"' }), g = await c.newPage(), er = [];
   g.on('pageerror', e => er.push(e.message)); g.on('console', m => m.type() == 'error' && er.push(m.text()));
   await g.goto(`${url}/${p}.html`); await g.waitForTimeout(500);
   const ts = await g.$$eval('nav [data-t]', a => a.filter(t => t.offsetParent).map(t => t.dataset.t));

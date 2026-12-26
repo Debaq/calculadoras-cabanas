@@ -1,5 +1,5 @@
 import { f } from '../comun/util';
-import { C, Hoja, hoja } from '../comun/hoja';
+import { C, Hoja, hoja, lineaSuelo } from '../comun/hoja';
 import type { Lamina } from '../comun/app';
 import { ESP, Estado, Modelo, VEN, VUELO, pol } from './modelo';
 type P2 = [number, number];
@@ -16,9 +16,10 @@ function planta(S: Estado, M: Modelo, cw: number) {
   const e = pol(R - .75, Math.PI * .62, 0); g.ci(e[0], -e[1], .28, '#fff', C.t, 1); g.tx(e[0], -e[1], 'Estufa', { s: .8 }); g.dh(-R, R, R + .1, 1.4, `Ø ${f(S.D)}`); g.tx(0, R + .1, 'Frente', { dy: 4.6, c: SUB }); return g.fin();
 }
 function alzado(S: Estado, M: Modelo, cw: number, corte: boolean) {
-  const R = M.R, w = R + VUELO + .3, hondo = M.zt + (S.tipoPil == 'dado' ? .15 : S.ePil), g = hoja(-w, w, -M.H, hondo, { l: 5, r: 5, t: 1.5, b: 3.5 }, cw, S.cotasPl), z = M.zt, ex = S.tipoPil == 'dado' ? 0 : S.ePil, h1 = ESP + M.hj;
-  g.ln(-w, z, w, z, C.t, 1.4); for (let x = -w; x < w; x += .35) g.ln(x, z + .12, x + .12, z, C.g, .6);
-  M.xj.forEach(x => { const P = M.Pz; if (P.t) g.rc(x - P.B / 2, z + ex - P.t, P.B, P.t, '#d9dbe3', C.t, .8); g.rc(x - P.d / 2, h1 + M.hMa, P.d, S.hPil + ex, S.tipoPil == 'madera' ? '#cba66a' : '#d9dbe3', C.t, .8); g.rc(x - M.b, h1, 2 * M.b, M.hMa, C.p2, C.t, .8) }); g.rc(-M.Rp, 0, 2 * M.Rp, h1, '#eed6a8', C.t, .8);
+  const R = M.R, w = R + VUELO + .3, pf = corte ? (x: number) => M.lad.baja(x, 0) : M.lad.perfil('F'), hondo = M.zt + M.lad.desn + (S.tipoPil == 'dado' ? .15 : S.ePil), g = hoja(-w, w, -M.H, hondo, { l: 5, r: 5, t: 1.5, b: 3.5 }, cw, S.cotasPl), z = M.zt, ex = S.tipoPil == 'dado' ? 0 : S.ePil, h1 = ESP + M.hj;
+  if (M.lad.desn) lineaSuelo(g, -w, w, u => z + pf(u)); else { g.ln(-w, z, w, z, C.t, 1.4); for (let x = -w; x < w; x += .35) g.ln(x, z + .12, x + .12, z, C.g, .6) }
+  if (!corte && M.lad.desn) M.lad.vistos('F').forEach(({ u, h }) => g.rc(u - M.Pz.d / 2, h1 + M.hMa, M.Pz.d, h, S.tipoPil == 'madera' ? '#cba66a' : '#d9dbe3', C.t, .8));
+  M.xj.forEach(x => { const P = M.Pz, b = pf(x); if (P.t) g.rc(x - P.B / 2, z + b + ex - P.t, P.B, P.t, '#d9dbe3', C.t, .8); g.rc(x - P.d / 2, h1 + M.hMa, P.d, S.hPil + b + ex, S.tipoPil == 'madera' ? '#cba66a' : '#d9dbe3', C.t, .8); g.rc(x - M.b, h1, 2 * M.b, M.hMa, C.p2, C.t, .8) }); g.rc(-M.Rp, 0, 2 * M.Rp, h1, '#eed6a8', C.t, .8);
   const eR = R + VUELO * M.cos, eZ = S.hm - VUELO * M.sin, r0 = M.r0, zA = M.zAro, hA = S.hAro / 1000;
   if (corte) {
     g.rc(-R, -S.hm, .04, S.hm, '#c48e54', C.t, .8); g.rc(R - .04, -S.hm, .04, S.hm, '#c48e54', C.t, .8); const t = M.alto(S.secCab) / 2 / M.cos; for (const s of [-1, 1]) g.pl([[s * eR, -eZ - t], [s * r0, -zA - t], [s * r0, -zA + t], [s * eR, -eZ + t]], C.p, C.t, .9);
@@ -29,7 +30,7 @@ function alzado(S: Estado, M: Modelo, cw: number, corte: boolean) {
     g.pl([[-eR, -eZ], [-r0, -zA], [r0, -zA], [eR, -eZ]], '#e2dcc9', C.t, 1.1); for (let i = 1; i < 8; i++) { const c = Math.cos(i / 8 * Math.PI); g.ln(-eR * c, -eZ, -r0 * c, -zA, '#cabf9f', .6) } g.pa(`M${-r0} ${-zA}Q0 ${-zA - .42} ${r0} ${-zA}Z`, '#cfe3ee', C.t, 1);
     g.rc(-S.pw / 2 - .06, -S.ph - .06, S.pw + .12, S.ph + .06, '#fff', C.t, .9); g.rc(-S.pw / 2, -S.ph, S.pw, S.ph, '#c9a06a', C.t, 1); g.ci(S.pw / 2 - .1, -1, .03, C.t); M.ven.filter(a => Math.cos(a) > .1).forEach(a => { const x = R * Math.sin(a), k = VEN.w / 2 * Math.cos(a); g.rc(x - k, -VEN.z - VEN.h, 2 * k, VEN.h, '#cfe3ee', C.t, .9) });
   }
-  g.dv(-M.H, z, -w, -1, f(M.H + z)); g.dv(-S.hm, 0, w, 1); if (z > .2) g.dv(0, z, w, 1); g.tx((eR + r0) / 2, -(S.hm + zA) / 2, `${f(S.pend, 0)}°`, { dy: -1.6, c: C.tz }); return g.fin();
+  g.dv(-M.H, z + pf(-w), -w, -1, f(M.H + z + pf(-w))); g.dv(-S.hm, 0, w, 1); if (z > .2) g.dv(0, z + pf(w), w, 1); g.tx((eR + r0) / 2, -(S.hm + zA) / 2, `${f(S.pend, 0)}°`, { dy: -1.6, c: C.tz }); return g.fin();
 }
 /** Un tramo de la reja abierta, tal como queda en el muro. */
 function reja(S: Estado, M: Modelo, cw: number) {
@@ -46,7 +47,7 @@ function corona(S: Estado, M: Modelo, cw: number) {
   g.dh(-r, r, r + .08, .8, `Ø ${f(S.dAro)}`); g.tx(0, 0, `${M.n} cajas`, { b: 1, dy: -.7 }); g.tx(0, 0, `cada ${f(M.a1 * 180 / Math.PI, 1)}°, a ${f(M.a1 * r * 100, 1)} cm`, { dy: .7 }); return g.fin();
 }
 function plataforma(S: Estado, M: Modelo, cw: number) {
-  const r = M.Rp, g = hoja(-r, r, -r, r, { l: 6, r: 2, t: 3.5, b: 4.5 }, Math.min(cw, 460), S.cotasPl); g.ci(0, 0, r, '#fbf6ea', C.t, 1.2); M.ypi.forEach(y => { const c = M.cuerda(y); if (c > .15) g.rc(-c, -y - M.b / 2, 2 * c, M.b, C.p, null) }); M.xj.forEach(x => { const c = M.cuerda(x); g.rc(x - M.b, -c, 2 * M.b, 2 * c, C.p2, C.t, .5) }); M.pil.forEach(p => { g.rc(p.x - M.Pz.B / 2, -p.y - M.Pz.B / 2, M.Pz.B, M.Pz.B, 'none', C.g, .8, [3, 3]); g.ci(p.x, -p.y, M.Pz.d / 2, '#c9ccd8', C.t, 1) });
+  const r = M.Rp, g = hoja(-r, r, -r, r, { l: 6, r: 2, t: 3.5, b: 4.5 }, Math.min(cw, 460), S.cotasPl); g.ci(0, 0, r, '#fbf6ea', C.t, 1.2); M.ypi.forEach(y => { const c = M.cuerda(y); if (c > .15) g.rc(-c, -y - M.b / 2, 2 * c, M.b, C.p, null) }); M.xj.forEach(x => { const c = M.cuerda(x); g.rc(x - M.b, -c, 2 * M.b, 2 * c, C.p2, C.t, .5) }); M.pil.forEach(p => { g.rc(p.x - M.Pz.B / 2, -p.y - M.Pz.B / 2, M.Pz.B, M.Pz.B, 'none', C.g, .8, [3, 3]); g.ci(p.x, -p.y, M.Pz.d / 2, '#c9ccd8', C.t, 1) }); if (M.lad.desn) M.lad.p.forEach(p => g.tx(p.x, -p.y, f(p.h), { dy: -1.1, s: .85, b: 1 }));
   g.dh(M.xj[0], M.xj[1], r, .8); g.dh(-r, r, -r, -.9, `Ø ${f(2 * r)}`); const c = M.pil.filter(p => p.x == M.xj[Math.floor(S.nb / 2)]).map(p => -p.y).sort((a, b) => a - b); c.slice(1).forEach((y, i) => g.dv(c[i], y, -r, -1)); g.tx(0, r, 'Frente', { dy: 3.4, c: SUB }); return g.fin();
 }
 /** Techo desarrollado: el cono cortado y puesto en plano. */
@@ -58,5 +59,5 @@ function lona(S: Estado, M: Modelo, cw: number) {
 export const laminas = (S: Estado, M: Modelo): Lamina[] => [
   { t: 'Planta', nota: `${f(M.aPiso, 1)} m² interiores`, d: w => planta(S, M, w) }, { t: 'Corte', nota: 'La figura mide 1,70 m', d: w => alzado(S, M, w, true) }, { t: 'Fachada frontal', nota: 'Alturas desde el terreno', d: w => alzado(S, M, w, false) },
   { t: 'Reja del muro', nota: `${M.nLis} ${S.rej == 'colihue' ? `varas de colihue de ${S.dCan} mm` : `listones de ${S.eList} × ${S.bList} mm`} y ${f(M.lLis + .08)} m, perforados cada ${f(M.lk * 100, 1)} cm`, d: w => reja(S, M, w) }, { t: 'Cabio', nota: `${M.n} iguales, de ${S.secCab}`, d: w => cabio(S, M, w) }, { t: 'Corona', nota: `Anillo laminado de ${S.bAro} × ${S.hAro} mm`, d: w => corona(S, M, w) },
-  { t: 'Plataforma', nota: `${M.npil} pilotes, vigas maestras ${S.secMae} dobles y vigas de piso ${S.secPiso} cada ${f(M.sj)} m`, d: w => plataforma(S, M, w) }, { t: 'Lona del techo, extendida', nota: 'Suma 3 cm por lado en cada costura y 10 cm de dobladillo', d: w => lona(S, M, w) }
+  { t: 'Plataforma', nota: `${M.npil} pilotes, vigas maestras ${S.secMae} dobles y vigas de piso ${S.secPiso} cada ${f(M.sj)} m${M.lad.desn ? '. El número junto a cada pilote es cuánto sobresale del suelo, en metros' : ''}`, d: w => plataforma(S, M, w) }, { t: 'Lona del techo, extendida', nota: 'Suma 3 cm por lado en cada costura y 10 cm de dobladillo', d: w => lona(S, M, w) }
 ];

@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core';
 // Mi terreno de punta a punta, con mapa y alturas reales: node test/lugar.mjs URL carpeta [ancho]
-const U=process.argv[2].replace(/\/?$/,'/'),d=process.argv[3],W=+(process.argv[4]||390),b=await chromium.launch({executablePath:'/usr/bin/chromium'}),c=await b.newContext({viewport:{width:W,height:W>900?850:780},deviceScaleFactor:W>900?1:2,isMobile:W<900,hasTouch:W<900,serviceWorkers:'block'}),g=await c.newPage(),er=[];g.setDefaultTimeout(9000);
+const U=process.argv[2].replace(/\/?$/,'/'),d=process.argv[3],W=+(process.argv[4]||390),b=await chromium.launch({executablePath:'/usr/bin/chromium'}),c=await b.newContext({viewport:{width:W,height:W>900?850:780},deviceScaleFactor:W>900?1:2,isMobile:W<900,hasTouch:W<900,serviceWorkers:'block'}), _ = await c.addInitScript(() => { localStorage.vista ??= '"todo"' }),g=await c.newPage(),er=[];g.setDefaultTimeout(9000);
 g.on('pageerror',e=>er.push(e.stack.slice(0,300)));g.on('console',m=>m.type()=='error'&&er.push(m.text().slice(0,200)));
 const foto=(n,f=true)=>g.screenshot({path:`${d}/${W}-${n}.png`,fullPage:f}),mide=async n=>{const r=await g.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,(document.body.innerText.match(/NaN|undefined|Infinity/g)||[]).length]);if(r[0]>1||r[1])console.log('MAL',n,r)};
 await g.goto(U+'cabana.html');await g.waitForTimeout(300);await g.fill('#nombre','Cabaña prueba');await g.waitForTimeout(500);

@@ -1,5 +1,6 @@
 /** Casa en A: láminas en SVG. */
 import { hoja as lienzo } from '../comun/hoja';
+import { lineaSuelo } from '../comun/hoja';
 import { f } from '../comun/util';
 import { M, S } from './estado.js';
 import { ACERO, ESP_PISO, esA } from './modelo.js';
@@ -88,8 +89,8 @@ export function plantaAlt(cw){
   g.dh(-w,w,0,-1);g.dh(-W/2,W/2,L,1);g.dv(0,m.La,-W/2,-1.7);if(m.yAlt>.3)g.dv(m.La,L,-W/2,-1.7);
   return g.fin();
 }
-export function base(g,x0,x1){ // terreno
-  const z=ZT();g.ln(x0,z,x1,z,C.t,1.8);for(let x=x0;x<x1-.05;x+=.3)g.ln(x+.12,z,x,z+.12,C.g,.7);
+export function base(g,x0,x1,baja=()=>0){ // terreno: cuánto bajó en cada punto del dibujo
+  const z=ZT();if(M.lad.desn){lineaSuelo(g,x0,x1,u=>z+baja(u),C.t,C.g);return}g.ln(x0,z,x1,z,C.t,1.8);for(let x=x0;x<x1-.05;x+=.3)g.ln(x+.12,z,x,z+.12,C.g,.7);
 }
 export const ZT=()=>ESP_PISO+M.h(S.secPiso)+M.h(S.secMae)+S.hPil; // profundidad del terreno bajo el piso
 export function parPoly(s,z0=0){const m=M,W=S.W;return[[s*W/2,0],[s*m.b/2,-(S.H-m.b/2*m.tan)],[s*m.b/2,-(S.H-m.b/2*m.tan-m.d/m.cos)],[s*m.Wi/2,0]]}
@@ -100,9 +101,9 @@ export function dibPil(g,x,z0,zt,bajo){ // z0: bajo la viga; zt: terreno
   g.rc(x-P.d/2,z0,P.d,zt-z0+(bajo?Math.max(0,S.ePil-P.t):0),col,C.t,.8);
 }
 export function corte(cw){
-  const {W,H}=S,m=M,zt=ZT(),g=hoja(-W/2-.35,W/2+.35,-H,zt+S.ePil,{l:4.6,r:4.8,t:1.5,b:3.4},cw),hp=m.h(S.secPiso),hm=m.h(S.secMae);
-  base(g,-W/2-.35,W/2+.35);
-  for(let i=0;i<S.nb;i++){const x=-W/2+.08+i*(W-.16)/(S.nb-1);dibPil(g,x,ESP_PISO+hp+hm,zt,true);g.rc(x-m.b,ESP_PISO+hp,2*m.b,hm,colS(S.secMae),C.t,.8)}
+  const {W,H}=S,m=M,zt=ZT(),lb=x=>m.lad.baja(x,S.L/2),zm=Math.max(lb(-W/2),lb(W/2)),g=hoja(-W/2-.35,W/2+.35,-H,zt+zm+S.ePil,{l:4.6,r:4.8,t:1.5,b:3.4},cw),hp=m.h(S.secPiso),hm=m.h(S.secMae);
+  base(g,-W/2-.35,W/2+.35,lb);
+  for(let i=0;i<S.nb;i++){const x=-W/2+.08+i*(W-.16)/(S.nb-1);dibPil(g,x,ESP_PISO+hp+hm,zt+lb(x),true);g.rc(x-m.b,ESP_PISO+hp,2*m.b,hm,colS(S.secMae),C.t,.8)}
   g.rc(-W/2,ESP_PISO,W,hp,colS(S.secPiso,'#efd6a4'),C.t,.9);g.rc(-W/2,0,W,ESP_PISO,C.p2,C.t,.6);
   if(m.La){const z=m.zbAlt,a=m.anchoExt(z)/2,b=m.anchoExt(z+m.dj)/2;g.pl([[-a,-z],[a,-z],[b,-z-m.dj],[-b,-z-m.dj]],colS(S.secAlt,'#efd6a4'),C.t,.9);g.rc(-m.wl/2,-S.hl,m.wl,ESP_PISO,C.p2,C.t,.5)}
   {const z=m.zt,h=m.h(m.sTir),a=m.anchoExt(z)/2,b=m.anchoExt(z+h)/2;g.pl([[-a,-z],[a,-z],[b,-z-h],[-b,-z-h]],colS(m.sTir,'#efd6a4'),C.t,.9)}
@@ -118,13 +119,13 @@ export function corte(cw){
   g.tx((p[0]+q[0])/2+nx*.7*g.fs/100,(p[1]+q[1])/2+ny*.7*g.fs/100,`Par ${f(m.Lp)}`,{c:C.tz,r:m.grados});
   g.dv(-H,0,-W/2-.35,-1);if(m.La){const xx=m.Wi*.2;g.ln(xx,0,xx,-m.zbAlt,C.tz,.9);g.tx(xx-.75*g.fs/100,-m.zbAlt/2,f(m.zbAlt)+' libre',{c:C.tz,r:-90});
     g.dv(-S.hl,0,W/2+.35,1.2)}
-  g.dv(0,zt,W/2+.35,1.2);g.dh(-W/2,W/2,zt+S.ePil,1);
+  g.dv(0,zt+lb(W/2),W/2+.35,1.2);g.dh(-W/2,W/2,zt+zm+S.ePil,1);
   return g.fin();
 }
 export function fachada(c,cw){
-  const {W,H}=S,m=M,sx=c=='F'?1:-1,zt=ZT(),g=hoja(-W/2-.35,W/2+.35,-H,zt,{l:4.6,r:4.6,t:1.5,b:3.6},cw),ent=vistaFach[c]=='entramado',vs=S.vanos.filter(v=>v.c==c),e=.1;
-  base(g,-W/2-.35,W/2+.35);
-  for(let i=0;i<S.nb;i++){const x=-W/2+.08+i*(W-.16)/(S.nb-1);dibPil(g,x,ESP_PISO+m.h(S.secPiso)+m.h(S.secMae),zt);g.rc(x-m.b,ESP_PISO+m.h(S.secPiso),2*m.b,m.h(S.secMae),colS(S.secMae),C.t,.7)}
+  const {W,H}=S,m=M,sx=c=='F'?1:-1,zt=ZT(),pf=m.lad.perfil(c),g=hoja(-W/2-.35,W/2+.35,-H,zt+m.lad.desn,{l:4.6,r:4.6,t:1.5,b:3.6},cw),ent=vistaFach[c]=='entramado',vs=S.vanos.filter(v=>v.c==c),e=.1;
+  base(g,-W/2-.35,W/2+.35,pf);if(m.lad.desn)m.lad.vistos(c).forEach(p=>dibPil(g,p.u,ESP_PISO+m.h(S.secPiso)+m.h(S.secMae),ESP_PISO+m.h(S.secPiso)+m.h(S.secMae)+p.h));
+  for(let i=0;i<S.nb;i++){const x=-W/2+.08+i*(W-.16)/(S.nb-1);if(!m.lad.desn)dibPil(g,x,ESP_PISO+m.h(S.secPiso)+m.h(S.secMae),zt);g.rc(x-m.b,ESP_PISO+m.h(S.secPiso),2*m.b,m.h(S.secMae),colS(S.secMae),C.t,.7)}
   g.rc(-W/2,0,W,ESP_PISO+m.h(S.secPiso),'#efd6a4',C.t,.9);
   if(ent){
     const a=m.b/m.cos,wi=m.Wi/2;for(const s of [-1,1]){g.pl(parPoly(s),colS(S.secPar,'#efe0c0'),C.g,.7);g.pl([[s*wi,0],[0,-m.Hi],[0,-m.Hi+a],[s*(wi-m.b/m.sin),0]],colS(S.secPan),C.t,.7)}
@@ -142,13 +143,13 @@ export function fachada(c,cw){
     // niveles de vanos
     vs.forEach(v=>{const x=sx*v.x,y=-(v.z+v.h/2);if(v.w>=1)g.tx(x,y,`${f(v.w)} × ${f(v.h)}`,{c:C.tz,s:.82});else{g.tx(x,y,f(v.w)+' ×',{c:C.tz,s:.75,dy:-.42});g.tx(x,y,f(v.h),{c:C.tz,s:.75,dy:.42})}});
   }
-  g.dv(-H,0,-W/2-.35,-1);g.dv(0,zt,-W/2-.35,-1);if(m.La)g.dv(-S.hl,0,W/2+.35,1.2,f(S.hl)+' altillo');g.dh(-W/2,W/2,zt,1.1);
+  g.dv(-H,0,-W/2-.35,-1);g.dv(0,zt+pf(-W/2),-W/2-.35,-1);if(m.lad.desn)g.dv(0,zt+pf(W/2),W/2+.35,m.La?2.2:1);if(m.La)g.dv(-S.hl,0,W/2+.35,1.2,f(S.hl)+' altillo');g.dh(-W/2,W/2,zt+m.lad.desn,1.1);
   return g.fin();
 }
 export function planClar(g,c,v){const s=c.lado=='D'?1:-1,a=s*M.anchoExt(c.z)/2,z=s*M.anchoExt(c.zt)/2,y=v(c.y+c.w/2);g.rc(a,y,z-a,c.w,'none','#3f7d9b',1.1,[4,2]);g.ln(a,y,z,y+c.w,'#3f7d9b',.6);g.ln(z,y,a,y+c.w,'#3f7d9b',.6)}
 export function lateral(cw,lado='D'){
-  const {L,H,T}=S,m=M,zt=ZT(),q=lado=='D'?1:-1,A=-Math.max(T,S.af),Z=L+S.at,x0=Math.min(q*A,q*Z),x1=Math.max(q*A,q*Z),g=hoja(x0,x1,-H,zt,{l:4.2,r:1.5,t:3.8,b:5.4},cw),z0=ESP_PISO+m.h(S.secPiso)+m.h(S.secMae);
-  base(g,x0,x1);
+  const {L,H,T}=S,m=M,zt=ZT(),q=lado=='D'?1:-1,A=-Math.max(T,S.af),Z=L+S.at,x0=Math.min(q*A,q*Z),x1=Math.max(q*A,q*Z),pf=m.lad.perfil(lado),zb=zt+m.lad.desn,g=hoja(x0,x1,-H,zb,{l:4.2,r:1.5,t:3.8,b:5.4},cw),z0=ESP_PISO+m.h(S.secPiso)+m.h(S.secMae);
+  base(g,x0,x1,pf);if(m.lad.desn)m.lad.vistos(lado).forEach(p=>dibPil(g,p.u,z0,z0+p.h));else
   for(let i=0;i<m.npl;i++)dibPil(g,q*(-T+.08+i*(m.Lpl-.16)/(m.npl-1)),z0,zt);
   g.rc(-q*T,0,q*m.Lpl,z0,'#efd6a4',C.t,.9);g.ln(-q*T,ESP_PISO+m.h(S.secPiso),q*L,ESP_PISO+m.h(S.secPiso),C.t,.7);
   g.rc(-q*S.af,-H,q*m.LR,H+.03,'#dfe7e4',C.t,1.3);
@@ -156,7 +157,7 @@ export function lateral(cw,lado='D'){
   else for(let z=.2;z<H;z+=.2)g.ln(-q*S.af,-z,q*Z,-z,C.g,.6);
   g.rc(-q*S.af,-H-.02,q*m.LR,.14,C.t,C.t,.6);
   m.clar.filter(c=>c.lado==lado).forEach(c=>{const x=q*c.y-c.w/2;g.rc(x-.05,-c.zt-.05,c.w+.1,c.zt-c.z+.1,'#fff',C.t,.9);g.rc(x,-c.zt,c.w,c.zt-c.z,C.v,C.t,.9);g.tx(q*c.y,-c.z,f(c.z),{c:C.tz,s:.85,dy:1})});
-  g.dh(-q*S.af,q*Z,-H,-1);if(T>0)g.dh(-q*T,0,zt,1.1);g.dh(0,q*L,zt,1.1);if(T>0)g.dh(-q*T,q*L,zt,2.1);g.dv(-H,zt,x0,-1);
+  g.dh(-q*S.af,q*Z,-H,-1);if(T>0)g.dh(-q*T,0,zb,1.1);g.dh(0,q*L,zb,1.1);if(T>0)g.dh(-q*T,q*L,zb,2.1);g.dv(-H,zt+pf(x0),x0,-1);
   g.tx(-q*S.af,-H,'Frente',{a:q>0?'start':'end',dy:-1.0,s:.85});
   return g.fin();
 }
@@ -166,6 +167,7 @@ export function fundacion(cw){
   m.yj.forEach(y=>g.rc(-W/2,v(y+m.b),W,m.b,'#f3e3c3',C.s,.5));
   for(let i=0;i<S.nb;i++){const x=-W/2+.08+i*(W-.16)/(S.nb-1);g.rc(x-m.b,0,2*m.b,m.Lpl,colS(S.secMae),C.p2,.8);
     for(let j=0;j<m.npl;j++){const y=v(-T+.08+j*(m.Lpl-.16)/(m.npl-1));if(S.tipoPil=='madera')g.ci(x,y,rb,'none',C.g,.9);else g.rc(x-rb,y-rb,2*rb,2*rb,'none',C.g,.9);g.ci(x,y,Math.max(.08,m.cg.P.d/2),C.t,'#fff',1)}}
+  if(m.lad.desn)m.lad.p.forEach(p=>g.tx(p.x,v(p.y),f(p.h),{dy:-1.1,s:.85,b:1}));
   if(T>0)g.ln(-W/2,L,W/2,L,C.t,1,[8,4]);
   const xs=i=>-W/2+.08+i*(W-.16)/(S.nb-1),yp=j=>v(-T+.08+j*(m.Lpl-.16)/(m.npl-1));
   g.dh(xs(0),xs(1),0,-1);g.dh(-W/2,W/2,L+T,1);g.dv(yp(1),yp(0),-W/2,-.8);g.dv(0,m.Lpl,-W/2,-1.9);
@@ -187,7 +189,7 @@ export function detallePar(cw){
 }
 export const vistaFach={F:'acabado',P:'acabado'};
 const NOTA={'Planta baja':()=>`El frente está abajo. Entre las líneas punteadas hay ${f(S.hm)} m de altura o más.`,'Planta de altillo':()=>`Entre las líneas punteadas hay ${f(S.hm)} m de altura o más.`,
-  'Corte transversal':()=>`${M.n} marcos cada ${f(M.sep)} m. La figura mide 1,70 m.`,'Fundación y piso':()=>`${M.npil} pilotes con base de ${f(M.cg.P.B)} m. La línea discontinua separa casa y terraza.`,'Fachada posterior':()=>'Vista desde atrás, por eso se invierte la posición de las ventanas.'};
+  'Corte transversal':()=>`${M.n} marcos cada ${f(M.sep)} m. La figura mide 1,70 m.`,'Fundación y piso':()=>`${M.npil} pilotes con base de ${f(M.cg.P.B)} m. La línea discontinua separa casa y terraza.${M.lad.desn?' El número junto a cada pilote es cuánto sobresale del suelo, en metros.':''}`,'Fachada posterior':()=>'Vista desde atrás, por eso se invierte la posición de las ventanas.'};
 const pieFach=c=>`<div class="seg" data-f="${c}"><button data-v="acabado" aria-pressed="${vistaFach[c]=='acabado'}">Acabado</button><button data-v="entramado" aria-pressed="${vistaFach[c]=='entramado'}">Entramado</button></div>`;
 export function laminas(){
   const L=[['Planta baja',planta]];if(M.La)L.push(['Planta de altillo',plantaAlt]);

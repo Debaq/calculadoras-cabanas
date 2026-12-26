@@ -1,5 +1,6 @@
 import { f, suma } from '../comun/util';
-import { C, Hoja, hoja } from '../comun/hoja';
+import { C, Hoja, hoja, lineaSuelo } from '../comun/hoja';
+import type { Lado } from '../comun/ladera';
 import { planchasTri } from '../comun/cortes';
 import { ESP_PISO, Estado, Modelo, NOM, SOBRE, STD, CUB, esT } from './modelo';
 import { Malla, V3, seccion } from './geometria';
@@ -28,17 +29,18 @@ function planta(S: Estado, M: Modelo, cw: number) {
   return g.fin();
 }
 function terreno(g: Hoja, a: number, b: number, z: number) { g.ln(a, z, b, z, C.t, 1.4); for (let x = a; x < b; x += .35)g.ln(x, z + .12, x + .12, z, C.g, .6) }
-function bajoPiso(S: Estado, M: Modelo, g: Hoja) {
-  const z = alturaPiso(S), r = S.D / 2 + S.borde, st = STD[S.std].h;
-  terreno(g, -r - .5, r + .5, z);
+function bajoPiso(S: Estado, M: Modelo, g: Hoja, c?: Lado) {
+  const z = alturaPiso(S), r = S.D / 2 + S.borde, st = STD[S.std].h, la = M.lad?.desn ? M.lad : null, pf = !la ? () => 0 : c ? la.perfil(c) : (x: number) => la.baja(x, 0);
+  if (la) lineaSuelo(g, -r - .5, r + .5, u => z + pf(u)); else terreno(g, -r - .5, r + .5, z);
   if (M.plat && M.pil) {
     const h1 = ESP_PISO + st[S.secPiso] / 1000, P = M.pil, xs = [...new Set(M.plat.pil.filter(p => Math.abs(p[1] - M.plat!.ym[Math.floor(M.plat!.ym.length / 2)]) < .01).map(p => +p[0].toFixed(3)))];
-    xs.forEach(x => { if (P.t) g.rc(x - P.B / 2, z + S.ePil - P.t, P.B, P.t, '#d9dbe3', C.t, .8); g.rc(x - P.d / 2, z - S.hPil, P.d, P.largo, '#d9dbe3', C.t, .8) });
+    if (la && c) la.vistos(c).forEach(({ u, h }) => g.rc(u - P.d / 2, z - S.hPil, P.d, h, '#d9dbe3', C.t, .8));
+    else xs.forEach(x => { const b = pf(x); if (P.t) g.rc(x - P.B / 2, z + b + S.ePil - P.t, P.B, P.t, '#d9dbe3', C.t, .8); g.rc(x - P.d / 2, z - S.hPil, P.d, la ? S.hPil + b + S.ePil - P.t : P.largo, '#d9dbe3', C.t, .8) });
     g.rc(-r, h1, 2 * r, st[S.secMae] / 1000, C.p, C.t, .8); g.rc(-r, 0, 2 * r, h1, '#eed6a8', C.t, .8);
   } else if (M.losa) { const L = M.losa; g.pl([[-r, 0], [r, 0], [r, L.al], [r - L.an, L.al], [r - L.an, S.eLosa], [-r + L.an, S.eLosa], [-r + L.an, L.al], [-r, L.al]], '#d9dbe3', C.t, 1) }
   else for (const s of [-1, 1]) g.rc(s * S.D / 2 - S.base / 2, 0, S.base, .4, '#d9dbe3', C.t, .8);
 }
-const hondo = (S: Estado, M: Modelo) => M.plat ? alturaPiso(S) + S.ePil : M.losa ? M.losa.al : .5;
+const hondo = (S: Estado, M: Modelo) => M.plat ? alturaPiso(S) + M.lad!.desn + S.ePil : M.losa ? M.losa.al : .5;
 function corte(S: Estado, M: Modelo, cw: number) {
   const m = M.g, r = S.D / 2 + S.borde, ab = Math.max(r, m.R) + .3, g = hoja(-ab, ab, -m.H - .1, hondo(S, M), { l: 5, r: 3, t: 2.5, b: 2 }, cw, S.cotasPl);
   bajoPiso(S, M, g);
@@ -48,7 +50,7 @@ function corte(S: Estado, M: Modelo, cw: number) {
   seg.forEach(([a, b]) => g.ln(a[0], a[1], b[0], b[1], C.t, 3)); if (S.muro > 0) for (const x of [x0, x1]) g.ln(x, 0, x, -S.muro, C.p2, 5);
   if (S.hm < m.H) { const e = S.hm <= S.muro ? [x0, x1] : (() => { const v = seg.flatMap(([a, b]) => (a[1] > -S.hm) != (b[1] > -S.hm) ? [a[0] + (-S.hm - a[1]) / (b[1] - a[1]) * (b[0] - a[0])] : []); return [Math.min(...v), Math.max(...v)] })(); g.ln(e[0], -S.hm, e[1], -S.hm, C.g, 1, [5, 4]); g.tx((e[0] + e[1]) / 2, -S.hm, `${f(e[1] - e[0])} m de ancho a ${f(S.hm)} m de altura`, { dy: -.8, c: '#54597a' }) }
   persona(g, -S.D * .14, 0);
-  g.dv(-m.H, 0, -ab, -1); if (S.muro > 0) g.dv(-S.muro, 0, ab, .8); g.dv(0, alturaPiso(S), ab, .8);
+  g.dv(-m.H, 0, -ab, -1); if (S.muro > 0) g.dv(-S.muro, 0, ab, .8); g.dv(0, alturaPiso(S) + (M.lad?.baja(r, 0) ?? 0), ab, .8);
   if (m.zc > .1) { g.ln(-.1, -m.zc, .1, -m.zc, C.tz, 1); g.ln(0, -m.zc - .1, 0, -m.zc + .1, C.tz, 1) }
   const an = -Math.PI / 4; g.ln(0, -m.zc, m.R * Math.cos(an), -m.zc + m.R * Math.sin(an), C.tz, .8, [6, 3]); g.tx(m.R * .78 * Math.cos(an), -m.zc + m.R * .78 * Math.sin(an), `Radio ${f(m.R)}`, { c: C.tz, r: -45, dy: -.7 });
   g.dh(x0, x1, -m.H - .1, -.5, f(x1 - x0));
@@ -56,7 +58,7 @@ function corte(S: Estado, M: Modelo, cw: number) {
 }
 function fachada(S: Estado, M: Modelo, cw: number, lado = false) {
   const m = M.g, r = S.D / 2 + S.borde, ab = Math.max(r, m.R) + .3, g = hoja(-ab, ab, -m.H - .1, hondo(S, M), { l: 5, r: 1.5, t: 1, b: 2 }, cw, S.cotasPl), X = (p: V3): P2 => lado ? [p[1], -p[2]] : [p[0], -p[2]], cub = { membrana: '#f3f1ea', poli: '#dcebf0', teja: '#b9b4b0', tejuela: '#d9b98a' }[S.cub]!;
-  bajoPiso(S, M, g);
+  bajoPiso(S, M, g, lado ? 'D' : 'F');
   if (S.muro > 0) m.base.forEach((i, k) => { const a = m.nodos[i].p, b = m.nodos[m.base[(k + 1) % m.base.length]].p; if (lado ? a[0] + b[0] > 0 : a[1] + b[1] < 0) { const p = X(a), q = X(b); g.pl([[p[0], 0], [q[0], 0], q, p], '#e6d3ae', C.t, .8) } });
   const ver = (c: { n: V3 }) => lado ? c.n[0] > 1e-6 : c.n[1] < -1e-6;
   m.caras.forEach((c, i) => { if (ver(c)) g.pl(c.v.map(j => X(m.nodos[j].p)), M.vent.has(i) ? '#a9cfe2' : cub, C.t, .9) });
@@ -97,6 +99,7 @@ function fundacion(S: Estado, M: Modelo, cw: number) {
   if (M.plat && M.pil) {
     const P = M.plat, xs = P.pil.filter(p => p[1] == P.ym[Math.floor(P.ym.length / 2)]).map(p => p[0]); g.ci(0, 0, r, '#fbf6ea', C.t, 1.2); P.xv.forEach((x, i) => g.ln(x, -P.cv[i] / 2, x, P.cv[i] / 2, C.p, 2)); P.ym.forEach((y, i) => g.rc(-P.cm[i] / 2, -y - .045, P.cm[i], .09, C.p2, C.t, .5));
     P.pil.forEach(([x, y]) => { if (M.pil!.t) g.rc(x - S.base / 2, -y - S.base / 2, S.base, S.base, 'none', C.g, .8, [3, 3]); else g.ci(x, -y, S.base / 2, 'none', C.g, .8, [3, 3]); g.ci(x, -y, M.pil!.d / 2, '#c9ccd8', C.t, 1) });
+    if (M.lad?.desn) M.lad.p.forEach(p => g.tx(p.x, -p.y, f(p.h), { dy: -1.1, s: .85, b: 1 }));
     if (P.ym.length > 1) g.dv(-P.ym[1], -P.ym[0], -r, -1); g.dh(xs[0], xs[1], r, .7);
   } else if (M.losa) { g.ci(0, 0, r, '#e6e8ee', C.t, 1.4); g.ci(0, 0, r - M.losa.an, 'none', C.g, 1, [5, 4]); g.tx(0, 0, `Losa de ${f(S.eLosa * 100, 0)} cm`, { b: 1, s: 1.2 }); g.tx(0, 0, `Borde de ${f(M.losa.an * 100, 0)} × ${f(M.losa.al * 100, 0)} cm`, { dy: 1.6 }) }
   else m.base.forEach(i => { const p = m.nodos[i].p; g.rc(p[0] - S.base / 2, -p[1] - S.base / 2, S.base, S.base, '#e0e2ea', C.t, 1) });
@@ -112,7 +115,7 @@ export function laminas(S: Estado, M: Modelo): { t: string; nota: string; d: (cw
     { t: 'Mapa de armado', nota: 'El domo abierto y visto desde arriba. Cada letra es un tipo de barra; las discontinuas las corta la puerta.', d: w => armado(S, M, w) },
     { t: 'Plantilla de barras', nota: `${m.barras.length} barras de ${NOM(S.sec)}. ${esT(S.sec) ? `Deja ${SOBRE * 1000} mm del agujero al extremo.` : `Ya descuentan ${f(S.hub * 1000, 0)} mm por conector en cada extremo.`}`, d: w => plantBarra(S, M, w) },
     { t: 'Plantillas de triángulos', nota: `Medidas en milímetros entre centros de nodos.${tabl && m.tc.some(t => planchasTri(t.lados[0], t.lados[1], t.lados[2]).partes > 1) ? ' La línea punteada marca dónde se unen dos partes.' : ''}`, d: w => plantCaras(S, M, w) },
-    { t: 'Fundación', nota: M.plat ? `${M.napoyo} pilotes con base de ${f(S.base)} m. La línea azul es el borde del domo.` : `${m.base.length} anclajes en los nodos de la base.`, d: w => fundacion(S, M, w) }
+    { t: 'Fundación', nota: M.plat ? `${M.napoyo} pilotes con base de ${f(S.base)} m. La línea azul es el borde del domo.${M.lad?.desn ? ' El número junto a cada pilote es cuánto sobresale del suelo, en metros.' : ''}` : `${m.base.length} anclajes en los nodos de la base.`, d: w => fundacion(S, M, w) }
   ];
 }
 export const sumaBarras = (m: Malla) => suma(m.barras, b => b.l);

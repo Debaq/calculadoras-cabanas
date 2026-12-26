@@ -19,7 +19,7 @@ export interface Presupuesto { mat: number; falta: number; tot: number; total: n
 export interface Version<E, M> { n: string; S: E; m: M; q: Presupuesto }
 export type Mejor = 'min' | 'max' | undefined;
 export type Fila<E, M> = [string, (x: Version<E, M>) => any, (v: any) => string, Mejor?];
-type Costos = { mon: string; mt: string; mo: number; tr: number; ins: number; hue: number; per: number; imp: number; tax: number };
+type Costos = { mon: string; mt: string; mo: number; tr: number; ins: number; hue: number; cal: number; per: number; imp: number; tax: number };
 interface Proy<E> { id: string; n: string; f: string; S: E; cmp: boolean }
 
 export interface Casa<E extends Base, M> {
@@ -33,7 +33,7 @@ export interface Casa<E extends Base, M> {
   titulo(): string; ficha(s: E): string; filas: Fila<E, M>[];
   corrige(s: E): { S: E; cambios: string[]; avisos: number }; sinArreglo: string; modelos(id: string): { S: E; tit: string } | null;
 }
-const BDEF: Costos = { mon: '$', mt: 'm2', mo: 0, tr: 0, ins: 0, hue: 0, per: 0, imp: 10, tax: 0 };
+const BDEF: Costos = { mon: '$', mt: 'm2', mo: 0, tr: 0, ins: 0, hue: 0, cal: 0, per: 0, imp: 10, tax: 0 };
 const UNI: Record<string, string> = { un: 'unidad', rollos: 'rollo', paquetes: 'paquete', sacos: 'saco', L: 'litro', planchas: 'plancha' };
 export const cant = (x: Item) => `${f(x.c, Number.isInteger(x.c) ? 0 : 1)} ${x.u}`;
 const boton = (e: Event) => (e.target as Element).closest<HTMLElement>('button');
@@ -93,13 +93,13 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
     totales();
   }
   function presupuesto(mat: Grupo[], m: M): Presupuesto {
-    const it = mat.flatMap(g => g.i).filter(x => !x.own), t = suma(it, x => x.c * precio(x, P)), area = o.area(m), mo = B.mt == 'm2' ? B.mo * area : B.mt == 'pct' ? t * B.mo / 100 : B.mo, sub = t + mo + B.tr + B.ins + B.hue + B.per, imp = sub * B.imp / 100, tax = (sub + imp) * B.tax / 100;
-    return { mat: t, falta: it.filter(x => !precio(x, P)).length, tot: it.length, total: sub + imp + tax, area, l: ([['Materiales', t], ['Mano de obra', mo], ['Transporte', B.tr], ['Electricidad y agua', B.ins], ['Huerta y gallinero', B.hue], ['Permisos y cálculo estructural', B.per], [`Imprevistos (${B.imp} %)`, imp], [`Impuestos (${B.tax} %)`, tax]] as [string, number][]).filter((x, i) => !i || x[1]) };
+    const it = mat.flatMap(g => g.i).filter(x => !x.own), t = suma(it, x => x.c * precio(x, P)), area = o.area(m), mo = B.mt == 'm2' ? B.mo * area : B.mt == 'pct' ? t * B.mo / 100 : B.mo, sub = t + mo + B.tr + B.ins + B.hue + B.cal + B.per, imp = sub * B.imp / 100, tax = (sub + imp) * B.tax / 100;
+    return { mat: t, falta: it.filter(x => !precio(x, P)).length, tot: it.length, total: sub + imp + tax, area, l: ([['Materiales', t], ['Mano de obra', mo], ['Transporte', B.tr], ['Electricidad y agua', B.ins], ['Huerta y gallinero', B.hue], ['Calefacción', B.cal], ['Permisos y cálculo estructural', B.per], [`Imprevistos (${B.imp} %)`, imp], [`Impuestos (${B.tax} %)`, tax]] as [string, number][]).filter((x, i) => !i || x[1]) };
   }
   function otrosHTML() {
     const c = (k: keyof Costos, t: string) => `<div class="moneda"><label for="b-${k}">${t}</label><input id="b-${k}" type="number" inputmode="decimal" min="0" step="any" data-b="${k}" value="${B[k] || ''}"></div>`;
     $('#otros').innerHTML = `<div class="moneda"><label for="b-mon">Símbolo de moneda</label><input id="b-mon" data-b="mon" maxlength="5" value="${esc(B.mon)}"></div>
-  <div class="moneda"><label for="b-mt">Mano de obra se calcula</label><select id="b-mt" data-b="mt">${opciones([['m2', 'Por m² interior'], ['pct', '% de materiales'], ['fijo', 'Monto total']], B.mt)}</select></div>` + c('mo', 'Mano de obra') + c('tr', 'Transporte') + c('ins', 'Electricidad y agua') + c('hue', 'Huerta y gallinero') + c('per', 'Permisos y cálculo estructural') + c('imp', 'Imprevistos (%)') + c('tax', 'Impuestos (%), si los precios no los incluyen');
+  <div class="moneda"><label for="b-mt">Mano de obra se calcula</label><select id="b-mt" data-b="mt">${opciones([['m2', 'Por m² interior'], ['pct', '% de materiales'], ['fijo', 'Monto total']], B.mt)}</select></div>` + c('mo', 'Mano de obra') + c('tr', 'Transporte') + c('ins', 'Electricidad y agua') + c('hue', 'Huerta y gallinero') + c('cal', 'Calefacción') + c('per', 'Permisos y cálculo estructural') + c('imp', 'Imprevistos (%)') + c('tax', 'Impuestos (%), si los precios no los incluyen');
   }
   function totales() {
     Mat.forEach((g, i) => { let s = 0; g.i.forEach(x => { if (x.own) return; const v = x.c * precio(x, P), e = $(`[data-imp="${CSS.escape(x.id)}"]`); s += v; if (e) e.textContent = v ? din(v) : '' }); $(`[data-sub="${i}"]`).textContent = s ? din(s) : '' });
@@ -158,6 +158,18 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
     $('#terreno').innerHTML = (t ? `<p>${t.lugar ? `<b>${esc(t.lugar)}</b>. ` : ''}${d.length ? 'Cambia respecto de este proyecto:' : 'Este proyecto usa los datos de tu terreno.'}</p>${d.map(k => linea(NT[k], `${v(S, k)} → ${v(t, k)}`)).join('')}` : '<p>Guarda aquí suelo, viento, nieve y sismo para usarlos en todas las calculadoras.</p>') + `<div class="botones">${d.length ? '<button type="button" class="boton fuerte" data-terreno="usa">Usar los de mi terreno</button>' : ''}${!t || d.length ? '<button type="button" class="boton" data-terreno="guarda">Guardar los de este proyecto</button>' : ''}</div><p class="nota">La comuna y estos datos también se editan en la <a href="./#terreno">portada</a>.</p>`;
   }
 
+  /* ---- vista simple: modelo, tamaño y resultado; lo demás queda en una lista ---- */
+  let corta = false; const M0 = $('#medidas'), grupos = () => [...$$<HTMLDetailsElement>('#form details').slice(1), ...$$<HTMLDetailsElement>('#medidas>details')].filter(d => !d.hidden && !d.querySelector('#modelos'));
+  function restoHTML() {
+    $('#resto').innerHTML = !corta ? '' : `<h3>Lo demás ya está resuelto</h3><p class="nota">Son valores de partida. Toca una línea para cambiarla.</p>${grupos().map((d, i) => `<button type="button" data-det="${i}"><b>${esc(d.querySelector('summary')!.firstChild!.textContent!.trim())}</b><span>${esc(d.querySelector('small')?.textContent ?? '')}</span></button>`).join('')}`;
+  }
+  function modoVista(c: boolean, guarda = true) { corta = c; M0.classList.toggle('corta', c); $$('#vista button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.vista == 'simple') == c))); if (guarda) graba('vista', c ? 'simple' : 'todo'); restoHTML() }
+  function armaVista(nuevo: boolean) {
+    const a = document.createElement('div'), r = document.createElement('div'); a.id = 'vista'; a.className = 'seg'; a.innerHTML = '<button type="button" data-vista="simple">Lo principal</button><button type="button" data-vista="todo">Todos los detalles</button>'; r.id = 'resto'; $('#form').before(a); $('#form').after(r); const v = lee('vista'); modoVista(v == 'simple' || v != 'todo' && nuevo, false);
+    a.onclick = e => { const b = boton(e); if (b) modoVista(b.dataset.vista == 'simple') };
+    r.onclick = e => { const b = boton(e); if (!b) return; const d = grupos()[+b.dataset.det!]; modoVista(false); d.open = true; d.scrollIntoView({ block: 'start' }); d.querySelector('summary')!.focus({ preventScroll: true }) };
+  }
+
   /* ---- ciclo ---- */
   const marcaCotas = () => $$('[data-cotas]').forEach(b => b.setAttribute('aria-pressed', String(!!o.S()[b.dataset.cotas as 'cotas' | 'cotasPl'])));
   const armaForm = () => { o.armaForm(); $<HTMLInputElement>('#nombre').value = o.S().nombre; marcaCotas() };
@@ -165,7 +177,7 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
   const PANEL: Record<string, () => void> = { planos: dibujaPlanos, vlista: listaMat, vcortes: cortesHTML, armado: guiaHTML, proyectos: proyHTML }, viejos = new Set<string>();
   const pintaPanel = () => { const v = visible(), k = v == 'materiales' ? $('#vcortes').hidden ? 'vlista' : 'vcortes' : v; if (k && viejos.delete(k)) PANEL[k]?.() };
   /** Con `escribiendo`, el panel de al lado (PC) espera una pausa. */
-  function render(escribiendo = false) { o.calcula(); matViejo = true; o.muestra(); vista(); terrenoHTML(); guardar(); for (const k in PANEL) viejos.add(k); clearTimeout(espera); if (escribiendo) espera = window.setTimeout(pintaPanel, 90); else pintaPanel() }
+  function render(escribiendo = false) { o.calcula(); matViejo = true; o.muestra(); vista(); terrenoHTML(); restoHTML(); guardar(); for (const k in PANEL) viejos.add(k); clearTimeout(espera); if (escribiendo) espera = window.setTimeout(pintaPanel, 90); else pintaPanel() }
   const actualiza = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; render(true) }) };
   const limpia = () => { $('#cambios').innerHTML = '' };
   const muestraCambios = (tit: string, li: string[] = []) => { $('#cambios').innerHTML = `<b>${tit}</b>${li.length ? `<ul>${li.map(x => `<li>${x}</li>`).join('')}</ul>` : '<br>'}<button class="boton" data-deshacer>Deshacer</button>` };
@@ -230,7 +242,7 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
   function arranca() {
     const g = lee(o.clave); o.pon(g?.S ? viejo(g.S) : copiaCargas(o.inicial(), terreno())); if (g) { P = g.P || {}; B = { ...BDEF, ...g.B } }
     const p = lee(o.clave + '-proy'); Pr = Array.isArray(p) ? p.map(x => ({ ...x, S: viejo(x.S) })) : [];
-    eventos(); o.calcula(); otrosHTML(); armaForm(); if (matchMedia('(min-width:1000px)').matches) $('nav [data-t=planos]').click(); render();
+    armaVista(!g?.S); eventos(); o.calcula(); otrosHTML(); armaForm(); if (matchMedia('(min-width:1000px)').matches) $('nav [data-t=planos]').click(); render();
   }
   return { arranca, render, actualiza, limpia, aplica, armaForm, muestraCambios, recuerda, presupuesto, din, dibujaPlanos };
 }

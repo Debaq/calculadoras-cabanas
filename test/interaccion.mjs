@@ -1,7 +1,7 @@
 // Uso: node test/interaccion.mjs URL carpeta — recorridos reales en el domo y en confort con casas guardadas.
 import { chromium } from 'playwright-core';
 const [, , u, dir] = process.argv, b = await chromium.launch({ executablePath: '/usr/bin/chromium' }), er = []; let mal = 0;
-const ok = (c, t, x = '') => { if (!c) mal++; console.log(c ? 'ok   ' : 'FALLA', t, x) }, nuevo = async () => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }), p = await c.newPage(); p.on('pageerror', e => er.push(e.message)); return p };
+const ok = (c, t, x = '') => { if (!c) mal++; console.log(c ? 'ok   ' : 'FALLA', t, x) }, nuevo = async () => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }), _ = await c.addInitScript(() => { localStorage.vista ??= '"todo"' }), p = await c.newPage(); p.on('pageerror', e => er.push(e.message)); return p };
 const domo = async () => {
   const p = await nuevo(); await p.goto(u + '/domo.html'); const S = () => p.evaluate(() => JSON.parse(localStorage.domo).S), txt = s => p.textContent(s);
   for (const m of ['refugio', 'casa', 'invernadero', 'eventos', 'glamping']) { await p.click(`[data-mo=${m}]`); await p.waitForTimeout(80); ok(!(await txt('#avisos')).includes('Corregir'), 'modelo ' + m, (await txt('#avisos')).slice(0, 90)); for (const c of ['tipos', 'esfuerzo', 'terminada']) await p.click(`[data-c=${c}]`); await p.locator('#v3d').screenshot({ path: `${dir}/i-${m}.png` }) }

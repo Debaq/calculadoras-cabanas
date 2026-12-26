@@ -39,15 +39,24 @@ export const anual = (b: Mes[]) => suma(b, x => x.falta);
 /* ========== ESTADO ========== */
 export type Sol = 'trombe' | 'agua' | 'aire' | 'inver' | 'piso';
 export type Est1 = 'cohete' | 'chica' | 'rusa' | 'campana' | 'cocina' | 'masa';
-export type Sis = Sol | Est1;
+/** Agua, aire y tierra. */
+export type Otr = 'tubos' | 'serp' | 'losa' | 'bomba' | 'geo';
+export type Sis = Sol | Est1 | Otr;
+/** Los que cambian el balance de la casa. */
+export type Efe = Sol | 'tubos';
 export const SOL: Record<Sol, string> = { trombe: 'Muro Trombe', agua: 'Trombe con tambores de agua', aire: 'Colector de aire', inver: 'Invernadero adosado', piso: 'Piso que guarda calor' };
 export const EST: Record<Est1, string> = { cohete: 'Estufa cohete con banco', chica: 'Cohete chica para afuera', rusa: 'Estufa rusa', campana: 'Estufa de campana', cocina: 'Cocina a leña con muro caliente', masa: 'Estufa común con masa' };
-export const NOM: Record<Sis, string> = { ...SOL, ...EST };
+export const OTR: Record<Otr, string> = { tubos: 'Tubos enterrados para el aire', serp: 'Agua caliente con la estufa', losa: 'Piso radiante con agua', bomba: 'Bomba de calor con aire', geo: 'Bomba de calor con el suelo' };
+export const NOM: Record<Sis, string> = { ...SOL, ...EST, ...OTR };
+/** Calor que da el terreno: W por m² con tubos tendidos y W por metro de perforación. VDI 4640, 1.800 horas al año. */
+export const TIE: Record<string, { n: string; m2: number; ml: number }> = { seca: { n: 'Arena o grava seca', m2: 10, ml: 20 }, humeda: { n: 'Tierra o arcilla húmeda', m2: 25, ml: 42 }, agua: { n: 'Arena o grava con agua', m2: 40, ml: 72 } };
+/** Calor entregado por cada kWh eléctrico en el año. Punto medio entre lo medido en Alemania y en el Reino Unido. */
+export const SPF = { bomba: 2.7, geo: 3.3 };
 /** k en W/mK, d en kg/m³, c en kJ/kgK. */
 export const MASA: Record<string, { n: string; k: number; d: number; c: number }> = { hormigon: { n: 'Hormigón', k: 1.63, d: 2400, c: .9 }, ladrillo: { n: 'Ladrillo macizo', k: .7, d: 1800, c: .84 }, adobe: { n: 'Adobe', k: .8, d: 1700, c: .9 }, piedra: { n: 'Piedra', k: 2.3, d: 2600, c: .84 } };
-export interface Est { casa: string; man: number[]; lugar: string; clima: Clima | null; Ti: number; pers: number; frente: number; a: number; mat: string; e: number; vid: 'simple' | 'dvh'; sel: 'negro' | 'selec'; fondo: number; cub: 'alv' | 'poli'; ap: number; mer: number; hace: Sis[]; sol: Sol; est: Est1 }
-export const DEF: Est = { casa: '', man: [8, 6, 2.5], lugar: '', clima: null, Ti: 19, pers: 2, frente: 0, a: 6, mat: 'hormigon', e: 25, vid: 'dvh', sel: 'negro', fondo: 2, cub: 'alv', ap: 12, mer: 10, hace: [], sol: 'trombe', est: 'cohete' };
-export const LIM: Record<string, [number, number]> = { Ti: [12, 24], pers: [0, 20], frente: [0, 359], a: [1, 40], e: [10, 41], fondo: [1, 4], ap: [2, 200], mer: [0, 30] };
+export interface Est { casa: string; man: number[]; lugar: string; clima: Clima | null; Ti: number; pers: number; frente: number; a: number; mat: string; e: number; vid: 'simple' | 'dvh'; sel: 'negro' | 'selec'; fondo: number; cub: 'alv' | 'poli'; ap: number; mer: number; hace: Sis[]; sol: Sol; est: Est1; otr: Otr; tl: number; tp: number; tie: string }
+export const DEF: Est = { casa: '', man: [8, 6, 2.5], lugar: '', clima: null, Ti: 19, pers: 2, frente: 0, a: 6, mat: 'hormigon', e: 25, vid: 'dvh', sel: 'negro', fondo: 2, cub: 'alv', ap: 12, mer: 10, hace: [], sol: 'trombe', est: 'cohete', otr: 'tubos', tl: 30, tp: 2, tie: 'humeda' };
+export const LIM: Record<string, [number, number]> = { Ti: [12, 24], pers: [0, 20], frente: [0, 359], a: [1, 40], e: [10, 41], fondo: [1, 4], ap: [2, 200], mer: [0, 30], tl: [10, 80], tp: [1, 4] };
 
 /* ========== SISTEMAS DE SOL ========== */
 /** Parte del cálculo ideal que se cuenta. Con 0,6 el modelo repite el 13 % medido en Zion. */
@@ -71,11 +80,12 @@ const liviana = (t: string) => t == 'Tiny house con ruedas' || t == 'Casa en el 
 /** Por qué no conviene en esta casa; vacío si se puede. */
 export function noCabe(s: Sis, K: Pick<Casa, 'tipo' | 'apoyo'>): string {
   const t = K.tipo, peso = liviana(t) ? `${t == 'Casa en el árbol' ? 'Una casa en el árbol' : 'Una casa con ruedas'} no lleva tanto peso` : t == 'Palafito' ? 'Los pilotes tendrían que cargar todo este peso' : '';
-  if (s == 'aire' || s == 'chica') return ''; if (s == 'inver') return liviana(t) || t == 'Palafito' ? 'Necesita apoyarse en el suelo, junto a la casa' : redonda(t) ? 'Necesita un muro recto' : ''; if (peso) return peso;
+  if (s == 'tubos' || s == 'geo') return t == 'Tiny house con ruedas' ? 'La casa se mueve y esto queda enterrado' : t == 'Casa en el árbol' ? 'Habría que cavar entre las raíces del árbol' : ''; if (s == 'serp') return liviana(t) ? 'El estanque lleno pesa demasiado para esta casa' : '';
+  if (s == 'aire' || s == 'chica' || s == 'bomba' || s == 'losa') return ''; if (s == 'inver') return liviana(t) || t == 'Palafito' ? 'Necesita apoyarse en el suelo, junto a la casa' : redonda(t) ? 'Necesita un muro recto' : ''; if (peso) return peso;
   if (s == 'trombe') return redonda(t) ? 'Necesita un muro recto' : t == 'Container' ? 'El muro del container es de acero. Usa los tambores de agua o el colector' : ''; if (s == 'piso') return K.apoyo == 'terreno' ? '' : 'Va sobre una losa en el suelo, y tu casa tiene piso ventilado'; return '';
 }
 export interface Dim { [k: string]: number }
-export interface Res { B: Base; b: Mes[]; bS: Mes[]; muro: Muro | null; ale: ReturnType<typeof alero>; sm: number[]; ef: Record<Sol, Efecto>; efV: Efecto; aho: Record<Sol, { ano: number; peor: number }>; ahoV: { ano: number; peor: number }; peor: number; kWp: number; kWm: number; dim: Record<Sis, Dim>; sis: Sis[]; c: Clima; A: Amb }
+export interface Res { B: Base; b: Mes[]; bS: Mes[]; muro: Muro | null; ale: ReturnType<typeof alero>; sm: number[]; ef: Record<Efe, Efecto>; efV: Efecto; aho: Record<Efe, { ano: number; peor: number }>; ahoV: { ano: number; peor: number }; peor: number; kWp: number; kWm: number; dim: Record<Sis, Dim>; sis: Sis[]; c: Clima; A: Amb }
 export const PCI = 4, REN = .7;
 /** kg de leña seca al 20 % para entregar esos kWh. */
 export const lena = (kwh: number) => kwh / (PCI * REN);
@@ -85,14 +95,38 @@ export function calcula(S: Est, A: Amb): Res {
   const { K, lat } = A, c = S.clima ?? (lat > 0 ? espejo(PUCON) : PUCON), tapa = A.tapa, doce = (g: (m: number) => number) => DM.map((_, m) => g(m)), plano = (az: number, inc: number, al?: Alero) => doce(m => enPlano(lat, m, c.H[m], az, inc, { tapa, alero: al }));
   const vid = K.sup.filter(s => s.vid > 0).map(s => ({ s, q: plano(S.frente + s.az, s.inc) })), B: Base = { H: A.H, sol: doce(m => suma(vid, x => x.s.vid * .8 * A.gven * x.q[m])), int: (S.pers * 60 + K.piso * 2) * 24 / 1000, cm: K.piso * (K.apoyo == 'terreno' || K.tipo == 'Casa de troncos' ? 165 : 110) / 3.6, Ti: S.Ti, c };
   const muro = alSol(K, lat, S.frente), az = muro?.az ?? (lat < 0 ? 0 : 180), hm = muro?.alto ?? 2, ale = alero(lat, az, hm), sm = plano(az, 90, ale ?? undefined), a = S.a, x = MASA[S.mat], dvh = S.vid == 'dvh', sel = S.sel == 'selec';
-  const tras = (p: { g: number; U: number }, q = sm): Efecto => ({ dH: a * (p.U - A.Umuro), g: q.map(v => v * a * .9 * p.g), cm: 0 }), ef = {} as Record<Sol, Efecto>;
+  const tras = (p: { g: number; U: number }, q = sm): Efecto => ({ dH: a * (p.U - A.Umuro), g: q.map(v => v * a * .9 * p.g), cm: 0 }), ef = {} as Record<Efe, Efecto>;
   ef.trombe = tras(pared(S.e / 100 / x.k, dvh, sel)); ef.agua = tras(pared(.01, dvh, sel)); const abierto = plano(az, 90); ef.aire = { dH: 0, g: abierto.map(v => v * a * .35), cm: 0 };
   // invernadero sin calefacción entre la casa y afuera: su temperatura media sale del equilibrio
   { const L = a / 1.8, p = S.fondo, sube = .6, lt = Math.hypot(p, sube), inc = Math.atan(sube / p) / R, tau = S.cub == 'alv' ? .7 : .8, Uv = S.cub == 'alv' ? 3.3 : 5.8, aMuro = L * 2.4, Hiu = aMuro * A.Umuro, vol = L * p * 2.1, Hue = (a + L * lt + 2 * p * 2.1) * Uv + .34 * vol, fr = plano(az, 90), te = plano(az, inc), q = fr.map((v, m) => (v * a + te[m] * L * lt) * tau * .8); ef.inver = { dH: -Hiu + Hiu * Hue / (Hiu + Hue), g: q.map(v => v * (.2 + .8 * Hiu / (Hiu + Hue))), cm: 0 } }
   ef.piso = { dH: 0, g: Array(12).fill(0), cm: S.ap * .1 * 2400 * .9 / 3.6 * .8 }; const efV: Efecto = { dH: a * (A.Uven - A.Umuro), g: abierto.map(v => v * a * .8 * A.gven), cm: 0 };
-  const b = balance(B), peor = b.reduce((k, v, i) => v.falta > b[k].falta ? i : k, 0), t0 = anual(b), ah = (e: Efecto) => { const q = balance(B, [e]); return { ano: t0 - anual(q), peor: b[peor].falta - q[peor].falta } }, aho = Object.fromEntries((Object.keys(SOL) as Sol[]).map(k => [k, ah(ef[k])])) as Res['aho'];
-  const sis = S.hace.filter(s => !noCabe(s, K)), bS = balance(B, sis.filter((s): s is Sol => s in SOL).map(s => ef[s])), kWp = A.H * Math.max(0, S.Ti - A.Te) / 1000, kWm = b[peor].falta / DM[peor] / 24;
-  return { B, b, bS, muro, ale, sm, ef, efV, aho, ahoV: ah(efV), peor, kWp, kWm, dim: medidas(S, A, kWp, hm, ale), sis, c, A };
+  const tb = tubos(S, K, c); ef.tubos = { dH: 0, g: tb.g, cm: 0 };
+  const b = balance(B), peor = b.reduce((k, v, i) => v.falta > b[k].falta ? i : k, 0), t0 = anual(b), ah = (e: Efecto) => { const q = balance(B, [e]); return { ano: t0 - anual(q), peor: b[peor].falta - q[peor].falta } }, aho = Object.fromEntries((Object.keys(ef) as Efe[]).map(k => [k, ah(ef[k])])) as Res['aho'];
+  const sis = S.hace.filter(s => !noCabe(s, K)), bS = balance(B, sis.filter((s): s is Efe => s in ef).map(s => ef[s])), kWp = A.H * Math.max(0, S.Ti - A.Te) / 1000, kWm = b[peor].falta / DM[peor] / 24;
+  return { B, b, bS, muro, ale, sm, ef, efV, aho, ahoV: ah(efV), peor, kWp, kWm, dim: { ...medidas(S, A, kWp, hm, ale), ...otros(S, A, kWp, c, tb, peor, bS) }, sis, c, A };
+}
+
+/* ========== AGUA, AIRE Y TIERRA ========== */
+/** Temperatura del suelo a `z` metros: la onda del año se achica y se atrasa al bajar. Suelo húmedo, 0,05 m² al día. */
+export function suelo(T: number[], z: number, m: number) {
+  const M = suma(T, x => x) / 12, w = (i: number) => 2 * Math.PI * i / 12, a = suma(T.map((t, i) => t * Math.cos(w(i))), x => x) / 6, b = suma(T.map((t, i) => t * Math.sin(w(i))), x => x) / 6, k = z * Math.sqrt(Math.PI / (365 * .05)); return M + Math.exp(-k) * (a * Math.cos(w(m) - k) + b * Math.sin(w(m) - k));
+}
+const DT = .2;
+/** Aire nuevo que entra por un tubo liso de 20 cm. `ef`: parte de la diferencia con el suelo que alcanza a tomar. */
+function tubos(S: Est, K: Casa, c: Clima) {
+  const Q = Math.round(lim(K.piso * K.alto * .4, 50, 200) / 5) * 5, v = Q / 3600 / (Math.PI * DT * DT / 4), Re = v * DT / 1.4e-5, h = .023 * Re ** .8 * .7 ** .3 * .025 / DT, U = 1 / (1 / h + DT / 2 * Math.log((DT / 2 + .25) / (DT / 2)) / 1.5), ef = 1 - Math.exp(-U * Math.PI * DT * S.tl / (.34 * Q)), Tg = DM.map((_, m) => suelo(c.T, S.tp, m));
+  return { Q, v, ef, Tg, g: Tg.map((t, m) => .34 * Q * ef * Math.max(0, Math.min(S.Ti, t) - c.T[m]) * 24 / 1000) };
+}
+/** Largo máximo de un circuito de 16 mm según cuánto entrega el piso (Uponor). */
+export const circuito = (q: number) => q <= 50 ? 100 : q <= 70 ? 80 : 60;
+function otros(S: Est, A: Amb, kWp: number, c: Clima, tb: ReturnType<typeof tubos>, peor: number, bS: Mes[]): Record<Otr, Dim> {
+  const { K } = A, o = {} as Record<Otr, Dim>, ano = anual(bS), mes = bS[peor].falta;
+  o.tubos = { l: S.tl, d: DT, z: S.tp, Q: tb.Q, v: tb.v, ef: tb.ef, tg: tb.Tg[peor], ta: c.T[peor], sale: c.T[peor] + tb.ef * (tb.Tg[peor] - c.T[peor]), frio: A.Te + tb.ef * (tb.Tg[peor] - A.Te), gana: tb.g[peor], baja: S.tl * .04, exc: S.tl * S.tp * .5, vent: .025 * 24 };
+  { const p = Math.max(1, S.pers), L = p * 40, Tf = Math.max(2, suma(c.T, x => x) / 12), E = L * 1.163 * (55 - Tf) / 1000, P = E / 6, est = Math.max(300, p * 60), a = P / 10; o.serp = { L, Tf, E, P, est, a, l: a / (Math.PI * .022), lena: E / PCI / REN, kg: est * 1.25 } }
+  { const area = K.piso * .8, q = kWp * 1000 / area, humedo = K.apoyo == 'terreno' ? 1 : 0, max = 8.92 * Math.max(0, 29 - S.Ti) ** 1.1, ts = S.Ti + (q / 8.92) ** (1 / 1.1), s = q <= 50 ? .2 : .15, tubo = area / s, lc = circuito(q), n = Math.max(1, Math.ceil(tubo / lc)); o.losa = { area, q, max, ts, s, tubo, n, lc: tubo / n, ida: ts + q * (humedo ? .1 : .16) + 2.5, cau: kWp * 1000 / 1.163 / 5, humedo, e: humedo ? .06 : 0, kg: area * (humedo ? 120 : 12), ok: q <= max ? 1 : 0, est: Math.ceil(kWp * 50 / 50) * 50 } }
+  o.bomba = { kW: kWp, spf: SPF.bomba, ano: ano / SPF.bomba, mes: mes / SPF.bomba, el: kWp / 2 };
+  { const t = TIE[S.tie] ?? TIE.humeda, qf = kWp * 1000 * (1 - 1 / SPF.geo), area = qf / t.m2, tubo = area / .7; o.geo = { kW: kWp, spf: SPF.geo, ano: ano / SPF.geo, mes: mes / SPF.geo, qf, area, tubo, n: Math.max(1, Math.ceil(tubo / 100)), z: 1.3, exc: area * 1.3, perf: qf / t.ml, np: Math.max(1, Math.ceil(qf / t.ml / 100)) } }
+  return o;
 }
 
 /* ========== MEDIDAS ========== */
@@ -100,8 +134,8 @@ export function calcula(S: Est, A: Amb): Res {
 export const BATCH = [[125, 3.5, 1.1, 3.7], [150, 6, 1.9, 5.3], [175, 9.5, 2.9, 7.2], [200, 14.2, 4.4, 9.4], [230, 21.6, 6.7, 12.4], [250, 27.8, 8.6, 14.7]];
 /** Calor que devuelve una masa al enfriarse 40 °C, kWh. */
 export const guarda = (kg: number, c = .84) => kg * c * 40 / 3600;
-function medidas(S: Est, A: Amb, kWp: number, hm: number, ale: ReturnType<typeof alero>): Record<Sis, Dim> {
-  const o = {} as Record<Sis, Dim>, a = S.a, x = MASA[S.mat], e = S.e / 100, { K } = A, dia = kWp * 24, techo = Math.min(K.alto, 2.4);
+function medidas(S: Est, A: Amb, kWp: number, hm: number, ale: ReturnType<typeof alero>): Record<Sol | Est1, Dim> {
+  const o = {} as Record<Sol | Est1, Dim>, a = S.a, x = MASA[S.mat], e = S.e / 100, { K } = A, dia = kWp * 24, techo = Math.min(K.alto, 2.4);
   { const l = a / hm, kg = a * e * x.d, m = kg / l, z = e + .2; o.trombe = { l, h: hm, e, kg, m, pm2: e * x.d, z, sue: (m + z * .6 * 2400) / z / 1e4, ret: retardo(S.mat, S.e), vol: a * e, rej: Math.max(100, a * 100), nr: Math.max(1, Math.round(l)), guarda: guarda(kg, x.c) / 4, ale: ale?.p ?? 0 } }
   { const fil = Math.max(1, Math.floor(hm / .9)), col = Math.max(1, Math.round(a / (.6 * hm))), n = fil * col; o.agua = { n, fil, col, l: col * .6, h: hm, L: n * 200, kg: n * 217, p: fil * 217 / .255 / 1e4, guarda: n * 200 * 4.18 * 10 / 3600, ale: ale?.p ?? 0 } }
   { const h = Math.min(2, hm), w = a / h, p = Math.max(.05, Math.ceil(h / 15 * 100) / 100), rej = w * p / 2; o.aire = { w, h, p, rej, nr: Math.max(1, Math.ceil(w / .6)), caudal: a * 71, kg: a * 18 } }
@@ -118,5 +152,7 @@ function medidas(S: Est, A: Amb, kWp: number, hm: number, ale: ReturnType<typeof
 /** Avisos que dependen de los números de esta casa. */
 export function avisos(S: Est, r: Res): string[] {
   const o: string[] = [], n = r.muro; if (!S.clima) o.push('El balance usa el clima de Pucón. Baja el de tu zona en Balance.'); if (S.hace.some(s => ['trombe', 'agua', 'aire', 'inver'].includes(s))) { if (!n) o.push('Esta casa no tiene un muro recto al sol: el sistema va apoyado afuera.'); else { const u = suma(S.hace.filter(s => ['trombe', 'agua', 'aire', 'inver'].includes(s)), s => s == 'inver' ? r.dim.inver.l * 2.4 : S.a); if (u > n.libre + .05) o.push(`Lo que elegiste ocupa ${f(u, 1)} m² y el muro al sol tiene ${f(n.libre, 1)} m² libres.`) } if (n && !r.ale) o.push('Ese muro no mira al sol del mediodía: rinde menos y un alero no lo tapa en verano. Usa una cortina por fuera.') }
+  if (S.hace.includes('losa')) { if (!r.dim.losa.ok) o.push(`El piso radiante tendría que entregar ${f(r.dim.losa.q, 0)} W/m² y con el piso a 29 °C da ${f(r.dim.losa.max, 0)}. Aísla más o suma otra fuente.`); if (!S.hace.some(s => s == 'bomba' || s == 'geo' || s == 'serp')) o.push('El piso radiante solo reparte calor: necesita una caldera, una bomba de calor o una estufa con serpentín.') }
+  if (S.hace.includes('bomba') && S.hace.includes('geo')) o.push('Elegiste dos bombas de calor. Cada una está medida para toda la casa.');
   for (const s of S.hace) { const q = noCabe(s, r.A.K); if (q) o.push(`${NOM[s]}: ${q[0].toLowerCase()}${q.slice(1)}. No se cuenta.`) } if (S.hace.includes('campana') && !r.dim.campana.ok) o.push(`La campana más grande de la tabla da ${f(r.dim.campana.kW, 1)} kW y la casa pide ${f(r.kWp, 1)}.`); if (S.hace.includes('cohete') && r.A.K.piso > 120) o.push('Sobre 120 m² en zona muy fría, el manual dice que una cohete puede no bastar.'); return o;
 }

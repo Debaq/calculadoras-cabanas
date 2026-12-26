@@ -1,7 +1,7 @@
 // Uso: node test/etapa6.mjs URL carpeta — yurta, escaleras y terrazas, y organización de la obra.
 import { chromium } from 'playwright-core';
 const [, , U, dir] = process.argv, b = await chromium.launch({ executablePath: '/usr/bin/chromium' }); let mal = 0; const ok = (c, t, d = '') => { if (!c) mal++; console.log(c ? 'ok   ' : 'FALLA', t, d) };
-const nuevo = async (w = 390) => { const c = await b.newContext({ viewport: { width: w, height: 844 }, serviceWorkers: 'block', acceptDownloads: true }), p = await c.newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => ok(false, 'error ' + e.message)); p.on('console', m => m.type() == 'error' && ok(false, m.text())); return p };
+const nuevo = async (w = 390) => { const c = await b.newContext({ viewport: { width: w, height: 844 }, serviceWorkers: 'block', acceptDownloads: true }), _ = await c.addInitScript(() => { localStorage.vista ??= '"todo"' }), p = await c.newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => ok(false, 'error ' + e.message)); p.on('console', m => m.type() == 'error' && ok(false, m.text())); return p };
 const huecos = p => p.evaluate(() => (document.body.innerText + [...document.querySelectorAll('.lamina svg')].map(s => s.outerHTML).join()).match(/NaN|undefined|Infinity|\[object/g)), ancho = p => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 const calc = async (pag, clave, letra, campos, raro) => {
   const p = await nuevo(), S = () => p.evaluate(k => JSON.parse(localStorage[k]).S, clave), esp = () => p.waitForTimeout(120), av = async () => (await p.textContent('#avisos')).trim(), abre = () => p.evaluate(() => document.querySelectorAll('#medidas details').forEach(d => d.open = true)); await p.goto(`${U}/${pag}.html`);

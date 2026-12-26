@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { AJUSTE, Amb, BATCH, DEF, EST, Est, NOM, PUCON, SOL, Sis, alero, alSol, anual, balance, calcula, enPlano, noCabe, pared, retardo } from '../src/calor/calculo';
+import { AJUSTE, Amb, BATCH, DEF, EST, Est, NOM, OTR, PUCON, SPF, SOL, Sis, alero, alSol, anual, balance, calcula, circuito, enPlano, noCabe, pared, retardo, suelo } from '../src/calor/calculo';
 import { corte } from '../src/calor/dibujos';
 import { ficha, materiales } from '../src/calor/fichas';
 import { BASE, perdidas } from '../src/confort/base';
@@ -28,8 +28,19 @@ it('medidas', () => {
 it('la torre cabe bajo la tapa de la campana en todas las potencias', () => { for (const x of [.5, 1, 2, 3, 4.5]) { const r = calcula(S(), A({ H: H * x })); expect(r.dim.campana.h - .12 - r.dim.campana.to, String(x)).toBeGreaterThan(.15) } });
 it('dónde se puede', () => { expect(noCabe('trombe', { tipo: 'Yurta', apoyo: 'ventilado' })).toMatch(/recto/); expect(noCabe('agua', { tipo: 'Yurta', apoyo: 'ventilado' })).toBe(''); expect(noCabe('rusa', { tipo: 'Casa en el árbol', apoyo: 'ventilado' })).toMatch(/peso/); expect(noCabe('aire', { tipo: 'Tiny house con ruedas', apoyo: 'ventilado' })).toBe(''); expect(noCabe('trombe', { tipo: 'Container', apoyo: 'terreno' })).toMatch(/acero/) });
 it('fichas, dibujos y compras completos', () => {
-  for (const mat of ['hormigon', 'ladrillo', 'adobe', 'piedra']) for (const H1 of [40, H, H * 6]) { const s = S({ mat, hace: TODOS }), r = calcula(s, A({ H: H1, K: { ...K, apoyo: 'terreno' } })); for (const k of TODOS) { const t = JSON.stringify(ficha(k, s, r)) + corte(k, r, 300); expect(t, k).not.toMatch(/NaN|undefined|Infinity/); expect(ficha(k, s, r).ojo.length).toBeLessThanOrEqual(4) } const M = materiales(s, r); expect(M).toHaveLength(Object.keys(SOL).length + Object.keys(EST).length); const ids = M.flatMap(g => g.i.map(x => x.id)); expect(new Set(ids).size).toBe(ids.length); for (const x of M.flatMap(g => g.i)) expect(x.c, x.nom).toBeGreaterThan(0) }
+  for (const mat of ['hormigon', 'ladrillo', 'adobe', 'piedra']) for (const H1 of [40, H, H * 6]) { const s = S({ mat, hace: TODOS }), r = calcula(s, A({ H: H1, K: { ...K, apoyo: 'terreno' } })); for (const k of TODOS) { const t = JSON.stringify(ficha(k, s, r)) + corte(k, r, 300); expect(t, k).not.toMatch(/NaN|undefined|Infinity/); expect(ficha(k, s, r).ojo.length).toBeLessThanOrEqual(4) } const M = materiales(s, r); expect(M).toHaveLength(Object.keys(SOL).length + Object.keys(EST).length + Object.keys(OTR).length); const ids = M.flatMap(g => g.i.map(x => x.id)); expect(new Set(ids).size).toBe(ids.length); for (const x of M.flatMap(g => g.i)) expect(x.c, x.nom).toBeGreaterThan(0) }
   expect(materiales(S(), calcula(S(), A()))).toHaveLength(0);
 });
 it('los números del dibujo son los de su leyenda', () => { const s = S(), r = calcula(s, A()); for (const k of TODOS) { const v = [...corte(k, r, 300).matchAll(/font-weight="700"[^>]*>(\d+)</g)].map(x => +x[1]).sort((a, b) => a - b); expect(v, k).toEqual(ficha(k, s, r).ley.map((_, i) => i + 1)) } });
+it('suelo: más hondo, más parejo y más atrasado', () => {
+  const T = PUCON.T, M = T.reduce((a, x) => a + x, 0) / 12, am = (z: number) => { const v = T.map((_, m) => suelo(T, z, m)); return Math.max(...v) - Math.min(...v) }; expect(am(0)).toBeCloseTo(Math.max(...T) - Math.min(...T), -.5); expect(am(2)).toBeLessThan(am(1)); expect(am(20)).toBeLessThan(.01); expect(suelo(T, 20, 3)).toBeCloseTo(M, 2); expect(suelo(T, 2, 6)).toBeGreaterThan(T[6]);
+});
+it('agua, aire y tierra', () => {
+  const r = calcula(S({ hace: ['tubos'] }), A()), d = r.dim; expect(r.bS[r.peor].falta).toBeLessThan(r.b[r.peor].falta); expect(r.aho.tubos.peor / r.b[r.peor].falta).toBeLessThan(.12); // ayuda poco, y se dice
+  expect(d.tubos.sale).toBeGreaterThan(d.tubos.ta); expect(d.tubos.sale).toBeLessThan(d.tubos.tg); expect(calcula(S({ tl: 60 }), A()).dim.tubos.ef).toBeGreaterThan(d.tubos.ef); // medido en Vermont: 27 m, de -20 a 4 °C
+  expect(d.serp.E).toBeCloseTo(80 * 1.163 * (55 - d.serp.Tf) / 1000, 6); expect(d.serp.est).toBeGreaterThanOrEqual(300);
+  expect(8.92 * (d.losa.ts - 19) ** 1.1).toBeCloseTo(d.losa.q, 4); expect(d.losa.tubo / d.losa.n).toBeLessThanOrEqual(circuito(d.losa.q)); expect(calcula(S(), A({ H: H * 4 })).dim.losa.ok).toBe(0); expect(calcula(S({ hace: ['losa'] }), A({ H: H * 4 })).sis).toEqual(['losa']);
+  expect(d.geo.area * 25).toBeCloseTo(r.kWp * 1000 * (1 - 1 / SPF.geo), 4); expect(calcula(S({ tie: 'seca' }), A()).dim.geo.area).toBeCloseTo(d.geo.area * 2.5, 4); expect(d.geo.ano).toBeLessThan(d.bomba.ano);
+  expect(noCabe('geo', { tipo: 'Tiny house con ruedas', apoyo: 'ventilado' })).toMatch(/mueve/); expect(noCabe('serp', { tipo: 'Casa en el árbol', apoyo: 'ventilado' })).toMatch(/pesa/); expect(noCabe('bomba', { tipo: 'Tiny house con ruedas', apoyo: 'ventilado' })).toBe('');
+});
 it('casa redonda y hemisferio norte', () => { const D = { ...K, tipo: 'Domo', sup: K.sup.map(x => ({ ...x, inc: 75 })) }; expect(alSol(D, -39, 0)).toBeNull(); expect(anual(calcula(S(), A({ K: D })).b)).toBeGreaterThan(0); expect([0, 11]).toContain(calcula(S(), A({ lat: 42 })).peor) });
