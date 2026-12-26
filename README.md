@@ -38,6 +38,7 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 - Techo de paja, junquillo, totora u hojas (cabañas y casa en A): 40 kg/m² con 30 cm de espesor, listones cada 30 cm y 45° como mínimo.
 - Colihue o quila: varas de 25 mm en muros, 13 kg/m² (supuesto). En la reja de la yurta, rigidez de 6.600 MPa (Universidad de Concepción, 2009), 650 kg/m³ (supuesto) y la compresión admisible escrita para la madera.
 - Quincha: 4 cm de barro con paja sobre varas de 20 mm, por dentro de los muros o en ambas caras de los tabiques. 1.600 kg/m³ y la mezcla (0,8 m³ de tierra, 0,5 m³ de arena y 40 kg de paja por m³) son supuestos. El tablero exterior sigue tomando el sismo: no hay un corte admisible con respaldo para quincha sin tablero.
+- La misma elección vale para la casa en A y el container (muros solo si el aislante va por dentro). Domo: varas por dentro. Yurta: estera de quila partida, 3 kg/m² (supuesto).
 - Quila o colihue también en cielo, muros por dentro, tabiques, barrotes de baranda (30 mm cada 12 cm) y cerco del terreno.
 - Cuero de 3 mm en la yurta: 3 kg/m² (supuesto).
 
@@ -63,6 +64,18 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 - Energía propia: sol, agua, viento y generador se combinan; los paneles cubren lo que falte. Agua: 50 % de rendimiento total y hasta 10 % de roce en la tubería. Viento: distribución de Rayleigh, 20 % de rendimiento total y exponente 0,2 con la altura. Batería e inversor: 15 % de pérdida. Generador: 0,45 L por kWh. Son supuestos.
 - Estufa: distancias y cañón del manual Línea Patagonia de Alcázar.
 - Supuestos propios: 100 L de lodo por persona en dos años, fosa mínima de 2.000 L, metros de dren según terreno dentro de los 5 a 25 por persona del reglamento, 40 L de agua a 38 °C por persona, 20 % extra de roce por piezas, rendimiento solar de 70 %, leña con 4 kWh/kg y estufa al 70 %.
+
+## Huerta, lluvia y gallinero
+
+- `src/huerta`: `calculo.ts` (sin DOM), `clima.ts` (lluvia diaria) y `ui.ts`. Pruebas: `test/huerta.test.ts` y `node test/huerta.mjs URL carpeta`.
+- Lluvia, evapotranspiración y heladas: Open-Meteo (reanálisis ERA5), cinco años completos. Se envía el nombre del lugar o un punto redondeado a 0,01°. Sin datos se usa el reparto por mes de Pucón.
+- Estanque: balance diario. Escorrentía de techos de la FAO (0,75 a 0,95; plástico 0,90; teja 0,75); paja 0,5 es supuesto. Se bota 1 L por m² en cada lluvia (supuesto).
+- Riego: evapotranspiración de referencia, 30 mm de reserva en el suelo y goteo al 85 % (supuestos).
+- Gallinas: 100 g de alimento, 0,25 L de agua y 0,6 huevos al día, y un nido cada 4 (INTA). 4 por m² de caseta, 25 cm de percha y 4 m² de patio son supuestos.
+- Compost: mitad verde y mitad café, llenado a 2/3 y 5 a 6 meses (guía del Ministerio del Medio Ambiente). 0,35 kg de restos por persona al día y 0,5 kg/L son supuestos. Dosis: 3 kg por m², entre los 2 y 5 de la FAO.
+- Rendimientos, consumo por persona y calendario de la huerta: supuestos para el sur de Chile.
+- Invernadero: poste empotrado con 0,8 de la presión del viento, y cabio con nieve; flexión admisible de 7 MPa más 15 %.
+- En «Mi terreno»: gallinero y compostera a 20 m del pozo, gallinero a 8 m de la casa y huerta a 5 m de la fosa (supuestos).
 
 ## Terreno en pendiente y palafito
 

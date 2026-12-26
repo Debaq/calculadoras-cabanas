@@ -102,7 +102,11 @@ export function mancha(v: Vano, s: V3, caja: [number, number, number, number]): 
 }
 
 /* ========== EQUIPOS ========== */
-export type Eq = 'acc' | 'emp' | 'pan' | 'gen' | 'eol' | 'tom' | 'tur' | 'poz' | 'fos';
+export type Eq = 'acc' | 'emp' | 'pan' | 'gen' | 'eol' | 'tom' | 'tur' | 'poz' | 'fos' | 'hue' | 'inv' | 'gal' | 'com' | 'est' | 'len';
+/** Los que la app sabe ubicar sola y medidas de partida de los de la huerta (m). */
+export const AUTO: Eq[] = ['pan', 'gen', 'eol', 'fos', 'hue', 'inv', 'gal', 'com', 'est', 'len'];
+export const TAM: Partial<Record<Eq, [number, number]>> = { hue: [10, 8], inv: [3, 4], gal: [3, 9], com: [2, 1], est: [2, 2], len: [4, 1] };
+const radio = (q: string, t = TAM) => { const x = t[q as Eq] ?? TAM[q as Eq]; return x ? Math.hypot(...x) / 2 : 0 };
 export type Equipos = Partial<Record<Eq, P>>;
 export interface Puesta { c: P; az: number; w: number; l: number; alto: number }
 /** Suma al horizonte la sombra de la casa, como un cilindro que la contiene. */
@@ -110,27 +114,34 @@ export function conCasa(t: Tapa, p: P, k: Puesta, dz = 0): Tapa { const d = dist
 export const inclinacion = (lat: number) => Math.min(70, Math.abs(lat) + 15);
 export const alSol = (lat: number) => lat < 0 ? 0 : 180;
 /** Busca un punto para un equipo. Devuelve null si nada cumple. */
-export function ubica(q: 'pan' | 'gen' | 'eol' | 'fos', m: Malla, lejos: number[], des: P[], lat: number, k: Puesta, e: Equipos, o: { arb: number; torre: number }): P | null {
+export function ubica(q: Eq, m: Malla, lejos: number[], des: P[], lat: number, k: Puesta, e: Equipos, o: { arb: number; torre: number; tam?: typeof TAM }): P | null {
   const r = Math.hypot(k.w, k.l) / 2, z0 = altura(m, k.c), { f } = ejes(k.az), n = invierno(lat); let mejor: P | null = null, nota = -Infinity;
-  const [a, b] = q == 'pan' ? [r + 4, r + 50] : q == 'gen' ? [r + 8, r + 25] : q == 'fos' ? [r + 5, r + 30] : [r + o.torre, r + 120];
+  const rq = radio(q, o.tam), [a, b] = q == 'pan' ? [r + 4, r + 50] : q == 'gen' ? [r + 8, r + 25] : q == 'fos' ? [r + 5, r + 30] : q == 'gal' ? [r + 10 + rq, r + 60] : q == 'com' ? [r + 8, r + 45] : q == 'hue' || q == 'inv' ? [r + 3 + rq, r + 60] : q == 'est' || q == 'len' ? [r + 1 + rq, r + 20] : [r + o.torre, r + 120];
   for (let d = a; d <= b; d += q == 'eol' ? 8 : 4) for (let az = 0; az < 360; az += 15) {
-    const p: P = [k.c[0] + d * Math.sin(az * R), k.c[1] + d * Math.cos(az * R)]; if (!dentro(des, p) || aBorde(des, p) < (q == 'eol' ? o.torre : 3)) continue;
-    if (Object.entries(e).some(([i, x]) => i != q && x && dist(p, x) < (q == 'fos' && i == 'poz' ? 20 : 4))) continue; const dz = altura(m, p) - z0;
+    const p: P = [k.c[0] + d * Math.sin(az * R), k.c[1] + d * Math.cos(az * R)]; if (!dentro(des, p) || aBorde(des, p) < (q == 'eol' ? o.torre : 3 + (rq > 1.5 ? rq - 1.5 : 0))) continue;
+    if (Object.entries(e).some(([i, x]) => i != q && x && i != 'acc' && dist(p, x) < Math.max(4, rq + radio(i, o.tam) + 1, lejosDe(q, i as Eq)))) continue; const dz = altura(m, p) - z0;
     const v = q == 'pan' ? radiacion(lat, n, alSol(lat), inclinacion(lat), conCasa(horizonte(m, lejos, des, p, o.arb), p, k, -dz)).E * (1 - .004 * d)
-      : q == 'gen' ? -((p[0] - k.c[0]) * f[0] + (p[1] - k.c[1]) * f[1]) / d - .02 * d : q == 'fos' ? -Math.abs(dz + .03 * d) - .02 * d - (dz > 0 ? 5 : 0) : dz - .02 * d;
+      : q == 'gen' ? -((p[0] - k.c[0]) * f[0] + (p[1] - k.c[1]) * f[1]) / d - .02 * d : q == 'fos' ? -Math.abs(dz + .03 * d) - .02 * d - (dz > 0 ? 5 : 0)
+      : q == 'hue' || q == 'inv' ? horasSol(lat, 258, conCasa(horizonte(m, lejos, des, p, o.arb), p, k, -dz)).horas - 25 * Math.hypot(...gradiente(m, p, 6)) - .04 * d : q == 'gal' ? -10 * Math.hypot(...gradiente(m, p, 6)) - .04 * d - (dz > 1 ? 1 : 0) : q == 'com' ? -.03 * d - (e.hue ? .1 * dist(p, e.hue) : 0) : q == 'est' ? .3 * Math.min(dz, 3) - .05 * d : q == 'len' ? -.05 * d : dz - .02 * d;
     if (v > nota) { nota = v; mejor = p }
   } return mejor;
 }
+/** Separaciones mínimas entre ellos (m). */
+export function lejosDe(a: Eq, b: Eq) { const j = (x: Eq, y: Eq) => a == x && b == y || a == y && b == x; return j('fos', 'poz') || j('gal', 'poz') || j('com', 'poz') ? 20 : j('fos', 'hue') || j('fos', 'inv') ? 5 : 0 }
 export interface Rev { ok: boolean; t: string }
 export function revisa(des: P[], m: Malla, k: Puesta, e: Equipos, o: { retiro: number; torre: number }): Rev[] {
   const r: Rev[] = [], pon = (ok: boolean, t: string) => r.push({ ok, t }), n1 = (x: number) => x.toLocaleString('es', { maximumFractionDigits: x < 10 ? 1 : 0 }), dc = (p: P) => Math.max(0, dist(p, k.c) - Math.hypot(k.w, k.l) / 2), q = esquinas(k.c, k.az, k.w, k.l), b = Math.min(...q.map(p => dentro(des, p) ? aBorde(des, p) : -1));
   pon(b >= o.retiro - .05, b < 0 ? 'La casa se sale del deslinde.' : `La casa queda a ${n1(b)} m del deslinde${b < o.retiro - .05 ? `, menos que los ${n1(o.retiro)} m que pediste` : ''}.`);
-  const N: Record<Eq, string> = { acc: 'El acceso', emp: 'El empalme', pan: 'Los paneles', gen: 'El generador', eol: 'La torre de viento', tom: 'La toma de agua', tur: 'La turbina', poz: 'El pozo', fos: 'La fosa' };
-  for (const i of ['pan', 'gen', 'eol', 'fos', 'poz'] as Eq[]) if (e[i] && !dentro(des, e[i]!)) pon(false, `${N[i]} queda fuera del deslinde.`);
+  const N: Record<Eq, string> = { acc: 'El acceso', emp: 'El empalme', pan: 'Los paneles', gen: 'El generador', eol: 'La torre de viento', tom: 'La toma de agua', tur: 'La turbina', poz: 'El pozo', fos: 'La fosa', hue: 'La huerta', inv: 'El invernadero', gal: 'El gallinero', com: 'La compostera', est: 'El estanque', len: 'La leñera' };
+  for (const i of ['pan', 'gen', 'eol', 'fos', 'poz', 'hue', 'inv', 'gal', 'com', 'est', 'len'] as Eq[]) if (e[i] && !dentro(des, e[i]!)) pon(false, `${N[i]} queda fuera del deslinde.`);
   if (e.gen) { const d = dc(e.gen); pon(d >= 6, `El generador queda a ${n1(d)} m de la casa${d < 6 ? '. Déjalo a 6 m o más, por el ruido y el monóxido' : ''}.`) }
   if (e.eol) { const d = Math.min(dc(e.eol), aBorde(des, e.eol)); pon(d >= o.torre, d >= o.torre ? 'Si la torre cae, no alcanza la casa ni al vecino.' : `La torre mide ${n1(o.torre)} m y tiene solo ${n1(d)} m libres hasta la casa o el deslinde.`) }
   if (e.fos) { const d = altura(m, k.c) - altura(m, e.fos), h = dc(e.fos); pon(d >= .02 * h, d >= .02 * h ? 'La fosa queda más abajo que la casa: el agua corre sola.' : 'La fosa queda casi al nivel de la casa o más arriba. Muévela cerro abajo o suma una bomba.') }
   if (e.fos && e.poz) { const d = dist(e.fos, e.poz); pon(d >= 20, `Entre la fosa y el pozo hay ${n1(d)} m${d < 20 ? '. El mínimo es 20 m' : ''}.`) }
+  for (const i of ['gal', 'com'] as Eq[]) if (e[i] && e.poz) { const d = dist(e[i]!, e.poz); pon(d >= 20, `${N[i]} queda a ${n1(d)} m del pozo${d < 20 ? '. Déjalo a 20 m o más' : ''}.`) }
+  if (e.gal) { const d = dc(e.gal); pon(d >= 8, `El gallinero queda a ${n1(d)} m de la casa${d < 8 ? '. A menos de 8 m se sienten el olor y las moscas' : ''}.`) }
+  if (e.hue && e.fos && dist(e.hue, e.fos) < 5) pon(false, 'La huerta queda sobre los drenes de la fosa. Sepáralos 5 m o más.');
+  if (e.est && e.hue) { const h = altura(m, e.est) - altura(m, e.hue); pon(h >= 1, h >= 1 ? `El estanque queda ${n1(h)} m más arriba que la huerta: riega solo.` : 'El estanque queda al nivel de la huerta o más abajo. Súbelo sobre una base de 1 m o usa una bomba chica.') }
   if (e.tom && e.tur) { const h = altura(m, e.tom) - altura(m, e.tur); pon(h >= 1, h >= 1 ? `Entre la toma y la turbina hay ${n1(h)} m de desnivel según el mapa. Mídelo antes de comprar.` : 'La toma tiene que quedar más arriba que la turbina.') } else if (e.tom || e.tur) pon(false, 'Para la turbina de agua ubica la toma y la turbina.');
   return r;
 }

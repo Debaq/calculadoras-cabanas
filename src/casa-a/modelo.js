@@ -1,4 +1,5 @@
 /** Casa en A: datos, cálculo, materiales y corrección automática. No depende de la pantalla. */
+import { compraInt, kgCara } from '../comun/interior';
 import { empalma, repartir } from '../comun/cortes';
 import { G as G9, admisible, hundimiento, pilote } from '../comun/suelo';
 import { ARR, CF, CLAV, FUNDA, KW, apoyos, avisosLat, coef, corteTablero, lineas, uLat } from '../comun/lateral';
@@ -24,7 +25,7 @@ export const DEF={
   tipoPil:'concreto',hPil:0.5,ePil:0.6,conc:'obra',largos:'3.2, 4.0, 4.8, 6.0',
   T:1.5,af:0.6,at:0.3,cub:'metal',anchoPanel:0.9,
   qPiso:2.5,qAlt:2,qTecho:1.2,E:8000,fb:7,
-  merma:10,hm:1.5,rollo:30,paq:10,caja:3,clar:[],
+  merma:10,hm:1.5,rollo:30,paq:10,caja:3,clar:[],int:'tabla',rcie:'tabla',rtab:'tabla',eBarro:.04,
   vanos:[
     {c:'F',t:'puerta',w:1.8,h:2.1,z:0,x:0},
     {c:'F',t:'ventana',w:0.9,h:0.9,z:2.75,x:0},
@@ -52,10 +53,10 @@ export function cargas(S,m){
   const piso=['Viga maestra (doble)','Viga de piso','Borde lateral de piso','Bloqueo entre vigas de piso','Zanca de escalera','Peldaño'],fach=['Solera inferior','Solera inclinada','Pie derecho','Jamba de vano','Dintel de vano (doble)','Alféizar','Pie derecho de tabique','Solera de tabique'];
   const mad=suma(m.piezas,p=>p.n*p.l*m.kgm(p.s)),mp=vol(piso),mf=vol(fach),mt=mad-mp-mf;
   const aT=m.aTecho-m.aClar,aV=suma(S.vanos,v=>v.w*v.h),aF=Math.max(0,S.W*S.H-aV),aFi=Math.max(0,m.Wi*m.Hi-aV),aTi=Math.max(0,m.Wi/m.cos*S.L-m.aClar),A=S.W*S.L;
-  const lis=aT/(S.cub=='metal'?.6:S.cub=='paja'?.3:.4)*m.b*m.b*MAD,cub=aT*({metal:6,teja:12,madera:18,paja:40}[S.cub]+.3)+lis,inst=m.aPiso*15;
+  const kI=kgCara(S,S.int)+3,kT=kgCara(S,S.rcie)+3,kB=2*kgCara(S,S.rtab),lis=aT/(S.cub=='metal'?.6:S.cub=='paja'?.3:.4)*m.b*m.b*MAD,cub=aT*({metal:6,teja:12,madera:18,paja:40}[S.cub]+.3)+lis,inst=m.aPiso*15;
   // kg por zona: techo, altillo, piso y fachadas
-  const techo=mt*1.03+aT*7.2+cub+aTi*11+m.aClar*35,alt=m.aAlt*20,suelo=mp*1.03+A*(11.7+3)+m.aPiso*8+S.W*S.T*14,fac=mf*1.03+aF*(7.2+11)+aV*30+aFi*11+m.tabArea*16+inst;
-  const items=[['Estructura de madera y acero',mad*1.03],['Tableros de techo, fachadas y pisos',aT*7.2+aF*7.2+A*11.7+m.aAlt*11.7],['Cubierta y listones',cub],['Aislamiento y revestimiento interior',(aTi+aFi)*11+A*3+m.tabArea*16],['Fachadas, puertas y ventanas',aF*11+aV*30+m.aClar*35],['Piso terminado y terraza',(m.aPiso+m.aAlt)*8+S.W*S.T*14+m.aAlt*.3],['Cocina, baño e instalaciones',inst]];
+  const techo=mt*1.03+aT*7.2+cub+aTi*kT+m.aClar*35,alt=m.aAlt*20,suelo=mp*1.03+A*(11.7+3)+m.aPiso*8+S.W*S.T*14,fac=mf*1.03+aF*(7.2+11)+aV*30+aFi*kI+m.tabArea*kB+inst;
+  const items=[['Estructura de madera y acero',mad*1.03],['Tableros de techo, fachadas y pisos',aT*7.2+aF*7.2+A*11.7+m.aAlt*11.7],['Cubierta y listones',cub],['Aislamiento y revestimiento interior',aTi*kT+aFi*kI+A*3+m.tabArea*kB],['Fachadas, puertas y ventanas',aF*11+aV*30+m.aClar*35],['Piso terminado y terraza',(m.aPiso+m.aAlt)*8+S.W*S.T*14+m.aAlt*.3],['Cocina, baño e instalaciones',inst]];
   const casa=techo+alt+suelo+fac,fund=P.kg*m.npil,qp=Math.max(0,S.qPiso-.5),qa=Math.max(0,S.qAlt-.5);
   const uso=(qp*S.W*m.Lpl+qa*m.aAlt)/G9,nieve=S.nieve*S.W*m.LR/G9;
   // carga por metro de viga maestra, kN/m
@@ -267,8 +268,8 @@ export function materiales(S,M){
   const aTi=2*(M.Wi/2/M.cos)*S.L-M.aClar;pk('ait','Aislamiento de techo',aTi);pk('aif','Aislamiento de fachadas',aFi);pk('aip','Aislamiento de piso',S.W*S.L);
   if(esA(S.secPar))a('rig','Aislamiento rígido continuo de 30 mm',M.aTecho*1.05,'m²','Sobre los perfiles, bajo la cubierta: corta el paso del frío por el acero y evita condensación');
   a('bar','Barrera de vapor',(aTi+aFi)*1.1,'m²','Cara interior de techo y fachadas');
-  a=G('Interior');a('rev','Revestimiento interior de techo y fachadas',(aTi+aFi)*k,'m²');
-  a('tab','Revestimiento de tabiques, dos caras',M.tabArea*2*k,'m²');if(M.zonas)a('pint','Puerta interior de 0,80 × 2,00 m',2,'un');
+  a=G('Interior');a('rev',`Revestimiento interior de ${S.int!='tabla'?'techo':S.rcie!='tabla'?'fachadas':'techo y fachadas'}`,((S.rcie=='tabla'?aTi:0)+(S.int=='tabla'?aFi:0))*k,'m²');{const us=t=>(S.rcie==t?aTi:0)+(S.int==t?aFi:0)+(S.rtab==t?M.tabArea*2:0);compraInt(a,S,us('quila'),us('barro'),S.sep,k)}
+  a('tab','Revestimiento de tabiques, dos caras',S.rtab=='tabla'?M.tabArea*2*k:0,'m²');if(M.zonas)a('pint','Puerta interior de 0,80 × 2,00 m',2,'un');
   a('pis','Piso terminado',(M.aPiso+M.aAlt)*k,'m²','Planta baja y altillo');if(M.La)a('bara','Baranda de altillo',(M.yAlt>.05?M.wl:0)+(M.hueco?2*M.run+M.anEsc:0),'m');
   if(S.T>0){a=G('Terraza');a('dec','Tabla para terraza',S.W*S.T*k,'m²');if(S.hPil>.6)a('bart','Baranda de terraza',S.W+2*S.T,'m','Descuenta el acceso')}
   a=G('Uniones y fijaciones (estimado)');

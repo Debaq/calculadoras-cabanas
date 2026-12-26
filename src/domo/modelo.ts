@@ -1,4 +1,5 @@
 import { clon, f, fp, suma } from '../comun/util';
+import { compraInt } from '../comun/interior';
 import { Compra, PLANCHA, Trozo, planchasTri, repartir, tramos } from '../comun/cortes';
 import { CONC, G, Pilote, admisible, pilote } from '../comun/suelo';
 import { FUNDA, KW, Lateral, apoyos, avisosLat, coef, corteTablero, lineas, uLat } from '../comun/lateral';
@@ -105,7 +106,7 @@ export function modelo(S: Estado): Modelo {
   const aUtil = S.hm <= S.muro ? g.aBase : S.hm >= g.H ? 0 : seccion(g, S.hm + 1e-7).area;
 
   /* --- cargas sobre la cúpula, kN y kPa --- */
-  const kgB = tubo ? TB(S.sec).kg : b * h(S.sec) * 500, aisl = AISL[S.ais], kgAis = S.ais == 'reflec' ? .5 : aisl.d * S.eAis, kgFor = S.forro ? (rig ? 8 : .5) : 0, gc = (CUB[S.cub].kg + kgAis + kgFor) * G;
+  const kgB = tubo ? TB(S.sec).kg : b * h(S.sec) * 500, aisl = AISL[S.ais], kgAis = S.ais == 'reflec' ? .5 : aisl.d * S.eAis, kgFor = S.forro == 2 ? 13 : S.forro ? (rig ? 8 : .5) : 0, gc = (CUB[S.cub].kg + kgAis + kgFor) * G;
   const kgBarras = suma(g.barras, x => x.l) * kgB * (tubo ? 1.03 : 1.06), sec = seccionDe(S), rb = S.D / 2 / g.R;
   const nF = g.nodos.length * 3, D = new Float64Array(nF), casosF: Float64Array[] = [], pCara: Float64Array[] = [];
   g.barras.forEach(x => { for (const i of [x.a, x.b]) D[3 * i + 2] -= kgB * x.l * G / 2 });
@@ -200,7 +201,7 @@ export function modelo(S: Estado): Modelo {
   else if (losa) { const Nl = casa * G + losa.vol * CONC * G; lat.rev.push({ nom: 'Deslizamiento de la losa', u: Math.max(Vw, Vsis) / (.25 * Nl + 15.7 * losa.al ** 2 / 2 * (S.D + 2 * S.borde)), det: 'Roce bajo la losa y tierra contra su borde', con: 'Profundiza el borde o agrega un diente de anclaje bajo la losa.' }) }
 
   /* --- calefacción --- */
-  const R0 = .17, Rf = S.ais == 'reflec' ? .45 : aisl.l ? S.eAis / aisl.l * (tubo ? .95 : .85) : 0, Rc = R0 + Rf + (CUB[S.cub].kg > 10 ? .14 : S.cub == 'poli' ? .13 : .02) + (S.forro ? (rig ? .08 : .1) : 0), U = 1 / Rc, Uv = S.vidrio == 'dvh' ? 2.8 : S.vidrio == 'poli' ? 3.3 : 5.6;
+  const R0 = .17, Rf = S.ais == 'reflec' ? .45 : aisl.l ? S.eAis / aisl.l * (tubo ? .95 : .85) : 0, Rc = R0 + Rf + (CUB[S.cub].kg > 10 ? .14 : S.cub == 'poli' ? .13 : .02) + (S.forro == 2 ? .19 : S.forro ? (rig ? .08 : .1) : 0), U = 1 / Rc, Uv = S.vidrio == 'dvh' ? 2.8 : S.vidrio == 'poli' ? 3.3 : 5.6;
   const partes: [string, number][] = [['Cubierta y muro', (aCub + aMuro) * U], ['Ventanas y puerta', aVent * Uv + aPuerta * 3], ['Piso', g.aBase * (plat ? .8 : .6)], ['Renovación de aire', .34 * (g.vol + g.aBase * S.muro)]], w = suma(partes, x => x[1]) * S.dT;
 
   /* --- avisos --- */
@@ -272,7 +273,7 @@ export function materiales(S: Estado, M: Modelo): Grupo[] {
   const aI = M.aCub + M.aMuro; a = G2('Aislamiento e interior');
   if (S.ais == 'reflec') a('aire', 'Manta térmica reflectiva', aI * 1.1, 'm²'); if (S.ais == 'lana') a('aila', `Lana mineral de ${cm(S.eAis)} cm`, aI * 1.08 / S.paq, 'paquetes', `${f(aI, 1)} m², paquetes de ${f(S.paq, 1)} m²`); if (S.ais == 'pur') a('aipu', `Poliuretano proyectado de ${cm(S.eAis)} cm`, aI, 'm²');
   if (S.ais == 'lana') a('bar', 'Barrera de vapor', aI * 1.1, 'm²', 'Cara interior');
-  if (S.forro) rig ? a('rev', 'Revestimiento interior de domo y muro', aI * (k + .05), 'm²') : a('forro', 'Forro textil interior', aI * 1.1, 'm²', 'Tela con tratamiento retardante de llama');
+  if (S.forro == 2) compraInt(a, { eBarro: 0 }, aI, 0, .6, k); else if (S.forro) rig ? a('rev', 'Revestimiento interior de domo y muro', aI * (k + .05), 'm²') : a('forro', 'Forro textil interior', aI * 1.1, 'm²', 'Tela con tratamiento retardante de llama');
   if (M.plat) { a = G2('Piso'); const A = Math.PI * M.plat.r ** 2; a('ter', 'Tablero de piso 18 mm (1,22 × 2,44 m)', A * (k + .05) / PLANCHA[0] / PLANCHA[1], 'planchas', `Plataforma redonda de ${f(A, 1)} m²`); a('aip', 'Aislamiento de piso', m.aBase * 1.05 / S.paq, 'paquetes'); a('pis', 'Piso terminado', m.aBase * k, 'm²'); a('impb', 'Sello impermeable del borde exterior', (A - m.aBase) * k, 'm²') }
   else if (M.losa) { a = G2('Piso'); a('pis', 'Piso terminado', m.aBase * k, 'm²') }
   return g.filter(o => o.i.length);

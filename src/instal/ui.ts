@@ -116,7 +116,7 @@ function render(todo = false) {
   K = casa(); O = obra(); D = calcula(S, O); Mat = materiales(S, O, D); const v = visible(), hay = (id: string) => todo || v == id;
   $('#casares').textContent = `${K.tipo}, ${f(K.piso, 0)} m²`; $('#aguares').textContent = OPC.ab.find(x => x[0] == S.ab)![1]; $('#artres').textContent = String(suma(D.arts, a => a.c)); $('#desres').textContent = NOMDES[S.des]; $('#luzres').textContent = OPC.src.find(x => x[0] == S.src)![1]; $('#estres').textContent = S.est == 'no' ? 'Sin estufa' : `${OPC.est.find(x => x[0] == S.est)![1]}, ${f(S.kwe, 1)} kW`;
   $('#resumen').innerHTML = [[`${fp(D.Qd)} L`, 'de agua al día'], [D.fosa ? `${fp(D.fosa)} L` : NOMDES[S.des], D.fosa ? 'de fosa séptica' : 'para el desagüe'], [`${f(D.Wh / 1000, 1)} kWh`, `al día, ${D.circ.length} circuitos`], [`${f(D.nec, 1)} kW`, 'de calefacción']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
-  $('#avisos').innerHTML = ['agua', 'luz', 'estufa'].map(avisos).join(''); if (hay('agua')) aguaHTML(); if (hay('luz')) luzHTML(); if (hay('estufa')) estufaHTML(); if (hay('compras')) comprasHTML(); graba('instal', S);
+  $('#avisos').innerHTML = ['agua', 'luz', 'estufa'].map(avisos).join(''); if (hay('agua')) aguaHTML(); if (hay('luz')) luzHTML(); if (hay('estufa')) estufaHTML(); if (hay('compras')) comprasHTML(); graba('instal', { ...S, m3: D.lena ? +D.m3.toFixed(1) : 0 });
 }
 document.addEventListener('input', e => {
   const t = e.target as HTMLInputElement, d = t.dataset;

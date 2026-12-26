@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Huerta, lluvia y gallinero</title>
+<meta name="description" content="Agua de lluvia, huerta, invernadero, gallinero, compostera, frutales y leñera: medidas, calendario, planos y compras.">
+<meta name="theme-color" content="#25294a">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icono-180.png">
+</head>
+<body class="confort">
+<header>
+  <a class="volver" href="./" aria-label="Todas las calculadoras">‹</a>
+  <svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true"><path d="M17 30V13M17 19C8 19 5 13 5 7c8 0 12 4 12 12ZM17 14c0-7 4-11 12-11 0 7-4 11-12 11Z" fill="none" stroke="#c3d36a" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/></svg>
+  <h1>Huerta, lluvia y gallinero</h1>
+</header>
+<section class="panel activo" id="medidas">
+  <details open><summary>Tu casa <small id="casares"></small></summary><div class="cuerpo" id="fcasa"></div></details>
+  <div class="resumen" id="resumen"></div>
+  <ul class="avisos" id="avisos"></ul>
+  <details open><summary>Qué quieres hacer <small id="haceres"></small></summary><div class="cuerpo" id="fhace"></div></details>
+  <details><summary>Agua de lluvia <small id="llures"></small></summary><div class="cuerpo" id="fllu"></div></details>
+  <details><summary>Huerta y cultivos <small id="hueres"></small></summary><div class="cuerpo" id="fhue"></div></details>
+  <details><summary>Invernadero <small id="invres"></small></summary><div class="cuerpo" id="finv"></div></details>
+  <details><summary>Gallinero <small id="galres"></small></summary><div class="cuerpo" id="fgal"></div></details>
+  <details><summary>Frutales y leña <small id="otrores"></small></summary><div class="cuerpo" id="fotro"></div></details>
+  <p class="nota">Ubícalos en <a href="./lugar.html">Mi terreno</a>, en Equipos. Los datos se guardan en este dispositivo.</p>
+</section>
+<nav role="tablist" aria-label="Secciones"><button role="tab" data-t="medidas" aria-selected="true">Datos</button><button role="tab" data-t="lluvia" aria-selected="false">Lluvia</button><button role="tab" data-t="huerta" aria-selected="false">Huerta</button><button role="tab" data-t="corral" aria-selected="false">Corral</button><button role="tab" data-t="compras" aria-selected="false">Compras</button></nav>
+<div class="der">
+  <section class="panel" id="lluvia"><h2>Agua de lluvia</h2><div id="lluviac"></div></section>
+  <section class="panel" id="huerta"><h2>Huerta e invernadero</h2><div id="huertac"></div></section>
+  <section class="panel" id="corral"><h2>Gallinero, compost y leña</h2><div id="corralc"></div></section>
+  <section class="panel" id="compras"><h2>Compras</h2><p class="nota">Los precios quedan guardados y sirven en todas las calculadoras.</p><div id="lista"></div><div class="total"><span id="faltan">Total</span><span id="total"></span></div><div class="botones"><button class="boton fuerte" id="csv">Descargar lista (CSV)</button><button class="boton" id="imprimir">Imprimir o guardar en PDF</button></div></section>
+</div>
+<div id="toast" role="status"></div>
+<script type="module" src="/src/huerta/ui.ts"></script>
+</body>
+</html>

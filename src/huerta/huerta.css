@@ -1,0 +1,8 @@
+:root{--pino:#c3d36a;--pino2:#5f6d1c}
+.hace{display:grid;gap:0}.hace label,.cul label{display:flex;gap:10px;align-items:center;min-height:44px;border-top:1px solid var(--linea);font-size:15.5px}.hace label:first-child{border-top:0}.hace input,.cul input{width:22px;height:22px;accent-color:var(--tiza)}
+.cul label span{margin-left:auto;font-size:13.5px;color:var(--tinta2);text-align:right}
+.barras text{font-size:12px;fill:var(--tinta2);text-anchor:middle}.barras .v{fill:var(--tinta);font-weight:600}
+.cal{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}.cal th{font-weight:600;color:var(--tinta2);padding:3px 0;text-align:center}.cal th:first-child,.cal td:first-child{width:112px;text-align:left}.cal td{height:30px;border-top:1px solid var(--linea);padding:0 1px}.cal .hoy{background:#eef0f7}.cal i{display:block;height:9px;border-radius:2px;margin:1px 0}.cal .si{background:#5c8a3a}.cal .co{background:#d98a2b}
+.plano text{font-size:13px;fill:var(--tinta2);text-anchor:middle}
+@media print{.plano,.cal tr{break-inside:avoid}}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

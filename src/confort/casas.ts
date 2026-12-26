@@ -13,7 +13,7 @@ export function casaA(S: any): Casa {
   const cat = Math.hypot(S.W / 2, S.H), inc = Math.atan2(S.H, S.W / 2) * 180 / Math.PI, Hi = S.H - .25, La = Math.min(S.La, S.L), wl = Math.max(0, S.W * (1 - S.hl / Hi)), van = S.vanos as Van[];
   const fach = (c: string, az: number): Sup => { const v = van.filter(x => x.c == c); return { t: 'muro', az, inc: 90, area: S.W * S.H / 2, vid: suma(v.filter(vidriada), x => x.w * x.h), pta: suma(v.filter(x => !vidriada(x)), x => x.w * x.h) } };
   const lado = (l: string, az: number): Sup => ({ t: inc > 60 ? 'muro' : 'techo', az, inc, area: cat * S.L, vid: suma((S.clar ?? []).filter((c: any) => c.lado == l) as Van[], c => c.w * c.h), pta: 0 });
-  return { n: S.nombre, tipo: 'Casa en A', piso: S.W * S.L * .93 + La * wl, vol: S.W * Hi / 2 * S.L * .9, sup: [fach('F', 0), lado('D', 270), fach('P', 180), lado('I', 90)], apoyo: 'ventilado', dorm: (S.dist == 'dorm' ? 1 : 0) + (La ? 1 : 0) || 1, banos: S.dist == 'libre' ? 0 : 1, alto: S.H };
+  return { n: S.nombre, tipo: 'Casa en A', piso: S.W * S.L * .93 + La * wl, vol: S.W * Hi / 2 * S.L * .9, sup: [fach('F', 0), lado('D', 270), fach('P', 180), lado('I', 90)], apoyo: 'ventilado', dorm: (S.dist == 'dorm' ? 1 : 0) + (La ? 1 : 0) || 1, banos: S.dist == 'libre' ? 0 : 1, alto: S.H, ter: { muro: S.int ?? 'tabla', e: (S.eBarro ?? .04) * 1000, techo: S.rcie ?? 'tabla' } };
 }
 export function casaC(S: any): Casa {
   const T: Record<string, [number, number]> = { '20': [6.058, 2.591], '20HC': [6.058, 2.896], '40': [12.192, 2.591], '40HC': [12.192, 2.896] }, A = 2.438;
@@ -24,7 +24,7 @@ export function casaC(S: any): Casa {
     const v = (S.vanos as Van[]).filter(q => q.m == i && q.c == letra), area = Math.max(0, b - a - otro) * m.H, vid = suma(v.filter(vidriada), q => q.w * q.h); if (area > .1) sup.push({ t: 'muro', az, inc: 90, area, vid: Math.min(vid, area), pta: suma(v.filter(q => !vidriada(q)), q => q.w * q.h) }) } });
   const sobre = (d: number) => suma(M, m => m.L * A - suma(M.filter(q => q.n == m.n + d), q => tapa(m.x0, m.x1, q.x0, q.x1) * tapa(m.y0, m.y1, q.y0, q.y1)));
   sup.push({ t: 'techo', az: 0, inc: 0, area: sobre(1), vid: 0, pta: 0 }); const rec = (S.mods as any[]).flatMap(m => m.rec ?? []), j = [0, 180, 270, 90].flatMap(az => { const a = sup.filter(s => s.t == 'muro' && s.az == az); return a.length ? [{ ...a[0], area: suma(a, s => s.area), vid: suma(a, s => s.vid), pta: suma(a, s => s.pta) }] : [] });
-  return { n: S.nombre, tipo: 'Container', piso: suma(M, m => (m.L - .16) * 2.2), vol: suma(M, m => (m.L - .16) * 2.2 * (m.H - .3)), sup: [...j, ...sup.filter(s => s.t == 'techo')], apoyo: S.tipoPil == 'losa' ? 'terreno' : 'ventilado', dorm: rec.filter((r: any) => r.k == 'dorm').length || 1, banos: rec.filter((r: any) => r.k == 'bano').length, alto: Math.max(...M.map(m => m.n * 2.7 + m.H)) };
+  return { n: S.nombre, tipo: 'Container', piso: suma(M, m => (m.L - .16) * 2.2), vol: suma(M, m => (m.L - .16) * 2.2 * (m.H - .3)), sup: [...j, ...sup.filter(s => s.t == 'techo')], apoyo: S.tipoPil == 'losa' ? 'terreno' : 'ventilado', dorm: rec.filter((r: any) => r.k == 'dorm').length || 1, banos: rec.filter((r: any) => r.k == 'bano').length, alto: Math.max(...M.map(m => m.n * 2.7 + m.H)), ...(S.lado == 'fuera' ? {} : { ter: { muro: S.int ?? 'tabla', e: (S.eBarro ?? .03) * 1000, techo: S.rcie ?? 'tabla' } }) };
 }
 export function casaDomo(S0: any): Casa {
   const S = completa(S0), M = modelo(S), g = M.g, G = new Map<string, Sup>(), az = (x: number, y: number) => (Math.round(Math.atan2(-x, -y) * 180 / Math.PI / 45) * 45 + 360) % 360; // frente -y; visto desde arriba, la izquierda (-x) queda a favor del reloj
@@ -32,7 +32,7 @@ export function casaDomo(S0: any): Casa {
   g.caras.forEach((c, i) => { const inc = Math.acos(c.n[2]) * 180 / Math.PI, ig = inc > 60 ? 75 : inc > 30 ? 45 : 0; pon(inc > 60 ? 'muro' : 'techo', ig ? az(c.n[0], c.n[1]) : 0, ig, c.area, M.vent.has(i) ? c.area : 0) });
   g.base.forEach((i, k) => { if (S.muro > 0) { const p = g.nodos[i].p, q = g.nodos[g.base[(k + 1) % g.base.length]].p; pon('muro', az(p[0] + q[0], p[1] + q[1]), 90, Math.hypot(p[0] - q[0], p[1] - q[1]) * S.muro, 0) } });
   pon('muro', 0, S.muro > 0 ? 90 : 75, 0, S.pw >= 1.4 ? M.aPuerta : 0, S.pw >= 1.4 ? 0 : M.aPuerta);
-  return { n: S.nombre, tipo: 'Domo', piso: g.aBase, vol: M.vol, sup: [...G.values()].filter(s => s.area > .05), apoyo: S.fund == 'losa' ? 'terreno' : 'ventilado', dorm: 1, banos: 1, alto: M.H };
+  return { n: S.nombre, tipo: 'Domo', piso: g.aBase, vol: M.vol, sup: [...G.values()].filter(s => s.area > .05), apoyo: S.fund == 'losa' ? 'terreno' : 'ventilado', dorm: 1, banos: 1, alto: M.H, ...(S.forro == 2 ? { ter: { muro: 'quila', e: 25, techo: 'quila' } } : {}) };
 }
 export function casaR(S0: any): Casa {
   const S = completaR(S0), M = modeloR(S, true), AZ: Record<Lado, number> = { F: 0, D: 270, P: 180, I: 90 }, inc = Math.round(S.pend), an = M.plano ? 1 : M.cos;

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-const paginas = ['index', 'lugar', 'casa-en-A', 'casa-container', 'domo', 'cabana', 'tiny', 'arbol', 'palafito', 'troncos', 'yurta', 'escaleras', 'confort', 'instalaciones', 'obra'];
+const paginas = ['index', 'lugar', 'casa-en-A', 'casa-container', 'domo', 'cabana', 'tiny', 'arbol', 'palafito', 'troncos', 'yurta', 'escaleras', 'confort', 'instalaciones', 'huerta', 'obra'];
 /** Pestañas y paneles de la derecha, iguales en todas las casas: `<!-- paneles casa="domo" propio="" -->`. */
 const paneles = (): Plugin => ({
   name: 'paneles-comunes',

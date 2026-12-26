@@ -1,4 +1,5 @@
 /** Casa container: vista 3D por fuera, por dentro y por etapa. */
+import { COLOR_INT } from '../comun/interior';
 import { pinta } from '../comun/tres';
 import { f } from '../comun/util';
 import { M, S } from './estado.js';
@@ -27,9 +28,9 @@ export function arma3D(modo){
     M.mods.filter(m=>m.n==dent).forEach(m=>{const zp=m.z+.165;nivel=dent*10;bloque(m.x0,m.x1,m.y0,m.y1,m.z,zp,bor,1.6);
       nivel=dent*10+1;m.amb.forEach(o=>{const [x,y,w,h]=RG(m,o.u0,o.u1,o.v0,o.v1);cara([[x,-y,zp+.002],[x+w,-y,zp+.002],[x+w,-y-h,zp+.002],[x,-y-h,zp+.002]],o.k=='bano'?[206,220,226]:[222,196,152],[0,0,1])});
       nivel=dent*10+2;const te=(m.L-m.T.li)/2+M.eI,tv=(A-AI)/2+M.eI;
-      for(const c of 'IDFP'){const lado='ID'.includes(c),L=lado?m.L:A,es=Math.max(.05,lado?tv:te),W=(a,b,z0,z1,co,e0=0,e1=es)=>{if(b-a<.01||z1-z0<.01)return;const [x,y,w,h]=muro(m,c,a,b,e0,e1);bloque(x,x+w,-y-h,-y,z0,z1,co,.9)};
+      for(const c of 'IDFP'){const lado='ID'.includes(c),L=lado?m.L:A,es=Math.max(.05,lado?tv:te),W=(a,b,z0,z1,co,e0=0,e1=es)=>{if(b-a<.01||z1-z0<.01)return;const [x,y,w,h]=muro(m,c,a,b,e0,e1);bloque(x,x+w,-y-h,-y,z0,z1,co,.9);if(co===col&&S.lado=='dentro'&&S.int!='tabla'){const [x,y,w,h]=muro(m,c,a,b,e1-.03,e1+.002);bloque(x,x+w,-y-h,-y,z0,z1,COLOR_INT[S.int],1)}};
         let p=lado?0:es;const fi=lado?L:L-es;m.cuts[c].forEach(k=>{W(p,k.a,zp,zp+hc,col);if(k.t=='ventana'&&k.z<hc){W(k.a,k.b,zp,zp+k.z,col);W(k.a,k.b,zp+k.z,zp+hc,[168,200,216],es*.3,es*.5)}else if(k.t=='ventana')W(k.a,k.b,zp,zp+hc,col);p=Math.max(p,k.b)});W(p,fi,zp,zp+hc,col)}
-      m.tab.forEach(t=>{const co=[232,232,228];if(t.lon){if(t.p[0]-t.a>.02)bl(m,t.a,t.p[0],t.v,t.v+TAB,zp,zp+hc,co,.9);if(t.b-t.p[1]>.02)bl(m,t.p[1],t.b,t.v,t.v+TAB,zp,zp+hc,co,.9)}else{if(t.p[0]-m.v0>.02)bl(m,t.u,t.u+TAB,m.v0,t.p[0],zp,zp+hc,co,.9);if(m.v1-t.p[1]>.02)bl(m,t.u,t.u+TAB,t.p[1],m.v1,zp,zp+hc,co,.9)}});
+      m.tab.forEach(t=>{const co=S.rtab=='tabla'?[232,232,228]:COLOR_INT[S.rtab];if(t.lon){if(t.p[0]-t.a>.02)bl(m,t.a,t.p[0],t.v,t.v+TAB,zp,zp+hc,co,.9);if(t.b-t.p[1]>.02)bl(m,t.p[1],t.b,t.v,t.v+TAB,zp,zp+hc,co,.9)}else{if(t.p[0]-m.v0>.02)bl(m,t.u,t.u+TAB,m.v0,t.p[0],zp,zp+hc,co,.9);if(m.v1-t.p[1]>.02)bl(m,t.u,t.u+TAB,t.p[1],m.v1,zp,zp+hc,co,.9)}});
       if(!num||modo==8){const CM={cama:[236,236,232],almohada:[250,250,250],ropero:[176,142,100],ducha:[190,214,224],inodoro:[248,248,248],lavamanos:[244,246,246],'mesón':[206,198,184],refrigerador:[214,218,220],lavaplatos:[160,170,176],encimera:[60,66,70],'sofá':[110,132,140],respaldo:[94,116,124],mesa:[186,150,104],silla:[150,120,86],escritorio:[186,150,104],repisa:[186,160,124]};
         m.amb.forEach(o=>muebles(m,o).forEach(k=>bl(m,k.u0,k.u1,k.v0,k.v1,zp+(['almohada'].includes(k.t)?.5:['lavaplatos','encimera'].includes(k.t)?.9:0),zp+Math.min(k.h,1.15),CM[k.t]||[200,190,170],2)))}});
     M.cubs.filter(c=>c.n==dent).forEach(c=>{const zp=c.z+.165,Y=c.eje=='y',cv=t=>Y?[c.x0,c.x1,t,t+.08]:[t,t+.08,c.y0,c.y1];if(c.uso!='cochera'){nivel=dent*10+.5;bloque(c.x0,c.x1,c.y0,c.y1,c.z,zp,c.uso=='interior'?[222,196,152]:[196,158,112],1)}

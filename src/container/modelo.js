@@ -1,4 +1,5 @@
 /** Casa container: datos, cálculo, materiales y corrección automática. No depende de la pantalla. */
+import { compraInt, kgCara } from '../comun/interior';
 import { repartir } from '../comun/cortes';
 import { CONC, G as G9, admisible, hundimiento, pilote } from '../comun/suelo';
 import { CF, FUNDA, KW, apoyos, avisosLat, coef, lineas, uLat } from '../comun/lateral';
@@ -71,7 +72,7 @@ export const MODELOS=[
   vanos:[Pu(0,'I',3.2,2.2),Ve(0,'F',MED,1.5,1.4,.7),Ve(0,'D',6.5,1.2,.7,1.2),Vb(0,'I',9),Ve(0,'P',MED,1.2,1),Pu(1,'F',MED,.9,2.05),Ve(1,'I',1.8,1.4,1.2,.9),Vb(1,'D',4.3),Ve(1,'I',7.2,1.4,1.2,.9),Ve(1,'P',MED,1.5,1.2,.9)],pasos:[]}}
 ];
 export const DEF={nombre:'Mi casa container',cotas:true,cotasPl:true,color:'azul',...JSON.parse(JSON.stringify(MODELOS[1].s)),cub:[],
-  lado:'dentro',ais:'pur',eAis:.05,str:'acero',hmin:2.3,
+  lado:'dentro',int:'tabla',rcie:'tabla',rtab:'tabla',eBarro:.03,ais:'pur',eAis:.05,str:'acero',hmin:2.3,
   techo:'sobre',pend:8,alero:.4,
   tipoPil:'concreto',dPil:.3,hPil:.4,ePil:.6,base:.9,conc:'obra',suelo:'nose',qSuelo:0,viento:.7,nieve:.5,zsis:'3',tsis:'E',arr:'si',qPiso:2,
   disp:{T:[6],G:[6],W:[3.2]},merma:10};
@@ -189,7 +190,7 @@ export function modelo(S,rapido){
   const aTc=suma(cubs,c=>c.lt*c.w*1.02),aDk=suma(cubs.filter(c=>c.uso=='terraza'),c=>c.area),aInt=suma(cubs.filter(c=>c.cerr),c=>c.area),lad=t=>suma(cubs,c=>((c.fr==t)+(c.fo==t))*c.w),aVid=lad('vidrio')*2.4,aMuC=lad('muro')*2.5;
   // pesos, kg
   const kgT=suma(pz.filter(p=>p.s[0]=='T'),p=>p.n*p.l*KG(p.s)),kgE=suma(pz.filter(p=>p.s[0]!='T'),p=>p.n*p.l*KG(p.s)),aVi=suma(S.vanos.filter(v=>v.t!='abierto'),v=>v.w*v.h),aEnv=aMur+aCie,aExt=suma(mods,m=>2*(m.L+A)*m.H);
-  const items=[['Containers vacíos',suma(mods,m=>m.T.tara)],['Marcos y refuerzos de acero',kgT],['Estructura interior',kgE],['Aislamiento y revestimientos',aEnv*(S.eAis*AISL[S.ais].d+10)+aTab*20+(S.lado=='fuera'?aExt*12:0)],['Piso terminado',aCie*10],['Puertas y ventanas',aVi*30+nPI*25],['Sobretecho',aTe*13],['Espacios techados',aTc*12+aDk*16+aInt*38+aVid*32+aMuC*35],['Cocina, baño e instalaciones',aCie*12]];
+  const items=[['Containers vacíos',suma(mods,m=>m.T.tara)],['Marcos y refuerzos de acero',kgT],['Estructura interior',kgE],['Aislamiento y revestimientos',aEnv*(S.eAis*AISL[S.ais].d+10)+aTab*(4+2*kgCara(S,S.rtab))+(S.lado=='dentro'?aMur*(kgCara(S,S.int)-8)+aCie*(kgCara(S,S.rcie)-8):0)+(S.lado=='fuera'?aExt*12:0)],['Piso terminado',aCie*10],['Puertas y ventanas',aVi*30+nPI*25],['Sobretecho',aTe*13],['Espacios techados',aTc*12+aDk*16+aInt*38+aVid*32+aMuC*35],['Cocina, baño e instalaciones',aCie*12]];
   // tubos de los espacios techados y de los marcos se reparten entre todos los containers
   const casa=suma(items,x=>x[1]),tara=suma(mods,m=>m.T.tara),kCub=c=>c.lt*c.w*1.02*12+(c.uso=='terraza'?c.area*16:0)+(c.cerr?c.area*38:0)+((c.fr=='vidrio')+(c.fo=='vidrio'))*c.w*2.4*32+((c.fr=='muro')+(c.fo=='muro'))*c.w*2.5*35;
   const fijo=casa-tara-aTe*13-suma(cubs,kCub),Atot=suma(mods,m=>m.L*A);
@@ -276,7 +277,7 @@ export function materiales(S,M){
   if(S.lado=='fuera')a('rex','Revestimiento exterior con listones',(M.aExt-M.aVi)*k,'m²');
   a=G('Interior');for(const s in M.compra)if(s[0]!='T')for(const l of [...new Set(M.compra[s].bs.map(q=>q.cap))].sort((x,y)=>x-y))a(`m${s}-${l}`,`${NOM(s)} de ${f(l,1)} m`,M.compra[s].bs.filter(q=>q.cap==l).length,'un');
   const nb=M.mods.flatMap(m=>m.amb).filter(o=>o.k=='bano'),nk=M.mods.flatMap(m=>m.amb).filter(o=>o.k=='cocina'),aH=suma(nb,o=>2*(o.u1-o.u0+o.v1-o.v0)*2.3-1.6);
-  const aSe=(S.lado=='dentro'?M.aMur+M.aCie:0)+M.aTab*2-aH;a('yes','Plancha de yeso-cartón de 1,20 × 2,40 m',Math.max(0,aSe)*k/2.88,'planchas','Muros, cielo y tabiques secos');a('yeh','Plancha resistente a la humedad de 1,20 × 2,40 m',aH*k/2.88,'planchas','Muros de baño');
+  const us=t=>(S.lado=='dentro'?(S.int==t?M.aMur:0)+(S.rcie==t?M.aCie:0):0)+(S.rtab==t?Math.max(0,M.aTab*2-aH):0),aSe=us('tabla');compraInt(a,S,us('quila'),us('barro'),.6,k);a('yes','Plancha de yeso-cartón de 1,20 × 2,40 m',Math.max(0,aSe)*k/2.88,'planchas','Muros, cielo y tabiques secos');a('yeh','Plancha resistente a la humedad de 1,20 × 2,40 m',aH*k/2.88,'planchas','Muros de baño');
   if(M.aTab>0)a('ait','Lana mineral para tabiques',M.aTab*k,'m²');a('epo','Sellador epóxico para el piso original',M.aCie*2/8,'L','Dos manos. El piso de un container usado puede tener pesticidas');a('pis','Piso terminado',M.aCie*k,'m²');a('gua','Guardapolvo',suma(M.mods,m=>2*(m.e1-m.e0+m.v1-m.v0))*k,'m');a('pin','Pintura interior',(Math.max(0,aSe)+aH)*2/10,'L','Dos manos');
   a=G('Puertas y ventanas');const cu={};S.vanos.filter(v=>v.t!='abierto').forEach(v=>{const id=`${v.t}-${v.w}-${v.h}`;(cu[id]=cu[id]||{v,n:0}).n++});Object.entries(cu).forEach(([id,{v,n}])=>a(id,`${v.t=='puerta'?'Puerta exterior':'Ventana'} de ${f(v.w)} × ${f(v.h)} m`,n,'un'));
   a('pint','Puerta interior',M.nPI+S.pasos.filter(p=>p.p).length,'un');

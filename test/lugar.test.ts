@@ -32,3 +32,9 @@ it('equipos: respeta distancias y avisa', () => {
   expect(revisa(Q, m, k, { fos: [50, 60], poz: [55, 65], gen: [54, 40], tom: [10, 10], tur: [10, 60] }, { retiro: 5, torre: 10 }).filter(r => !r.ok).length).toBe(4);
 });
 it('cerco de quila', () => { const c = cerco(103, 1.8, 3); expect(c.L).toBe(100); expect(c.n).toBe(4000); expect(c.varas).toBeCloseTo(7200); expect(c.postes).toBe(51); expect(c.trav).toBe(300) });
+it('huerta, gallinero y compost en el terreno', () => {
+  const m = malla((_, y) => 100 + .05 * y), D: P[] = [[0, 0], [100, 0], [100, 80], [0, 80]], k = { c: [50, 40] as P, az: 0, w: 5, l: 8, alto: 5 }, o = { arb: 0, torre: 10 }, e: any = { poz: [50, 70], fos: [50, 20] };
+  for (const q of ['est', 'hue', 'inv', 'gal', 'com', 'len'] as const) { e[q] = ubica(q, m, cero, D, -39.3, k, e, o); expect(e[q], q).not.toBeNull(); expect(dentro(D, e[q])).toBe(true) }
+  const d = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]); expect(d(e.gal, e.poz)).toBeGreaterThanOrEqual(20); expect(d(e.com, e.poz)).toBeGreaterThanOrEqual(20); expect(d(e.hue, e.inv)).toBeGreaterThan(8); expect(revisa(D, m, k, e, { retiro: 5, torre: 10 }).filter(x => !x.ok && !/estanque/.test(x.t))).toEqual([]);
+  e.gal = [50, 60]; expect(revisa(D, m, k, e, { retiro: 5, torre: 10 }).some(x => !x.ok && /pozo/.test(x.t))).toBe(true);
+});
