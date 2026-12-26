@@ -16,6 +16,8 @@ npm run preview   # sirve dist/
 - `src/casa-a`, `src/container`, `src/domo`, `src/recta`: cada casa entrega su `modelo` (cálculo, sin pantalla), `planos`, `vista3d` y `ui`.
 - `src/recta`: cabaña, tiny house, casa en el árbol, palafito y casa de troncos comparten todo. Sus páginas solo cambian `data-casa`, que elige modelos y límites.
 - `src/yurta`, `src/escala` (escaleras y terrazas): usan `src/comun/sencilla.ts`, la pantalla para calculadoras sin aberturas editables.
+- `src/elige`: «¿Qué casa me conviene?», compara las nueve casas.
+- `src/faena`: modo obra, la etapa del día con piezas, revisión, notas y fotos.
 - `src/obra`: tareas, calendario, compras, fletes y trámites. Lee los proyectos guardados.
 - `src/confort`: capas, condensación, sol, aire y humedad. Las tablas de la norma chilena están en `norma.ts`, con su fuente.
 - `src/comun/version.ts`: muestra la versión (commit y fecha, que pone Vite al compilar) y actualiza sola. Busca cambios al abrir, al volver a la app, al recuperar internet y cada 30 minutos. Recarga tras 5 s sin uso, nunca mientras se escribe, y vuelve a la misma pestaña.
@@ -139,3 +141,17 @@ Cada commit en `main` corre las pruebas y, si pasan, publica en GitHub Pages (`.
 ## Licencia
 
 MIT. Ver `LICENSE`. Los resultados son de anteproyecto: la estructura definitiva la calcula un profesional.
+
+## ¿Qué casa me conviene?
+
+- Usa los modelos de cada calculadora (`src/elige/casas.ts`). Alarga o acorta el más parecido a los m² pedidos, solo si su estructura resiste.
+- Costo: lista de materiales por precio. Manda el precio de la persona; si no hay, el de referencia de `src/elige/precios.ts` (marcado `t` si se vio en tienda el 26-12-2026; los demás son estimados). Baño, cocina, agua y electricidad se suman igual a todas y se sacan de la lista del container.
+- Plazo: `programa()` de la obra, con las horas por 1,5 sin experiencia y por 0,8 con un maestro. Supuesto propio.
+- Leña: balance mensual de Calefacción natural con las capas de partida de cada casa y el clima elegido (Open-Meteo, 2021 a 2025).
+- Dificultad: criterio propio, en `DIF`.
+
+## Modo obra
+
+- Las etapas y fechas son las de «Organizar la obra» y comparten lo terminado (`obra.hecho`).
+- Los textos de cada etapa están en `src/faena/pasos.ts`; ahí mismo se dice qué cortes y materiales lleva. `test/faena.test.ts` exige que ninguna pieza quede sin etapa.
+- Las notas van en `bitacora` (entra al respaldo). Las fotos van en IndexedDB, `cabanas-fotos`, y no entran al respaldo.

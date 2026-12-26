@@ -1,5 +1,5 @@
 /** Cantidades de cada proyecto guardado que sirven para organizar la obra. */
-import { lee, suma } from '../comun/util';
+import { clon, lee, suma } from '../comun/util';
 import * as A from '../casa-a/modelo.js';
 import * as C from '../container/modelo.js';
 import * as D from '../domo/modelo';
@@ -8,9 +8,9 @@ import * as R from '../recta/modelo';
 import * as Y from '../yurta/modelo';
 import { CLAVE, Casa } from '../confort/casas';
 import { G, guardada } from '../huerta/datos';
-import type { Datos, Hu } from './calculo';
+import { CAM, DIAS, Datos, Est, Hu, LIM, aDia, aISO } from './calculo';
 /** Apoyos, losa y pesos según la calculadora de cada casa. */
-function base(k: string, S0: any): Partial<Datos> {
+export function base(k: string, S0: any): Partial<Datos> {
   if (k == 'A') { const S = (A as any).completa(S0), M = (A as any).modelo(S, true); return { apoyos: M.npil, kg: M.cg.casa, kgF: M.cg.fund } }
   if (k == 'C') { const M = (C as any).modelo((C as any).completa(S0), true); return { apoyos: M.ap.length, losa: M.losa ? M.aLo : 0, kg: M.cg.casa - suma(M.mods, (m: any) => m.T.tara), kgF: M.cg.fund, cont: M.mods.length } }
   if (k == 'D') { const S = D.completa(S0), M = D.modelo(S), n = M.plat ? M.plat.pil.length : M.dado ? M.g.base.length : 0; return { apoyos: n, losa: M.losa?.area ?? 0, kg: M.casa, kgF: M.losa ? M.losa.vol * 2400 : M.pil ? M.pil.kg * n : (M.dado?.kg ?? 0) * n } }
@@ -27,4 +27,14 @@ export function obras(): Record<string, Datos> {
 export function huerta(): { casa: string; hu: Hu } | null {
   const g = guardada(); if (!g) return null; const { S, R } = g, hu: Hu = { llu: S.hace.llu && R.llu.A ? 1 : 0, hue: R.hue.area, inv: R.inv ? R.inv.w * R.inv.l : 0, gal: R.gal ? R.gal.w * R.gal.l : 0, mal: R.gal?.malla ?? 0, com: R.com?.n ?? 0, fru: R.nf, len: R.len?.l ?? 0 };
   return Object.values(hu).some(x => x > 0) ? { casa: S.casa, hu } : null;
+}
+
+/** Hoy, como día desde 1970, en la hora del equipo. */
+export const hoy = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5 };
+export const DEF: Est = { casa: '', man: [8, 6, 2.5], ini: aISO(hoy() + 14), gente: 3, hora: 7, dias: 'lv', lluvia: 20, plazo: 7, valor: 0, camion: 'tres', r: {}, no: [], hecho: [], listo: [], hue: true };
+const txt = (v: unknown, m: number) => Array.isArray(v) ? v.filter(x => typeof x == 'string' && x.length < 80).slice(0, m) : [];
+export function sana(g: any): Est { // los datos guardados pueden venir de otra versión
+  const o = clon(DEF); if (!g || typeof g != 'object') return o; for (const k in LIM) if (typeof g[k] == 'number' && isFinite(g[k])) (o as any)[k] = Math.min(LIM[k][1], Math.max(LIM[k][0], g[k]));
+  if (g.dias in DIAS) o.dias = g.dias; if (g.camion in CAM) o.camion = g.camion; if (typeof g.casa == 'string') o.casa = g.casa; if (/^20\d\d-\d\d-\d\d$/.test(g.ini) && isFinite(aDia(g.ini))) o.ini = aISO(aDia(g.ini)); if (Array.isArray(g.man) && g.man.length == 3 && g.man.every((x: unknown) => typeof x == 'number' && x >= 1.5 && x <= 40)) o.man = g.man;
+  if (g.r && typeof g.r == 'object') for (const k of Object.keys(g.r).slice(0, 60)) if (typeof g.r[k] == 'number' && g.r[k] >= 0 && g.r[k] <= 2000) o.r[k] = g.r[k]; if (g.hue === false) o.hue = false; o.no = txt(g.no, 60); o.hecho = txt(g.hecho, 60); o.listo = txt(g.listo, 200); return o;
 }

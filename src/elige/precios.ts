@@ -1,0 +1,30 @@
+/** Precios de referencia en pesos chilenos con IVA, para comparar casas cuando la persona no ha escrito los suyos. Sin DOM.
+ *  `t`: visto en sodimac.cl o en vendedores de containers el 26-12-2026, llevado a la unidad de la lista. Lo demás es estimado. */
+import type { Item } from '../comun/precios';
+export const FECHA = 'diciembre de 2026';
+type Regla = [RegExp, number | ((x: Item, m: RegExpMatchArray) => number), 't'?];
+const n = (s: string) => parseFloat(s.replace(',', '.')), largo = (x: Item) => n(/Largo ([\d,]+) m/.exec(x.det)?.[1] ?? '3');
+/** $ por metro de madera cepillada seca */
+const ML: Record<string, number> = { '2x2': 872, '2x4': 1716, '2x6': 2547, '2x8': 4100, '2x10': 6090 };
+const VID = 130000; // m² de ventana de PVC con vidrio doble
+const REGLAS: Regla[] = [
+  [/^Madera 2x8 de ([\d,]+) m/, (_, m) => ML['2x8'] * n(m[1])], [/^(?:Madera|Listón) (2x\d+) de ([\d,]+) m/, (_, m) => (ML[m[1]] ?? 4100) * n(m[2]), 't'], [/^Listón 2x2 para/, ML['2x2'], 't'], [/^Listón de 15 × 40 mm de ([\d,]+) m/, (_, m) => 900 * n(m[1])],
+  [/^Tronco .* y ([\d,]+) m/, (_, m) => 7500 * n(m[1])], [/^Pilote de madera impregnada, Ø 15/, 25000], [/^Pilote de madera impregnada, Ø \d+ cm, de ([\d,]+) m/, (_, m) => 22000 * n(m[1])], [/^Pilote de madera/, 90000],
+  [/^Tablero estructural 11/, 16990, 't'], [/^Tablero (estructural )?de piso 18/, 22090, 't'], [/^Tablero flexible/, 3500], [/^Plancha de yeso/, 6990, 't'], [/^Plancha resistente a la humedad/, 9500], [/^Policarbonato alveolar/, 29500, 't'],
+  [/^Cemento/, 5690, 't'], [/^Arena/, 30000], [/^(Grava|Ripio)/, 32000], [/^Tubo de molde/, 9000], [/^Moldaje/, 6000], [/^Barra de acero 10 mm/, 675, 't'], [/^Barra de acero 6 mm/, 350], [/^Malla electrosoldada/, 1680, 't'], [/^Polietileno|^Barrera de vapor/, 475, 't'], [/^Poliestireno de alta/, 5000],
+  [/^Aislamiento bajo el piso/, 2430, 't'], [/^Aislamiento de (muros de 6|fachadas)/, 27400, 't'], [/^Aislamiento de muros de 9/, 47200, 't'], [/^Aislamiento de piso$/, x => x.u == 'm²' ? 4720 : 47200, 't'], [/^Aislamiento de techo$|^Lana mineral de 10/, 60000, 't'], [/^Lana mineral de 7/, 35000], [/^Lana mineral para tabiques/, 2360, 't'], [/^Aislamiento de techo y piso/, 5000], [/^Poliuretano/, 15000], [/^Manta térmica/, 3000], [/^Fieltro de lana de oveja de 40/, 30000], [/^Fieltro/, 18000],
+  [/^Membrana impermeable autoadhesiva/, 150000], [/^Membrana impermeable transpirable/, 45000], [/^Membrana transpirable/, 1500], [/^Membrana de PVC/, 8500], [/^Lona de PVC/, 6500], [/^(Tela interior|Forro textil)/, 5000], [/^Lona reforzada/, 60000],
+  [/^Panel metálico$/, x => 4100 * largo(x), 't'], [/^(Panel metálico|Plancha metálica ondulada)/, 4800, 't'], [/^Plancha galvanizada/, 7000], [/^Teja/, 28000], [/^Canaleta/, 3250, 't'], [/^(Remate|Cortagotera|Cumbrera|Tapajuntas)/, 3500], [/^Costanera/, 22000], [/^Soporte metálico de sobretecho/, 4000],
+  [/^Tinglado/, 9500, 't'], [/^Revestimiento exterior/, 9500, 't'], [/^Revestimiento/, 6700, 't'], [/^Forro y techo del portal/, 25000], [/^Cielo del espacio/, 6700, 't'], [/^Piso terminado/, 14000, 't'], [/^Guardapolvo/, 1500], [/^Tabla para terraza/, 18000], [/^Baranda/, 35000],
+  [/^Puerta exterior de ([\d,]+) × ([\d,]+) m/, (_, m) => n(m[1]) >= 1.4 ? VID * n(m[1]) * n(m[2]) : 160000], [/^Puerta interior/, 60000], [/^Ventana de PVC/, 45000], [/^Ventana de techo/, 280000], [/^Ventana triangular/, 170000], [/^Ventana de ([\d,]+) × ([\d,]+) m/, (_, m) => Math.max(55000, VID * n(m[1]) * n(m[2]))], [/^Ventanal/, VID], [/^Kit de tapajuntas/, 90000], [/^(Marco y sello|Sello perimetral|Cinta butílica)/, 2000], [/^Sello impermeable/, 12000],
+  [/^Container de 20 pies High/, 1800000], [/^Container de 20/, 1638600, 't'], [/^Container de 40/, 1821900, 't'], [/^Traslado y montaje/, 400000], [/^Tubo 50 × 50 × 3/, 26950, 't'], [/^Tubo 100 × 100 × 3/, 58490, 't'], [/^Tubo 100 × 50/, 42000], [/^Tubo 150 × 50/, 80000], [/^Tubo 150 × 100/, 105000], [/^Tubo 200 × 100/, 130000],
+  [/^Perfil C galvanizado 2x2/, 10757, 't'], [/^Perfil C galvanizado 2x3/, 15100, 't'], [/^Canal U galvanizado 2x2/, 9000], [/^Canal U galvanizado 2x3/, 11000], [/^Disco/, 1800], [/^Soldadura/, 5000], [/^Pintura rica|^Galvanizado en frío/, 18000], [/^Sello de poliuretano/, 6500], [/^Placa de acero de apoyo|^Placa de 200/, 28000], [/^Lija/, 1500], [/^(Anticorrosivo|Esmalte|Pintura)/, 8000], [/^Sellador epóxico/, 16000], [/^Escalera exterior/, 900000], [/^Unión entre pisos/, 25000],
+  [/^Tubo galvanizado Ø 31/, 11000], [/^Tubo galvanizado Ø 38/, 14000], [/^Tubo galvanizado Ø 50/, 24000], [/^Conector metálico de nodo/, 22000], [/^Placa de anclaje de nodo/, 15000], [/^Perfil H/, 3500],
+  [/^Remolque.* 1 eje/, 2500000], [/^Remolque.* 2 ejes/, 4500000], [/^Remolque.* 3 ejes/, 6000000], [/^Gato estabilizador/, 35000], [/^Anclaje al suelo/, 30000], [/^Perno para árbol/, 180000], [/^Soporte deslizante/, 120000], [/^Faja protectora/, 25000],
+  [/^Barra de acero de 16/, 1200], [/^Varilla pasante/, 14000], [/^Espuma o lana/, 500], [/^Sellador elástico/, 1500], [/^Gato de rosca/, 35000], [/^Aceite protector/, 14000],
+  [/^Corona laminada de Ø ([\d,]+) m/, (_, m) => 300000 * n(m[1])], [/^Cúpula/, 250000], [/^Cable/, 2500], [/^Tensor y sujetacables/, 25000], [/^Remache/, 150], [/^Fleje/, 1500], [/^Cuerda/, 800], [/^Ojetillo/, 300],
+  [/^Anclaje metálico de viga/, 12000], [/^Tensor de acero/, 18000], [/^Anclaje de extremo/, 12000], [/^(Conector metálico de cabio|Conector de cabio)/, 2500], [/^Conector de par/, 5000], [/^Placa de unión/, 3500], [/^Placa para empalme/, 1800], [/^Soporte metálico/, 3000], [/^Perno de anclaje|^Perno M16/, 3500], [/^Perno/, 900], [/^Clavo/, 3500], [/^Tornillo de 8/, 250], [/^Tornillo estructural/, 120], [/^Tornillo/, 40]
+];
+/** Lo que se cuenta igual para todas, fuera de la lista de cada casa. */
+export const APARTE = /^(Juego de baño|Mueble de cocina|Puntos eléctricos|Red de agua)/;
+export function refe(x: Item): { p: number; t: boolean } | null { for (const [re, p, t] of REGLAS) { const m = re.exec(x.nom); if (m) return { p: Math.round(typeof p == 'number' ? p : p(x, m)), t: t == 't' } } return null }

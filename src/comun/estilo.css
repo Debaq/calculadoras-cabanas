@@ -55,6 +55,7 @@ summary small{display:block;font:400 13px/1.3 var(--txt);color:var(--tinta2);mar
 .campo.ancho{grid-template-columns:1fr}
 .boton{min-height:44px;padding:0 14px;border:1px solid var(--tinta);border-radius:6px;background:var(--papel);font-weight:600;font-size:15px}
 .boton.fuerte{background:var(--tinta);color:#fff}
+a.boton{display:inline-flex;align-items:center;text-decoration:none;color:var(--tinta)}a.boton.fuerte{color:#fff}
 .botones{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 #juego button{flex:1}
 #juego{width:100%}

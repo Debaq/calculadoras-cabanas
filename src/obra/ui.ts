@@ -1,19 +1,12 @@
 import '../comun/estilo.css';
 import '../confort/confort.css';
 import './obra.css';
-import { $, $$, baja, clon, esc, f, fp, graba, lee, num, toast } from '../comun/util';
+import { $, $$, baja, esc, f, fp, graba, lee, num, toast } from '../comun/util';
 import { linea, opciones } from '../comun/app';
 import { CLAVE, manual } from '../confort/casas';
-import { CAM, DIAS, Datos, Est, LIM, Plan, aDia, aFecha, aISO, herramientas, ics, programa, tareas, tramites } from './calculo';
-import { deCasa, huerta, obras } from './datos';
-const hoy = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5 };
-const DEF: Est = { casa: '', man: [8, 6, 2.5], ini: aISO(hoy() + 14), gente: 3, hora: 7, dias: 'lv', lluvia: 20, plazo: 7, valor: 0, camion: 'tres', r: {}, no: [], hecho: [], listo: [], hue: true };
-const O = obras(), HU = huerta(), txt = (v: unknown, m: number) => Array.isArray(v) ? v.filter(x => typeof x == 'string' && x.length < 80).slice(0, m) : [];
-function sana(g: any): Est { // los datos guardados pueden venir de otra versión
-  const o = clon(DEF); if (!g || typeof g != 'object') return o; for (const k in LIM) if (typeof g[k] == 'number' && isFinite(g[k])) (o as any)[k] = Math.min(LIM[k][1], Math.max(LIM[k][0], g[k]));
-  if (g.dias in DIAS) o.dias = g.dias; if (g.camion in CAM) o.camion = g.camion; if (typeof g.casa == 'string') o.casa = g.casa; if (/^20\d\d-\d\d-\d\d$/.test(g.ini) && isFinite(aDia(g.ini))) o.ini = aISO(aDia(g.ini)); if (Array.isArray(g.man) && g.man.length == 3 && g.man.every((x: unknown) => typeof x == 'number' && x >= 1.5 && x <= 40)) o.man = g.man;
-  if (g.r && typeof g.r == 'object') for (const k of Object.keys(g.r).slice(0, 60)) if (typeof g.r[k] == 'number' && g.r[k] >= 0 && g.r[k] <= 2000) o.r[k] = g.r[k]; if (g.hue === false) o.hue = false; o.no = txt(g.no, 60); o.hecho = txt(g.hecho, 60); o.listo = txt(g.listo, 200); return o;
-}
+import { CAM, DIAS, Datos, LIM, Plan, aFecha, aISO, herramientas, ics, programa, tareas, tramites } from './calculo';
+import { deCasa, hoy, huerta, obras, sana } from './datos';
+const O = obras(), HU = huerta();
 let S = sana(lee('obra')), D: Datos, P: Plan; if (S.casa != 'M' && !O[S.casa]) S.casa = Object.keys(O)[0] ?? 'M';
 const conHu = () => HU?.casa == S.casa, datos = (): Datos => ({ ...solo(), ...(S.hue && conHu() ? { hu: HU!.hu } : {}) }), solo = (): Datos => S.casa == 'M' ? deCasa('M', { ...manual(S.man[0], S.man[1], S.man[2], [3, 3, 2, 1]), n: 'Mi casa' }) : O[S.casa];
 const FE = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', timeZone: 'UTC' }), fe = (n: number) => FE.format(aFecha(n)), rango = (a: number, b: number) => a == b ? fe(a) : `${fe(a)} a ${fe(b)}`;

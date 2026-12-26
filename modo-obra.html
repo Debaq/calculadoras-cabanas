@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Modo obra: la etapa de hoy</title>
+<meta name="description" content="Qué hacer hoy en la obra, con qué piezas y herramientas, y qué revisar antes de seguir. Con notas y fotos, sin internet.">
+<meta name="theme-color" content="#25294a">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icono-180.png">
+</head>
+<body class="confort faena">
+<header>
+  <a class="volver" href="./obra.html" aria-label="Organizar la obra">‹</a>
+  <svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true"><path d="M4 22a13 13 0 0 1 26 0ZM2 22h30M13 10v7M21 10v7" fill="none" stroke="#f0b27a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h1>Modo obra</h1>
+</header>
+<section class="panel" id="medidas"><h2 id="casa"></h2><div id="etapasc"></div><p class="nota">Las fechas, las horas y la gente se cambian en <a href="./obra.html">Organizar la obra</a>.</p></section>
+<nav role="tablist" aria-label="Secciones"><button role="tab" data-t="hoy" aria-selected="true">Hoy</button><button role="tab" data-t="medidas" aria-selected="false">Etapas</button><button role="tab" data-t="avance" aria-selected="false">Avance</button></nav>
+<div class="der">
+  <section class="panel activo" id="hoy"><div id="hoyc"></div></section>
+  <section class="panel" id="avance"><h2>Avance de la obra</h2><div id="avancec"></div><div class="botones"><button class="boton" id="imprimir">Imprimir o guardar en PDF</button></div><p class="nota">Las notas van en el respaldo de la app. Las fotos quedan solo en este equipo: guárdalas desde cada foto o en el PDF.</p></section>
+</div>
+<input type="file" id="camara" accept="image/*" multiple hidden>
+<dialog id="visor" aria-label="Foto"><img alt=""><p></p><div class="botones"><button class="boton fuerte" data-v="baja">Guardar foto</button><button class="boton" data-v="borra">Borrar</button><button class="boton" data-v="cierra">Cerrar</button></div></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="/src/faena/ui.ts"></script>
+</body>
+</html>

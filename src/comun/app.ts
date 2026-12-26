@@ -35,7 +35,7 @@ export interface Casa<E extends Base, M> {
 }
 const BDEF: Costos = { mon: '$', mt: 'm2', mo: 0, tr: 0, ins: 0, hue: 0, per: 0, imp: 10, tax: 0 };
 const UNI: Record<string, string> = { un: 'unidad', rollos: 'rollo', paquetes: 'paquete', sacos: 'saco', L: 'litro', planchas: 'plancha' };
-const cant = (x: Item) => `${f(x.c, Number.isInteger(x.c) ? 0 : 1)} ${x.u}`;
+export const cant = (x: Item) => `${f(x.c, Number.isInteger(x.c) ? 0 : 1)} ${x.u}`;
 const boton = (e: Event) => (e.target as Element).closest<HTMLElement>('button');
 /** Cantidad de cada material para una etapa de la guía. */
 export const deLista = (mat: Grupo[], ids: string[], total: string[] = []): Etapa['ii'] => [...new Set(ids)].flatMap(id => { const x = mat.flatMap(g => g.i).find(x => x.id == id); return x ? [[x.nom, cant(x), total.includes(id)] as [string, string, boolean]] : [] });
