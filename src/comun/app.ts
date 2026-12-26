@@ -1,11 +1,12 @@
 /** Todo lo que las calculadoras de casas comparten en pantalla: materiales y costos, cortes, planos, guía, versiones, copias, terreno e impresión.
  *  Cada casa entrega su cálculo, sus dibujos y su formulario. */
-import { $, $$, baja, clon, esc, f, fp, graba, lee, num, suma, toast } from './util';
+import { $, $$, baja, clon, esc, f, fp, graba, lee, num, toast } from './util';
 import { Compra, Tira } from './cortes';
 import { Grupo, adopta, mezcla, ponPrecio, precio, relee, todos } from './precios';
 import type { Lateral } from './lateral';
 import { CARGAS, Cargas, copiaCargas, distinto, ponTerreno, terreno } from './terreno';
 import { SUELOS } from './suelo';
+import { BDEF, Costos, EXTRAS, costos } from './presupuesto';
 import { cant } from './cantidad';
 import { Datos as DatosU, Union, deGuia, uniones } from '../uniones/fichas';
 import { botonesUnion, escuchaUniones, fichaUnion } from '../uniones/ver';
@@ -22,7 +23,6 @@ export interface Presupuesto { mat: number; falta: number; tot: number; total: n
 export interface Version<E, M> { n: string; S: E; m: M; q: Presupuesto }
 export type Mejor = 'min' | 'max' | undefined;
 export type Fila<E, M> = [string, (x: Version<E, M>) => any, (v: any) => string, Mejor?];
-type Costos = { mon: string; mt: string; mo: number; tr: number; ins: number; hue: number; cal: number; per: number; imp: number; tax: number };
 interface Proy<E> { id: string; n: string; f: string; S: E; cmp: boolean }
 
 export interface Casa<E extends Base, M> {
@@ -36,7 +36,6 @@ export interface Casa<E extends Base, M> {
   titulo(): string; ficha(s: E): string; filas: Fila<E, M>[];
   corrige(s: E): { S: E; cambios: string[]; avisos: number }; sinArreglo: string; modelos(id: string): { S: E; tit: string } | null;
 }
-const BDEF: Costos = { mon: '$', mt: 'm2', mo: 0, tr: 0, ins: 0, hue: 0, cal: 0, per: 0, imp: 10, tax: 0 };
 const UNI: Record<string, string> = { un: 'unidad', rollos: 'rollo', paquetes: 'paquete', sacos: 'saco', L: 'litro', planchas: 'plancha' };
 export { cant };
 const boton = (e: Event) => (e.target as Element).closest<HTMLElement>('button');
@@ -96,13 +95,13 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
     totales();
   }
   function presupuesto(mat: Grupo[], m: M): Presupuesto {
-    const it = mat.flatMap(g => g.i).filter(x => !x.own), t = suma(it, x => x.c * precio(x, P)), area = o.area(m), mo = B.mt == 'm2' ? B.mo * area : B.mt == 'pct' ? t * B.mo / 100 : B.mo, sub = t + mo + B.tr + B.ins + B.hue + B.cal + B.per, imp = sub * B.imp / 100, tax = (sub + imp) * B.tax / 100;
-    return { mat: t, falta: it.filter(x => !precio(x, P)).length, tot: it.length, total: sub + imp + tax, area, l: ([['Materiales', t], ['Mano de obra', mo], ['Transporte', B.tr], ['Electricidad y agua', B.ins], ['Huerta y gallinero', B.hue], ['Calefacción', B.cal], ['Permisos y cálculo estructural', B.per], [`Imprevistos (${B.imp} %)`, imp], [`Impuestos (${B.tax} %)`, tax]] as [string, number][]).filter((x, i) => !i || x[1]) };
+    const it = mat.flatMap(g => g.i).filter(x => !x.own), area = o.area(m), { mat: t, mo, imp, tax, total } = costos(mat, area, B, x => precio(x, P));
+    return { mat: t, falta: it.filter(x => !precio(x, P)).length, tot: it.length, total, area, l: ([['Materiales', t], ...EXTRAS.map(([k, n]) => [n, k == 'mo' ? mo : B[k]]), [`Imprevistos (${B.imp} %)`, imp], [`Impuestos (${B.tax} %)`, tax]] as [string, number][]).filter((x, i) => !i || x[1]) };
   }
   function otrosHTML() {
     const c = (k: keyof Costos, t: string) => `<div class="moneda"><label for="b-${k}">${t}</label><input id="b-${k}" type="number" inputmode="decimal" min="0" step="any" data-b="${k}" value="${B[k] || ''}"></div>`;
     $('#otros').innerHTML = `<div class="moneda"><label for="b-mon">Símbolo de moneda</label><input id="b-mon" data-b="mon" maxlength="5" value="${esc(B.mon)}"></div>
-  <div class="moneda"><label for="b-mt">Mano de obra se calcula</label><select id="b-mt" data-b="mt">${opciones([['m2', 'Por m² interior'], ['pct', '% de materiales'], ['fijo', 'Monto total']], B.mt)}</select></div>` + c('mo', 'Mano de obra') + c('tr', 'Transporte') + c('ins', 'Electricidad y agua') + c('hue', 'Huerta y gallinero') + c('cal', 'Calefacción') + c('per', 'Permisos y cálculo estructural') + c('imp', 'Imprevistos (%)') + c('tax', 'Impuestos (%), si los precios no los incluyen');
+  <div class="moneda"><label for="b-mt">Mano de obra se calcula</label><select id="b-mt" data-b="mt">${opciones([['m2', 'Por m² interior'], ['pct', '% de materiales'], ['fijo', 'Monto total']], B.mt)}</select></div>` + EXTRAS.map(([k, t]) => c(k, t)).join('') + c('imp', 'Imprevistos (%)') + c('tax', 'Impuestos (%), si los precios no los incluyen');
   }
   function totales() {
     Mat.forEach((g, i) => { let s = 0; g.i.forEach(x => { if (x.own) return; const v = x.c * precio(x, P), e = $(`[data-imp="${CSS.escape(x.id)}"]`); s += v; if (e) e.textContent = v ? din(v) : '' }); $(`[data-sub="${i}"]`).textContent = s ? din(s) : '' });

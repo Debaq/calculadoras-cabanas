@@ -16,13 +16,14 @@ import { Hoja, Pz, cortes, cuando, espera, faltan, listas, materiales, sana } fr
 import { Foto, achica, borra, de, guarda } from './fotos';
 import { ficha } from './pasos';
 import { Datos as DatosU, deEtapa, uniones } from '../uniones/fichas';
+import { compras } from '../gastos/ui';
 import { botonesUnion, escuchaUniones } from '../uniones/ver';
 
 const O = obras(), HU = huerta(); let S = sanaObra(lee('obra')); if (S.casa != 'M' && !O[S.casa]) S.casa = Object.keys(O)[0] ?? 'M';
 const D: Datos = { ...(S.casa == 'M' ? deCasa('M', { ...manual(S.man[0], S.man[1], S.man[2], [3, 3, 2, 1]), n: 'Mi casa' }) : O[S.casa]), ...extras(S, HU, calor()) }, P = programa(S, D), H = hoy();
 const B = sana(lee('bitacora')); B[S.casa] ??= {}; const hoja = (id: string): Hoja => B[S.casa][id] ??= { ok: [], n: [] };
 /** Piezas y materiales de la casa guardada; a mano no hay. */
-const casa = (() => { try { const s = lee(S.casa == 'E' ? 'escala' : CLAVE[S.casa])?.S; if (!s) return null; if (S.casa == 'E') { const x = E.completa(s), M = E.modelo(x); return { mat: E.materiales(x, M), pz: M.piezas as Pz[], ct: 0 } } const a = arma(S.casa as K, s, false); return { mat: a.mat as Grupo[], pz: (a.M.piezas ?? []) as Pz[], ct: (a.M.clavosT ?? 0) as number } } catch { return null } })();
+const casa = (() => { try { const s = lee(S.casa == 'E' ? 'escala' : CLAVE[S.casa])?.S; if (!s) return null; if (S.casa == 'E') { const x = E.completa(s), M = E.modelo(x); return { mat: E.materiales(x, M), pz: M.piezas as Pz[], ct: 0, area: M.aTer + M.aEsc + M.aDes } } const a = arma(S.casa as K, s, false); return { mat: a.mat as Grupo[], pz: (a.M.piezas ?? []) as Pz[], ct: (a.M.clavosT ?? 0) as number, area: (a.M.g?.aBase ?? a.M.aPiso + (a.M.aAlt ?? 0)) as number } } catch { return null } })();
 const nom = (s: string) => { if (!s) return ''; try { const n = S.casa == 'C' ? (NOMC as any)(s) : S.casa == 'D' ? NOMD(s) : (NOMA as any)(s); return n && n != 'undefined' && s.length > 2 ? `, ${n}` : '' } catch { return '' } };
 const FE = new Intl.DateTimeFormat('es-CL', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }), fe = (n: number) => FE.format(aFecha(n)), FC = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', timeZone: 'UTC' }), fc = (n: number) => FC.format(aFecha(n));
 const DU: DatosU = { mat: casa?.mat ?? [], pz: casa?.pz ?? [], clavosT: casa?.ct }, U = uniones(DU);
@@ -39,7 +40,7 @@ const mini = (x: Foto) => `<button class="mini" data-foto="${x.id}" aria-label="
 function piezasHTML(t: Prog) {
   if (!casa) return `<p class="nota">${S.casa == 'M' ? 'Con medidas a mano no hay lista de piezas. Diseña la casa en su calculadora y elígela en Organizar la obra.' : 'No se pudo leer el proyecto.'}</p>`; const c = cortes(t.id, casa.pz, nom), m = materiales(t.id, casa.mat); if (!c.length && !m.length) return '<p class="nota">Esta etapa no tiene piezas en la lista de la casa.</p>';
   const fila = (a: string, b: string, d = '') => `<div class="linea"><span>${esc(a)}${d ? `<small>${esc(d)}</small>` : ''}</span><span>${b}</span></div>`;
-  return (c.length ? `<details ${c.length < 13 ? 'open' : ''}><summary>Cortes <small>${c.length} medidas, ${fp(c.reduce((s, x) => s + x.n, 0))} piezas</small></summary><div class="cuerpo">${c.map(x => fila(x.t, String(x.n), x.c)).join('')}</div></details>` : '') + (m.length ? `<details open><summary>Materiales</summary><div class="cuerpo">${m.map(x => fila(x.nom, cant(x), x.det)).join('')}</div></details>` : '');
+  return (c.length ? `<details ${c.length < 13 ? 'open' : ''}><summary>Cortes <small>${c.length} medidas, ${fp(c.reduce((s, x) => s + x.n, 0))} piezas</small></summary><div class="cuerpo">${c.map(x => fila(x.t, String(x.n), x.c)).join('')}</div></details>` : '') + (m.length ? `<details open><summary>Materiales</summary><div class="cuerpo">${m.map(x => { const q = GA.de(x); return `<div class="linea"><span>${esc(x.nom)}${x.det ? `<small>${esc(x.det)}</small>` : ''}${q ? `<small class="comp">${q}</small>` : ''}</span><span>${cant(x)}</span></div>` }).join('')}</div></details>` : '');
 }
 function hoyHTML() {
   const t = P.T.find(x => x.id == act); if (!t) { $('#hoyc').innerHTML = '<p class="aviso">No hay etapas. Incluye alguna en Organizar la obra.</p>'; return }
@@ -52,6 +53,7 @@ function hoyHTML() {
   ${un.length ? `<h3>Uniones</h3>${botonesUnion(un)}` : ''}
   <h3>Herramientas</h3><p class="herr">${F.h.map(x => `<span>${x}</span>`).join('')}</p>
   <h3>Piezas y materiales</h3>${piezasHTML(t)}
+  <div class="botones"><button class="boton" data-compra="${t.id}">Anotar compra</button></div>
   <h3>Revisa antes de seguir</h3>${F.r.map((x, j) => casilla(`r${j}`, x, h.ok.includes(`r${j}`))).join('')}
   <h3>Fotos y notas</h3><div class="fotos">${mias.map(mini).join('')}<button class="mini mas" data-camara ${sinFotos ? 'disabled' : ''}>+<small>Foto</small></button></div>${sinFotos ? '<p class="nota">Este navegador no deja guardar fotos.</p>' : ''}
   ${h.n.map((x, j) => `<div class="apunte"><p>${esc(x.t)}</p><small>${fc(aDia(x.f))}</small><button data-quita="${j}" aria-label="Borrar nota">×</button></div>`).join('')}
@@ -64,11 +66,13 @@ function avanceHTML() {
   const T = P.T.filter(t => S.hecho.includes(t.id) || B[S.casa][t.id]?.n.length || fotos.some(x => x.tarea == t.id));
   $('#avancec').innerHTML = `<p class="nota">${esc(D.n)}, ${fc(H)}. ${f(avance() * 100, 0)} % terminado.</p>${T.length ? T.map(t => { const h = B[S.casa][t.id]; return `<div class="grupo av"><h3>${t.n}<span>${S.hecho.includes(t.id) ? h?.fin ? `Terminada el ${fc(aDia(h.fin))}` : 'Terminada' : 'En curso'}</span></h3>${(h?.n ?? []).map(x => `<p><small>${fc(aDia(x.f))}</small> ${esc(x.t)}</p>`).join('')}<div class="fotos">${fotos.filter(x => x.tarea == t.id).map(mini).join('')}</div></div>` }).join('') : '<p class="nota">Aquí se juntan las notas, las fotos y las etapas terminadas.</p>'}`;
 }
+const GA = compras({ casa: S.casa, guardada: S.casa == 'E' ? 'escala' : CLAVE[S.casa], mat: casa?.mat ?? [], area: casa?.area ?? 0, mo: Math.round(P.costo), hoy: aISO(H), fecha: x => fc(aDia(x)), etapa: id => P.T.find(t => t.id == id)?.n ?? '', cambia: () => render() });
+function gastosHTML() { const ab = $$<HTMLDetailsElement>('.gpar[open]').map(x => x.dataset.g); $('#gastos').innerHTML = GA.panel(); $$<HTMLDetailsElement>('.gpar').forEach(x => { x.open = ab.includes(x.dataset.g) }) }
 let luz: any = null, quiere = false;
 async function prende() { if (!quiere || document.visibilityState != 'visible') return; try { luz = await (navigator as any).wakeLock.request('screen'); luz.addEventListener('release', () => { luz = null }) } catch { quiere = false; const c = $<HTMLInputElement>('#luz'); if (c) c.checked = false; toast('Este equipo no lo permite ahora') } }
 document.addEventListener('visibilitychange', prende);
 /** Rearma sin perder lo que se está escribiendo ni las listas abiertas. */
-function render() { const n = $<HTMLTextAreaElement>('#nota')?.value ?? '', d = $$<HTMLDetailsElement>('#hoyc details').map(x => x.open), e = $('#hoyc').dataset.e == act; etapasHTML(); hoyHTML(); avanceHTML(); $('#hoyc').dataset.e = act; if (e) { const t = $<HTMLTextAreaElement>('#nota'); if (t) t.value = n; $$<HTMLDetailsElement>('#hoyc details').forEach((x, i) => { if (i < d.length) x.open = d[i] }) } else delete document.body.dataset.ocupado }
+function render() { const n = $<HTMLTextAreaElement>('#nota')?.value ?? '', d = $$<HTMLDetailsElement>('#hoyc details').map(x => x.open), e = $('#hoyc').dataset.e == act; etapasHTML(); hoyHTML(); avanceHTML(); gastosHTML(); $('#hoyc').dataset.e = act; if (e) { const t = $<HTMLTextAreaElement>('#nota'); if (t) t.value = n; $$<HTMLDetailsElement>('#hoyc details').forEach((x, i) => { if (i < d.length) x.open = d[i] }) } else delete document.body.dataset.ocupado }
 const abre = (t: string) => { $$('nav button').forEach(x => x.setAttribute('aria-selected', String(x.dataset.t == t))); $$('.panel').forEach(p => p.classList.toggle('activo', p.id == t)); scrollTo(0, 0); $('.der').scrollTop = 0 };
 const anota = () => { const t = $<HTMLTextAreaElement>('#nota'), v = t?.value.trim(); if (!v) return false; hoja(act).n.push({ f: aISO(H), t: v }); t.value = ''; delete document.body.dataset.ocupado; guardaB(); return true };
 const irA = (id: string) => { if (id != act) anota(); act = id; render(); abre('hoy') };
@@ -77,7 +81,8 @@ async function trae() { try { fotos = await de(S.casa) } catch { sinFotos = true
 let vista: Foto | undefined; const visor = $<HTMLDialogElement>('#visor');
 document.addEventListener('click', async e => {
   const b = (e.target as Element).closest<HTMLElement>('button'); if (!b) return; const d = b.dataset;
-  if (d.t) abre(d.t); else if (d.e) irA(d.e); else if (b.id == 'imprimir') print(); else if (d.camara !== undefined) $<HTMLInputElement>('#camara').click();
+  if (d.compra !== undefined) GA.abre({ etapa: d.compra, de: d.compra ? materiales(d.compra, casa?.mat ?? []) : [] }); else if (d.edita) GA.abre({ id: d.edita }); else if (d.gcsv !== undefined) GA.baja();
+  else if (d.t) abre(d.t); else if (d.e) irA(d.e); else if (b.id == 'imprimir') print(); else if (d.camara !== undefined) $<HTMLInputElement>('#camara').click();
   else if (d.anota !== undefined) { if (anota()) { render(); toast('Nota guardada') } else $('#nota').focus() } else if (d.quita) { if (b.textContent == '×') { b.textContent = '¿Borrar?'; b.classList.add('seg') } else { hoja(act).n.splice(+d.quita, 1); guardaB(); render() } }
   else if (d.cierra !== undefined) { anota(); const cura = P.T.find(t => t.id == act)?.cura; marca(act, true); const s = listas(P, S.hecho)[0]; toast(cura ? `Etapa terminada. Espera ${cura} días antes de cargarla` : 'Etapa terminada'); act = s?.id ?? act; render(); abre('hoy') } else if (d.abre !== undefined) { marca(act, false); render() }
   else if (d.foto) { vista = fotos.find(x => x.id == +d.foto!); if (!vista) return; visor.querySelector('img')!.src = dire(vista); visor.querySelector('p')!.textContent = `${P.T.find(t => t.id == vista!.tarea)?.n ?? ''}, ${fc(aDia(vista.f))}`; visor.querySelector('[data-v=borra]')!.textContent = 'Borrar'; visor.showModal() }

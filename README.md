@@ -165,6 +165,13 @@ MIT. Ver `LICENSE`. Los resultados son de anteproyecto: la estructura definitiva
 - El 3D tiene vista interior en casa en A, domo, cabañas y yurta: solo se dibujan las caras que miran a la cámara. `Cara.tras` cambia el orden al mirar desde el fondo.
 - `node test/simple.mjs URL [páginas]` recorre ambas cosas a 360 y 1300 px.
 
+## Compras de la obra
+
+- `src/gastos`: `calculo.ts` (compras contra presupuesto, sin DOM) y `ui.ts` (pestaña Compras de Modo obra y ventana para anotar). Se guardan en `gastos`, por casa, y entran al respaldo.
+- El presupuesto es el de la calculadora (`src/comun/presupuesto.ts`). Sin precio propio usa el de referencia (`src/elige/precios.ts`), solo si la moneda es `$`. Sin mano de obra escrita usa la de Organizar la obra.
+- Lo que falta de un material es la cantidad pendiente al precio pagado. Si alguna compra no dice cantidad, se descuenta la plata. «Con esto alcanza» lo deja en cero. «Terminaría en» no suma imprevistos.
+- Pruebas: `test/gastos.test.ts` y `node test/gastos.mjs URL carpeta [ancho]`.
+
 ## Uniones
 
 - `src/uniones`: `fichas.ts` (qué uniones lleva cada casa, según sus piezas y materiales, sin DOM), `dibujos.ts` (perspectiva en SVG) y `ver.ts` (ventana). Salen en Armado, Modo obra y la impresión. Pruebas: `test/uniones.test.ts` y `node test/uniones.mjs URL carpeta`.
