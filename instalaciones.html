@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agua, luz y estufa: instalaciones de la cabaña</title>
+<meta name="description" content="Calcula agua, desagüe, fosa séptica, circuitos eléctricos, paneles solares y estufa para tu casa.">
+<meta name="theme-color" content="#25294a">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icono-180.png">
+</head>
+<body class="confort">
+<header>
+  <a class="volver" href="./" aria-label="Todas las calculadoras">‹</a>
+  <svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true"><path d="M10 4c4 6 7 9 7 13a7 7 0 0 1-14 0c0-4 3-7 7-13Z" fill="none" stroke="#7fc4ee" stroke-width="3" stroke-linejoin="round"/><path d="M26 3l-6 14h6l-3 12 9-16h-6l3-10Z" fill="#f2b84b"/></svg>
+  <h1>Agua, luz y estufa</h1>
+</header>
+<section class="panel activo" id="medidas">
+  <details open><summary>Tu casa <small id="casares"></small></summary><div class="cuerpo" id="fcasa"></div></details>
+  <div class="resumen" id="resumen"></div>
+  <ul class="avisos" id="avisos"></ul>
+  <details><summary>Agua <small id="aguares"></small></summary><div class="cuerpo" id="fagua"></div></details>
+  <details><summary>Artefactos <small id="artres"></small></summary><div class="cuerpo" id="fart"></div></details>
+  <details><summary>Desagüe <small id="desres"></small></summary><div class="cuerpo" id="fdes"></div></details>
+  <details><summary>Luz y equipos <small id="luzres"></small></summary><div class="cuerpo" id="fluz"></div></details>
+  <details><summary>Estufa <small id="estres"></small></summary><div class="cuerpo" id="fest"></div></details>
+  <p class="nota">El calor y el lugar salen de <a href="./confort.html">Clima y confort</a>. Los datos se guardan en este dispositivo.</p>
+</section>
+<nav role="tablist" aria-label="Secciones"><button role="tab" data-t="medidas" aria-selected="true">Casa</button><button role="tab" data-t="agua" aria-selected="false">Agua</button><button role="tab" data-t="luz" aria-selected="false">Luz</button><button role="tab" data-t="estufa" aria-selected="false">Estufa</button><button role="tab" data-t="compras" aria-selected="false">Compras</button></nav>
+<div class="der">
+  <section class="panel" id="agua"><h2>Agua y desagüe</h2><div id="aguac"></div></section>
+  <section class="panel" id="luz"><h2>Electricidad</h2><div id="luzc"></div></section>
+  <section class="panel" id="estufa"><h2>Estufa</h2><div id="estufac"></div></section>
+  <section class="panel" id="compras"><h2>Compras</h2><p class="nota">Los precios quedan guardados y sirven en todas las calculadoras.</p><div id="lista"></div><div class="total"><span id="faltan">Total</span><span id="total"></span></div><div class="botones"><button class="boton fuerte" id="pasa">Pasar el total al costo de la casa</button><button class="boton" id="csv">Descargar lista (CSV)</button><button class="boton" id="imprimir">Imprimir o guardar en PDF</button></div></section>
+</div>
+<div id="toast" role="status"></div>
+<script type="module" src="/src/instal/ui.ts"></script>
+</body>
+</html>

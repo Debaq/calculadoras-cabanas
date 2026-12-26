@@ -1,0 +1,11 @@
+:root{--tinta:#25294a;--tinta2:#5b607c;--mesa:#e7e9f1;--linea:#c8ccdc;--pino:#c3d36a;--pino2:#75822a}
+.modelos{grid-template-columns:repeat(3,1fr)}
+#leyenda{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:4px 12px}
+#leyenda:empty{display:none}
+#leyenda i{display:inline-block;width:18px;height:5px;border-radius:3px;margin-right:5px;vertical-align:middle}
+#edvent{display:block;width:100%;max-width:420px;margin:0 auto}
+#edvent polygon{cursor:pointer;stroke:var(--tinta);stroke-width:.012;stroke-linejoin:round;fill:#fff}
+#edvent polygon[aria-pressed=true]{fill:#8fc3dc}
+#edvent polygon.puerta{fill:#e9d3a4;cursor:default}
+#edvent polygon:focus-visible{outline:none;stroke:var(--tiza);stroke-width:.04}
+#edvent text{font:700 .12px var(--txt);fill:var(--tinta2);text-anchor:middle}

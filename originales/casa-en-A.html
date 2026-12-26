@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Casa en A: planos y materiales</title>
+<style>
+:root{
+  color-scheme:light;
+  --tinta:#14302b; --tinta2:#54706a; --papel:#ffffff; --mesa:#e4ebe8; --linea:#c4d1cc;
+  --tiza:#1b57c4; --pino:#e2bb74; --pino2:#b98a3d; --mal:#b3261e; --ojo:#8a5a00; --bien:#1f7a4d;
+  --tit:"Avenir Next Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",sans-serif;
+  --txt:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--mesa);color:var(--tinta);font:16px/1.45 var(--txt);padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--tiza);outline-offset:2px}
+header{background:var(--tinta);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:12px}
+header svg{flex:none}
+#nombre{flex:1;min-width:0;background:none;border:0;border-bottom:1px solid #ffffff55;color:#fff;font:600 21px/1.2 var(--tit);padding:4px 0;border-radius:0}
+nav{position:fixed;z-index:5;left:0;right:0;bottom:0;background:var(--papel);border-top:1px solid var(--linea);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;min-height:56px;border:0;background:none;font:600 clamp(13px,3.75vw,16px) var(--tit);padding:0 2px;color:var(--tinta2);border-top:4px solid transparent}
+nav button[aria-selected=true]{color:var(--tinta);border-top-color:var(--pino)}
+.panel{display:none;padding:12px 12px 24px;max-width:820px;margin:0 auto}
+.panel.activo{display:block}
+h2{font:700 24px/1.15 var(--tit);margin:12px 0 4px;text-wrap:balance}
+h3{font:700 18px/1.2 var(--tit);margin:22px 0 6px}
+p{margin:0 0 10px}
+.nota{color:var(--tinta2);font-size:14px}
+/* vista 3D */
+#v3d{position:sticky;top:0;z-index:3;background:var(--mesa);margin:0 -12px;padding:0 12px 8px;border-bottom:1px solid var(--linea)}
+#v3d canvas{display:block;width:100%;height:240px;touch-action:pan-y;cursor:grab}
+.seg{display:flex;gap:0;border:1px solid var(--tinta);border-radius:6px;overflow:hidden;width:max-content;max-width:100%}
+.seg button{border:0;background:var(--papel);padding:0 12px;min-height:40px;font-size:14px}
+.seg button+button{border-left:1px solid var(--tinta)}
+.seg button[aria-pressed=true]{background:var(--tinta);color:#fff}
+.mandos{display:flex;gap:8px;align-items:center}
+.cotas{min-height:42px;padding:0 14px 0 10px;border:1px solid var(--tiza);border-radius:6px;background:var(--papel);color:var(--tiza);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.cotas::before{content:"";width:16px;height:16px;border:2px solid var(--tiza);border-radius:4px;flex:none}
+.cotas[aria-pressed=true]::before{background:var(--tiza) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.5 5 9.5 10 3' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E") center/12px no-repeat}
+.resumen{display:grid;grid-template-columns:repeat(2,1fr);gap:0 20px;margin:12px 0}
+.resumen div{padding:8px 0;border-bottom:1px solid var(--linea)}
+.resumen b{display:block;font:700 22px/1.1 var(--tit);font-variant-numeric:tabular-nums}
+.resumen span{font-size:13px;color:var(--tinta2)}
+.avisos{list-style:none;margin:12px 0;padding:0}
+.avisos li{background:#fff6df;border:1px solid #e4c57c;padding:10px 12px;margin-bottom:6px;font-size:14.5px;border-radius:6px}
+.avisos li.error{background:#fde9e7;border-color:#e3a19b}
+.avisos li b{color:var(--ojo)} .avisos li.error b{color:var(--mal)}
+/* formulario */
+details{background:var(--papel);border:1px solid var(--linea);border-radius:8px;margin-bottom:8px}
+summary{padding:13px 14px;font:700 18px var(--tit);cursor:pointer;min-height:48px}
+summary small{display:block;font:400 13.5px/1.3 var(--txt);color:var(--tinta2);margin-top:2px}
+.cuerpo{padding:2px 14px 14px}
+.campo{display:grid;grid-template-columns:1fr 124px;gap:4px 12px;align-items:center;padding:7px 0}
+.campo label{font-size:15px;line-height:1.3}
+.campo input,.campo select{width:100%;min-height:44px;border:1px solid var(--tinta2);border-radius:6px;background:#fff;padding:6px 10px;font-size:16px;font-variant-numeric:tabular-nums}
+.campo input[type=range]{grid-column:1/-1;min-height:32px;padding:0;border:0;accent-color:var(--tiza)}
+.campo.ancho{grid-template-columns:1fr}
+.boton{min-height:44px;padding:0 14px;border:1px solid var(--tinta);border-radius:6px;background:var(--papel);font-weight:600;font-size:15px}
+.boton.fuerte{background:var(--tinta);color:#fff}
+.botones{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#juego button{flex:1}
+#juego{width:100%}
+.dfila{display:grid;grid-template-columns:92px 1fr;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--linea)}
+.dfila b{font-size:14px;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-width:44px;min-height:40px;padding:0 9px;border:1px solid var(--tinta2);border-radius:20px;background:#fff;font-size:15px;font-variant-numeric:tabular-nums}
+.chip[aria-pressed=true]{background:var(--tinta);border-color:var(--tinta);color:#fff;font-weight:600}
+.chips input{width:62px;min-height:40px;border:1px dashed var(--tinta2);border-radius:20px;background:#fff;padding:0 4px;font-size:16px;text-align:center;appearance:textfield;-moz-appearance:textfield}
+.chips input::-webkit-inner-spin-button{appearance:none;margin:0}
+.vano{border-top:1px solid var(--linea);padding:10px 0}
+.vano:first-child{border-top:0}
+.vano .fila{display:grid;grid-template-columns:1fr 1fr 44px;gap:8px;margin-bottom:8px}
+.vano .cuatro{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.vano label{font-size:12.5px;color:var(--tinta2);display:block;min-width:0}
+.vano input,.vano select{width:100%;min-height:44px;border:1px solid var(--tinta2);border-radius:6px;background:#fff;padding:4px 7px;font-size:16px;color:var(--tinta)}
+.vano .quitar{border:1px solid var(--linea);background:none;border-radius:6px;font-size:20px;align-self:end;height:44px}
+/* modelos */
+.modelos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
+.modelos button{border:1px solid var(--linea);border-radius:8px;background:var(--papel);padding:8px 4px 9px;font:700 15px/1.2 var(--tit);text-align:center;min-width:0}
+.modelos button small{display:block;font:400 12px/1.3 var(--txt);color:var(--tinta2);margin-top:2px}
+.modelos button svg{display:block;width:100%;height:40px;margin-bottom:4px}
+.modelos button[aria-pressed=true]{border:2px solid var(--tinta);padding:7px 3px 8px}
+#cambios:not(:empty){background:#e4f1ea;border:1px solid #9cc8b1;border-radius:6px;padding:10px 12px;margin:12px 0;font-size:14.5px}
+#cambios ul{margin:4px 0 8px;padding-left:18px}
+.corrige .boton{white-space:nowrap;flex:none}
+.corrige{display:flex;align-items:center;gap:12px;margin:12px 0 0}
+/* proyectos y presupuesto */
+.moneda{display:grid;grid-template-columns:1fr 132px;gap:6px 12px;align-items:center;padding:6px 0}
+.moneda input,.moneda select,.nuevo input{width:100%;min-height:44px;border:1px solid var(--tinta2);border-radius:6px;background:#fff;padding:6px 10px;font-size:16px}
+.linea{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--linea);font-variant-numeric:tabular-nums}
+.linea span:last-child,.uso .val{white-space:nowrap;text-align:right}
+.linea.fuerte{font:700 19px var(--tit);border-top:2px solid var(--tinta)}
+.nuevo{display:grid;grid-template-columns:1fr auto;gap:8px;margin:10px 0}
+.proy{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:12px 0;border-top:1px solid var(--linea);align-items:start}
+.proy:first-child{border-top:0}
+.proy input{width:24px;height:24px;margin:2px 0;accent-color:var(--tiza)}
+.proy .botones{grid-column:2;margin:6px 0 0}
+.proy .boton{min-height:40px;font-size:14px}
+.compara th:first-child,.compara td:first-child{position:sticky;left:0;background:var(--papel);color:var(--tinta2);min-width:104px}
+.compara th,.compara td{padding-right:16px}
+.compara thead th{color:var(--tinta);font:700 15px/1.2 var(--tit);min-width:92px}
+.compara td.mejor{font-weight:700;color:var(--bien)}
+/* guía */
+#lienzo2{display:block;width:100%;height:270px;touch-action:pan-y;cursor:grab}
+.pasos{display:flex;gap:4px;margin:6px 0}
+.pasos button{flex:1;min-width:0;height:44px;border:0;background:none;padding:0;font:600 13px var(--tit);color:var(--tinta2);border-top:5px solid var(--linea)}
+.pasos button.hecho{border-color:var(--pino)} .pasos button[aria-current=step]{border-color:var(--tinta);color:var(--tinta);font-size:16px}
+.etapa ol{margin:6px 0 12px;padding-left:22px} .etapa ol li{margin-bottom:6px}
+.etapa ul{margin:4px 0 12px;padding:0;list-style:none} .etapa ul li{display:flex;justify-content:space-between;gap:14px;padding:6px 0;border-top:1px solid var(--linea);font-size:14.5px} .etapa ul li b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ojo{background:#fff6df;border:1px solid #e4c57c;border-radius:6px;padding:10px 12px;font-size:14.5px;margin-bottom:12px}
+.imprime{display:none}
+/* laminas */
+.lamina{background:var(--papel);border:1px solid var(--tinta);margin:0 0 16px}
+.lamina .dib{padding:8px 6px}
+.lamina svg{display:block;width:100%;max-width:640px;margin:0 auto;height:auto}
+.cajetin{display:grid;grid-template-columns:1fr auto;border-top:1px solid var(--tinta);align-items:stretch}
+.cajetin>div{padding:7px 12px}
+.cajetin b{font:700 18px/1.2 var(--tit);display:block}
+.cajetin span{font-size:12.5px;color:var(--tinta2)}
+.cajetin .num{border-left:1px solid var(--tinta);min-width:66px;text-align:center}
+.lamina .pie{display:flex;gap:8px;padding:8px 12px;border-top:1px solid var(--linea);flex-wrap:wrap}
+.lamina .pie .boton{min-height:40px;font-weight:500;font-size:14px}
+/* tablas */
+.grupo{background:var(--papel);border:1px solid var(--linea);border-radius:8px;padding:4px 14px 8px;margin-bottom:10px}
+.grupo h3{margin:10px 0 4px;display:flex;justify-content:space-between;gap:12px}
+.grupo h3 span{font:600 15px var(--txt);font-variant-numeric:tabular-nums;white-space:nowrap}
+.item{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 0;border-top:1px solid var(--linea)}
+.item .cant{font:700 18px var(--tit);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.item .det{font-size:13px;color:var(--tinta2);line-height:1.35}
+.item .precio{display:flex;align-items:center;gap:6px;justify-content:flex-end;font-size:13px;color:var(--tinta2);grid-column:1/-1}
+.item .precio input{width:112px;min-height:40px;border:1px solid var(--linea);border-radius:6px;padding:4px 8px;text-align:right;font-size:16px;color:var(--tinta);background:#fff}
+.item .precio output{min-width:88px;text-align:right;color:var(--tinta);font-variant-numeric:tabular-nums}
+.total{position:sticky;bottom:calc(60px + env(safe-area-inset-bottom));background:var(--tinta);color:#fff;border-radius:8px;padding:12px 16px;display:flex;justify-content:space-between;align-items:baseline;font:700 21px var(--tit)}
+.total{box-shadow:0 10px 0 var(--mesa)}
+@media (max-height:640px) and (max-width:999px){#v3d{position:static}}
+.total span:first-child{font-size:16px;font-weight:600}
+.desliza{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--linea);vertical-align:top}
+th{font-size:12.5px;color:var(--tinta2);font-weight:600}
+td.n,th.n{text-align:right}
+.patron{margin:10px 0}
+.patron .cab{font-size:13.5px;display:flex;justify-content:space-between}
+.tabla{display:flex;height:26px;background:repeating-linear-gradient(45deg,#fff 0 4px,#d5dedb 4px 6px);border:1px solid var(--pino2);margin-top:3px}
+.tabla i{display:block;background:var(--pino);border-right:2px solid var(--tinta);font:600 11px/24px var(--txt);text-align:center;overflow:hidden;white-space:nowrap}
+.uso{margin:10px 0}
+.uso .cab{display:flex;justify-content:space-between;gap:10px;font-size:14.5px}
+.uso .riel{height:8px;background:#dbe4e0;border-radius:4px;margin-top:4px;overflow:hidden}
+.uso .riel i{display:block;height:100%;background:var(--bien)}
+.uso.pasa .riel i{background:var(--mal)} .uso.pasa .val{color:var(--mal);font-weight:700}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--tinta);color:#fff;padding:10px 16px;border-radius:6px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.ver{opacity:1}
+@media (min-width:1000px){
+  body{padding-bottom:0;display:grid;grid-template-columns:400px 1fr;grid-template-rows:auto auto 1fr;height:100vh}
+  header{grid-column:1/-1}
+  #medidas{display:block;grid-column:1;grid-row:2/4;overflow:auto;border-right:1px solid var(--linea);margin:0;max-width:none}
+  nav{position:static;grid-column:2;grid-row:2;border-top:0;border-bottom:1px solid var(--linea)}
+  nav button[data-t=medidas]{display:none}
+  .der{grid-column:2;grid-row:3;overflow:auto}
+  #v3d canvas{height:290px}
+  .total{bottom:12px}
+}
+@media print{
+  @page{margin:12mm}
+  body{display:block;height:auto;background:#fff;padding:0}
+  header{background:none;color:#000;padding:0 0 6mm} #nombre{color:#000;border:0}
+  nav,#medidas,#proyectos,.pie,.botones,.seg,#toast,.solo{display:none!important}
+  .imprime{display:block}.imprime .etapa{break-inside:avoid}
+  .panel{display:none;padding:0;max-width:none}
+  .der{overflow:visible}
+  #planos,#materiales,#armado,#vlista,#vcortes{display:block!important}
+  #materiales,#vcortes,#armado{break-before:page}
+  .lamina,.item,.patron{break-inside:avoid}
+  .lamina svg{max-height:215mm}
+  .total{position:static;color:#000;background:none;border:1px solid #000}
+  .item .precio:has(input:placeholder-shown){display:none}
+  .item .precio input,.moneda input,.moneda select{border:0}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true"><path d="M3 30 17 3l14 27M9.5 18h15" fill="none" stroke="#e2bb74" stroke-width="4" stroke-linecap="square"/></svg>
+  <input id="nombre" aria-label="Nombre del proyecto" maxlength="60">
+</header>
+
+<section class="panel activo" id="medidas">
+  <div id="v3d">
+    <canvas id="lienzo" aria-label="Vista en tres dimensiones de la casa. Desliza hacia los lados para girarla."></canvas>
+    <div class="mandos"><div class="seg" id="capas3d">
+      <button data-c="estructura" aria-pressed="true">Estructura</button>
+      <button data-c="cubierta" aria-pressed="false">Terminada</button>
+    </div><button class="cotas" data-cotas="cotas" aria-pressed="true">Cotas</button></div>
+  </div>
+  <div class="modelos" id="modelos" role="group" aria-label="Modelos de casa"></div>
+  <div id="cambios" role="status"></div>
+  <div class="resumen" id="resumen"></div>
+  <div class="corrige" id="zcorrige" hidden><button class="boton fuerte" data-corrige>Corregir por mí</button><span class="nota">Ajusta vigas y aberturas. Puedes deshacerlo.</span></div>
+  <ul class="avisos" id="avisos"></ul>
+  <div id="form"></div>
+  <details><summary>Revisión preliminar de vigas <small id="revres"></small></summary><div class="cuerpo" id="revision"></div></details>
+  <details id="dmat"><summary>Comparar madera y acero <small>Piezas, empalmes, peso y costo con tus largos</small></summary><div class="cuerpo" id="cmat"></div></details>
+  <details id="dpeso"><summary>Peso, pilotes y suelo <small id="pesores"></small></summary><div class="cuerpo" id="peso"></div></details>
+  <div class="botones"><button class="boton" id="reiniciar">Volver a los valores iniciales</button></div>
+  <p class="nota">Los datos se guardan en este dispositivo cuando el navegador lo permite.</p>
+</section>
+
+<nav role="tablist" aria-label="Secciones">
+  <button role="tab" data-t="medidas" aria-selected="true">Medidas</button>
+  <button role="tab" data-t="planos" aria-selected="false">Planos</button>
+  <button role="tab" data-t="materiales" aria-selected="false">Materiales</button>
+  <button role="tab" data-t="armado" aria-selected="false">Armado</button>
+  <button role="tab" data-t="proyectos" aria-selected="false">Proyectos</button>
+</nav>
+
+<div class="der">
+  <section class="panel" id="planos">
+    <h2>Planos</h2>
+    <p class="nota">Cotas en metros. Son planos de anteproyecto, sin escala fija.</p>
+    <div class="botones"><button class="boton fuerte" data-imprimir>Imprimir o guardar en PDF</button><button class="cotas" data-cotas="cotasPl" aria-pressed="true">Cotas</button></div>
+    <div id="laminas"></div>
+  </section>
+  <section class="panel" id="materiales">
+    <div class="seg" id="segmat" style="margin:8px 0"><button data-m="vlista" aria-pressed="true">Lista y costos</button><button data-m="vcortes" aria-pressed="false">Plan de cortes</button></div>
+    <div id="vlista">
+      <h2>Lista de materiales</h2>
+      <p class="nota">Escribe el precio unitario de cada material. La mano de obra y los demás costos se agregan al final.</p>
+      <div class="botones">
+        <button class="boton fuerte" id="copiar">Copiar lista</button>
+        <button class="boton" id="csv">Descargar CSV</button>
+        <button class="boton" data-imprimir>Imprimir</button>
+      </div>
+      <div id="lista"></div>
+      <div class="grupo"><h3>Otros costos</h3><div id="otros"></div></div>
+      <div class="grupo"><h3>Presupuesto</h3><div id="presup"></div></div>
+      <div class="total"><span id="faltan">Total</span><span id="total">0</span></div>
+    </div>
+    <div id="vcortes" hidden>
+      <h2>Plan de cortes</h2>
+      <p class="nota">Reparte las piezas en los largos que marcaste como disponibles y usa primero lo que ya tienes. Cada corte descuenta 4 mm de sierra.</p>
+      <div id="cortesbody"></div>
+    </div>
+  </section>
+  <section class="panel" id="armado">
+    <div class="solo"><canvas id="lienzo2" aria-label="Avance de la construcción en tres dimensiones"></canvas>
+    <div class="pasos" id="pasos" role="group" aria-label="Etapas"></div>
+    <div id="etapa"></div>
+    <div class="botones"><button class="boton" id="ant">Etapa anterior</button><button class="boton fuerte" id="sig">Etapa siguiente</button></div></div>
+    <div class="imprime"><h2>Guía de armado</h2><div id="guiaimp"></div></div>
+    <p class="nota">Es una secuencia general. El orden, los refuerzos y las uniones definitivas los fija el cálculo estructural de tu proyecto.</p>
+  </section>
+  <section class="panel" id="proyectos">
+    <h2>Proyectos</h2>
+    <p class="nota">Guarda versiones de tu casa y marca las que quieras comparar con la actual.</p>
+    <div class="nuevo"><input id="nomproy" maxlength="60" aria-label="Nombre de la versión" placeholder="Nombre de esta versión"><button class="boton fuerte" id="guardaproy">Guardar</button></div>
+    <div id="listaproy"></div>
+    <div id="comparacion"></div>
+    <h3>Copia de seguridad</h3>
+    <p class="nota">Los proyectos se guardan solo en este navegador. Descarga una copia para no perderlos o para pasarlos a otro equipo.</p>
+    <div class="botones"><button class="boton" id="respaldo">Descargar copia</button><button class="boton" id="cargar">Cargar copia</button><input type="file" id="archivo" accept=".json,application/json" hidden></div>
+  </section>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* ========== DATOS ========== */
+const STD={
+  cl:{n:'Chile, cepillada seca',b:41,h:{'2x4':90,'2x6':138,'2x8':185,'2x10':230}},
+  na:{n:'Norteamérica',b:38,h:{'2x4':89,'2x6':140,'2x8':184,'2x10':235}},
+  eu:{n:'Europa',b:45,h:{'2x4':95,'2x6':145,'2x8':195,'2x10':220}}
+};
+const SECS=['2x4','2x6','2x8','2x10'];
+// Perfiles galvanizados: h en mm, Ix en cm4, Mx admisible en kgf·cm (manual de diseño del fabricante), kg/m
+const ACERO={
+  A4:{n:'2x4x0,85',h:90,ala:38,kg:1.23,I:20.2,Mx:7107},A6a:{n:'2x6x0,85',h:150,ala:40,kg:1.64,I:68.8,Mx:13564},A6b:{n:'2x6x1,0',h:150,ala:40,kg:1.94,I:80.3,Mx:16969},
+  A6c:{n:'2x6x1,6',h:150,ala:40,kg:3.06,I:124,Mx:28005},A8:{n:'2x8x1,6',h:200,ala:40,kg:3.67,I:250,Mx:42176},A10:{n:'2x10x1,6',h:250,ala:40,kg:4.64,I:495,Mx:66392},
+  U4:{n:'2x4x0,85',u:1,h:92,ala:30,kg:1,I:0,Mx:0},U6:{n:'2x6x1,0',u:1,h:153,ala:30,kg:1.65,I:0,Mx:0},U8:{n:'2x8x1,0',u:1,h:203,ala:30,kg:2.04,I:0,Mx:0}};
+const VIGASA=['A4','A6a','A6b','A6c','A8','A10'],CLAVES=[...SECS,...Object.keys(ACERO)],KN_CM=9.80665e-5,ACERO_E=203000;
+const esA=k=>k in ACERO,NOM=k=>esA(k)?`${ACERO[k].u?'canal U':'perfil C'} ${ACERO[k].n}`:k,uDe=k=>!esA(k)?k:k=='A4'?'U4':k=='A8'?'U8':k=='A10'?'A10':'U6';
+const LARGOS={m:[2.4,3.2,4,4.8,6,7.2],a:[3,4,6]};
+const JUEGOS={madera:{n:'Madera',s:{secPar:'2x10',secAlt:'2x8',secPan:'2x4',secPiso:'2x6',secMae:'2x10'}},mixta:{n:'Mixta',s:{secPar:'A6c',secAlt:'A6b',secPan:'A4',secPiso:'2x6',secMae:'2x10'}},acero:{n:'Acero',s:{secPar:'A6c',secAlt:'A6b',secPan:'A4',secPiso:'A6b',secMae:'A8'}}};
+const alto=(S,k)=>(esA(k)?ACERO[k].h:STD[S.std].h[k])/1000;
+const hay=(S,k)=>(S.disp[k]||[]).length>0||S.stock.some(x=>x.s==k&&x.n>0);
+const TIPOS=[['madera','Madera impregnada en concreto'],['concreto','Concreto vaciado en obra (tubo relleno)'],['prefab','Concreto prefabricado sobre base'],['dado','Dado prefabricado superficial']];
+// q: presión admisible en kPa (grava, arena y arcilla según tabla 1806.2 del IBC); E: rigidez del suelo en MPa, valores bajos de los rangos usuales
+const SUELOS={nose:{n:'No lo sé (valor prudente)',q:50,E:8},grava:{n:'Grava o grava arenosa',q:144,E:60},arena:{n:'Arena, o arena con limo o arcilla',q:96,E:15},arcilla:{n:'Arcilla o limo firme',q:72,E:15},roca:{n:'Roca sana',q:190,E:1000},blando:{n:'Blando, orgánico o relleno',q:0,E:3}};
+const TABLERO=1.22*2.44, SIERRA=0.004, ESP_PISO=0.018;
+const DEF={
+  nombre:'Mi casa en A',cotas:true,cotasPl:true,W:6,H:5.2,L:8,hl:2.4,La:4,dist:'dorm',Dz:2.6,wb:2.2,xEsc:-0.35,
+  std:'cl',secPar:'2x10',capas:1,sep:0.6,secPiso:'2x6',secAlt:'2x8',secMae:'2x10',secPan:'2x4',capasAlt:1,nb:4,sepPil:1.6,
+  disp:{'2x2':[3.2],'2x4':[3.2],'2x6':[3.2],'2x8':[3.2],'2x10':[3.2],A4:[6],A6a:[6],A6b:[6],A6c:[6],A8:[6],A10:[],U4:[3,6],U6:[6],U8:[6]},stock:[],
+  dPil:0.25,base:0.65,suelo:'nose',qSuelo:0,viento:0.7,nieve:0.5,
+  tipoPil:'concreto',hPil:0.5,ePil:0.6,conc:'obra',largos:'3.2, 4.0, 4.8, 6.0',
+  T:1.5,af:0.6,at:0.3,cub:'metal',anchoPanel:0.9,
+  qPiso:2.5,qAlt:2,qTecho:1.2,E:8000,fb:7,
+  merma:10,hm:1.5,rollo:30,paq:10,caja:3,clar:[],
+  vanos:[
+    {c:'F',t:'puerta',w:1.8,h:2.1,z:0,x:0},
+    {c:'F',t:'ventana',w:0.9,h:0.9,z:2.75,x:0},
+    {c:'P',t:'ventana',w:1,h:1,z:1,x:0.9},
+    {c:'P',t:'ventana',w:0.5,h:0.5,z:1.5,x:-1.1},
+    {c:'P',t:'ventana',w:0.8,h:0.8,z:2.8,x:0}
+  ]
+};
+const VT=(y,z,lados='ID')=>[...lados].map(lado=>({lado,w:.5,h:1,z,y}));
+const MODELOS=[
+ {id:'refugio',n:'Refugio',d:'Un ambiente',s:{W:4.5,H:3.9,L:5,La:0,dist:'libre',T:1.2,af:.5,at:.2,secPar:'2x8',nb:3,base:.5,clar:[],
+  vanos:[{c:'F',t:'puerta',w:.9,h:2.05,z:0,x:0},{c:'P',t:'ventana',w:1.2,h:1,z:.9,x:0}]}},
+ {id:'pareja',n:'Pareja',d:'Dormitorio y altillo',s:{}},
+ {id:'familiar',n:'Familiar',d:'Dormitorio y altillo grande',s:{W:7,H:6.3,L:10,hl:2.5,La:6,Dz:3.4,wb:2.6,xEsc:-.4,T:2,secPiso:'2x6',nb:4,clar:VT(7.5,3.3),
+  vanos:[{c:'F',t:'puerta',w:1.8,h:2.1,z:0,x:0},{c:'F',t:'ventana',w:.6,h:1.1,z:.9,x:-1.45},{c:'F',t:'ventana',w:.6,h:1.1,z:.9,x:1.45},{c:'F',t:'ventana',w:1.2,h:1.1,z:2.8,x:0},
+   {c:'P',t:'ventana',w:1.2,h:1,z:1,x:1.1},{c:'P',t:'ventana',w:.5,h:.5,z:1.5,x:-1.5},{c:'P',t:'ventana',w:1,h:1,z:3,x:0}]}},
+ {id:'grande',n:'Grande',d:'Altillo completo',s:{W:8,H:7.2,L:12,hl:2.55,La:12,Dz:4,wb:3,xEsc:-.4,T:2.5,nb:5,clar:[...VT(4,3.4),...VT(9.5,3.4)],
+  vanos:[{c:'F',t:'puerta',w:1.8,h:2.1,z:0,x:.6},{c:'F',t:'ventana',w:.7,h:1.1,z:.9,x:-1.6},{c:'F',t:'ventana',w:1.4,h:1.2,z:3.1,x:0},
+   {c:'P',t:'ventana',w:1.4,h:1,z:1,x:1.3},{c:'P',t:'ventana',w:.5,h:.5,z:1.45,x:-1.6},{c:'P',t:'ventana',w:1.2,h:1.1,z:3.1,x:0}]}}
+];
+const sec=(a=SECS,b=VIGASA)=>[...a.map(k=>[k,k+' pulgadas'+(hay(S,k)?'':' (no disponible)'),'Madera']),...b.map(k=>[k,ACERO[k].n+(hay(S,k)?'':' (no disponible)'),'Acero galvanizado'])];
+const FORM=[
+ {t:'Tamaño de la casa',abierto:true,res:(S,M)=>`${f(S.W)} × ${f(S.L)} m, ${f(S.H)} m de alto`,c:[
+  ['W','Ancho de la base',3.5,10,.1,'r'],['H','Altura hasta la cumbrera',3,9,.05,'r'],['L','Largo',3,16,.1,'r'],['_60']]},
+ {t:'Qué tienes disponible',disp:true,res:S=>{const mx=a=>Math.max(0,...a.flatMap(k=>S.disp[k]||[])),t=[];if(mx(SECS))t.push(`madera hasta ${f(mx(SECS),1)} m`);if(mx(VIGASA))t.push(`acero hasta ${f(mx(VIGASA),1)} m`);const n=suma(S.stock,x=>x.n);if(n)t.push(`${n} piezas que ya tienes`);const x=t.join(', ')||'sin largos marcados';return x[0].toUpperCase()+x.slice(1)}},
+ {t:'Altillo y distribución',res:(S,M)=>M.La>0?`Altillo de ${f(M.wl)} × ${f(M.La)} m`:'Sin altillo',c:[
+  ['La','Largo del altillo, se ajusta al marco más cercano (0 = sin altillo)',0,16,.1],['hl','Altura del piso del altillo',2.1,4.5,.05],['xEsc','Escalera: distancia al eje central',-2.5,2.5,.05],
+  ['dist','Zona posterior',[['dorm','Baño + dormitorio'],['bodega','Baño + bodega'],['libre','Sin divisiones']]],
+  ['Dz','Profundidad de la zona posterior',1.4,8,.1],['wb','Ancho del baño a nivel de piso',1.4,6,.1],['hm','Altura mínima para contar área útil',1.2,2.2,.05]]},
+ {t:'Puertas y ventanas',vanos:true,res:S=>{const p=S.vanos.filter(v=>v.t=='puerta').length,q=S.vanos.length-p;return `${p} ${p==1?'puerta exterior':'puertas exteriores'}, ${q} ${q==1?'ventana':'ventanas'}`}},
+ {t:'Ventanas de techo',clar:true,res:(S,M)=>S.clar.length?`${S.clar.length} ${S.clar.length==1?'ventana':'ventanas'}${M.clar.some(c=>c.cort.length)?', con pares cortados':', entre pares'}`:'Ninguna'},
+ {t:'Estructura',res:(S,M)=>`${M.n} marcos de ${S.capas==2?'doble ':''}${NOM(S.secPar)} cada ${f(M.sep)} m`,c:[
+  ['_mat'],
+  ['std','Medida real de la madera',Object.entries(STD).map(([k,v])=>[k,v.n])],
+  ['secPar','Pares (piezas inclinadas)',sec],['capas','Piezas por par',[[1,'Simple'],[2,'Doble']]],['sep','Separación máxima entre marcos',.3,1.5,.05],
+  ['secPiso','Vigas de piso',sec],['secAlt','Vigas del altillo',sec],['capasAlt','Piezas por viga de altillo',[[1,'Simple'],[2,'Doble']]],['secPan','Entramado de fachadas',()=>sec(['2x4','2x6'],['A4','A6a'])]]},
+ {t:'Fundación',res:(S,M)=>`${M.npil} pilotes en ${S.nb} líneas`,c:[
+  ['tipoPil','Tipo de pilote',TIPOS],['dPil','Grosor del pilote de concreto (diámetro o lado)',.15,.6,.01],['base','Ancho de la base de apoyo',.3,1.5,.05],
+  ['conc','Concreto',[['obra','Mezclado en obra'],['listo','Premezclado']]],['nb','Líneas de vigas maestras',2,7,1],['secMae','Vigas maestras (dobles)',sec],['sepPil','Separación máxima entre pilotes',1,3.5,.1],
+  ['hPil','Altura sobre el terreno',.2,3,.05],['ePil','Profundidad enterrada, con la base',.3,2,.05]]},
+ {t:'Suelo, viento y nieve',res:S=>SUELOS[S.suelo].n+(S.qSuelo>0?`, ${f(S.qSuelo,0)} kPa según estudio`:''),c:[
+  ['suelo','Tipo de suelo donde apoya',()=>Object.entries(SUELOS).map(([k,v])=>[k,v.n])],['qSuelo','Resistencia según estudio de suelo, en kPa (0 = usar la del tipo)',0,1000,5],
+  ['viento','Presión del viento (kPa)',.2,3,.05],['nieve','Nieve sobre el techo (kPa)',0,8,.05]]},
+ {t:'Techo y terraza',res:S=>({metal:'Panel metálico',teja:'Teja asfáltica',madera:'Tejuela de madera'})[S.cub]+(S.T>0?`, terraza de ${f(S.T)} m`:''),c:[
+  ['cub','Cubierta',[['metal','Panel metálico'],['teja','Teja asfáltica'],['madera','Tejuela de madera']]],
+  ['anchoPanel','Ancho útil del panel metálico',.3,1.2,.01],['af','Alero frontal',0,1.5,.05],['at','Alero posterior',0,1.5,.05],['T','Profundidad de la terraza (0 = sin terraza)',0,5,.1]]},
+ {t:'Cargas y rendimientos',res:S=>`Pérdidas ${S.merma} %`,c:[
+  ['merma','Pérdidas por cortes (%)',0,30,1],['rollo','Membrana: m² útiles por rollo',5,100,1],['paq','Aislamiento: m² por paquete',1,50,.1],['caja','Teja asfáltica: m² por paquete',1,10,.1],
+  ['qPiso','Carga total de piso (kPa)',1,6,.1],['qAlt','Carga total de altillo (kPa)',1,6,.1],['qTecho','Viento o nieve + peso del techo (kPa)',.3,6,.1],
+  ['E','Rigidez de la madera, E (MPa)',4000,16000,100],['fb','Flexión admisible (MPa)',3,25,.1]]}
+];
+
+/* ========== UTILIDADES ========== */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const f=(n,d=2)=>Number(n).toLocaleString('es',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fp=n=>Math.round(n).toLocaleString('es',{useGrouping:'always'});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const suma=(a,g=x=>x)=>a.reduce((s,x)=>s+g(x),0);
+const clon=o=>JSON.parse(JSON.stringify(o));
+const guardar=()=>{try{localStorage.setItem('casaA',JSON.stringify({S,P,B}))}catch(e){}};
+const BDEF={mon:'$',mt:'m2',mo:0,tr:0,ins:0,per:0,imp:10,tax:0};
+let S=clon(DEF),P={},B={...BDEF},Pr=[],M=null,Mat=[],capa='estructura',vistaFach={F:'acabado',P:'acabado'};
+try{const g=JSON.parse(localStorage.getItem('casaA'));if(g&&g.S){S=completa(g.S);P=g.P||{};B={...BDEF,...g.B}}}catch(e){}
+try{Pr=JSON.parse(localStorage.getItem('casaA-proy'))||[]}catch(e){}
+function completa(x){const o={...clon(DEF),...x,clar:x.clar||[],stock:x.stock||[]};if(!x.disp&&x.largos&&x.largos!=DEF.largos){const l=String(x.largos).split(/[,;]\s+|;|\s+/).map(t=>parseFloat(t.replace(',','.'))).filter(v=>v>=1&&v<=15).sort((a,b)=>a-b);if(l.length)SECS.forEach(k=>o.disp[k]=[...l])}o.disp={...clon(DEF.disp),...o.disp};return o}
+
+/* ========== PILOTES, PESO Y SUELO ========== */
+const CONC=2400,MAD=500,G9=.00981;
+function pilote(S){
+  const B=S.tipoPil=='dado'?Math.min(.6,S.base):S.base,h=S.hPil,e=S.ePil,q=Math.PI/4;
+  if(S.tipoPil=='madera'){const vc=q*e*(B*B-.0225);return{B,vEnt:q*e*B*B,d:.15,t:0,hondo:e,largo:h+e,area:q*B*B,vConc:vc,kgPieza:q*.0225*(h+e)*600,kg:q*.0225*(h+e)*600+vc*CONC}}
+  if(S.tipoPil=='dado'){const v=.4/3*(B*B+.04+.2*B),post=Math.max(0,h-.25);return{B,vEnt:.15*B*B*.8,d:.2,t:.4,hondo:.15,largo:.4,post,area:B*B,vConc:0,vPre:v,kgPieza:v*CONC,kg:v*CONC+post*.0081*600}}
+  const d=S.dPil,t=Math.max(.2,Math.ceil((B-d)/2*20-1e-6)/20),largo=h+Math.max(0,e-t),sec=S.tipoPil=='prefab'?d*d:q*d*d,v=sec*largo;
+  return{B,vEnt:B*B*t+sec*Math.max(0,e-t),d,t,hondo:e,largo,area:B*B,vConc:B*B*t+(S.tipoPil=='prefab'?0:v),vPre:S.tipoPil=='prefab'?v:0,kgPieza:v*CONC,kg:(v+B*B*t)*CONC};
+}
+function cargas(S,m){
+  const P=pilote(S),vol=k=>suma(m.piezas.filter(p=>k.includes(p.nom)),p=>p.n*p.l*m.kgm(p.s));
+  const piso=['Viga maestra (doble)','Viga de piso','Borde lateral de piso','Bloqueo entre vigas de piso','Zanca de escalera','Peldaño'],fach=['Solera inferior','Solera inclinada','Pie derecho','Jamba de vano','Dintel de vano (doble)','Alféizar','Pie derecho de tabique','Solera de tabique'];
+  const mad=suma(m.piezas,p=>p.n*p.l*m.kgm(p.s)),mp=vol(piso),mf=vol(fach),mt=mad-mp-mf;
+  const aT=m.aTecho-m.aClar,aV=suma(S.vanos,v=>v.w*v.h),aF=Math.max(0,S.W*S.H-aV),aFi=Math.max(0,m.Wi*m.Hi-aV),aTi=Math.max(0,m.Wi/m.cos*S.L-m.aClar),A=S.W*S.L;
+  const lis=aT/(S.cub=='metal'?.6:.4)*m.b*m.b*MAD,cub=aT*({metal:6,teja:12,madera:18}[S.cub]+.3)+lis,inst=m.aPiso*15;
+  // kg por zona: techo, altillo, piso y fachadas
+  const techo=mt*1.03+aT*7.2+cub+aTi*11+m.aClar*35,alt=m.aAlt*20,suelo=mp*1.03+A*(11.7+3)+m.aPiso*8+S.W*S.T*14,fac=mf*1.03+aF*(7.2+11)+aV*30+aFi*11+m.tabArea*16+inst;
+  const items=[['Estructura de madera y acero',mad*1.03],['Tableros de techo, fachadas y pisos',aT*7.2+aF*7.2+A*11.7+m.aAlt*11.7],['Cubierta y listones',cub],['Aislamiento y revestimiento interior',(aTi+aFi)*11+A*3+m.tabArea*16],['Fachadas, puertas y ventanas',aF*11+aV*30+m.aClar*35],['Piso terminado y terraza',(m.aPiso+m.aAlt)*8+S.W*S.T*14+m.aAlt*.3],['Cocina, baño e instalaciones',inst]];
+  const casa=techo+alt+suelo+fac,fund=P.kg*m.npil,qp=Math.max(0,S.qPiso-.5),qa=Math.max(0,S.qAlt-.5);
+  const uso=(qp*S.W*m.Lpl+qa*m.aAlt)/G9,nieve=S.nieve*S.W*m.LR/G9;
+  // carga por metro de viga maestra, kN/m
+  const qD=(suelo/(S.W*m.Lpl)+fac/A)*G9,tr=m.sepMae,lz=m.luzPil,kp=P.kg*G9,kn=(P.kg-P.vEnt*1600)*G9; // kn: descuenta la tierra que el concreto reemplaza
+  const dT=(techo/2/S.L+(m.La?alt/2/m.La:0))*G9,dB=dT+qD*tr/2,vB=qp*tr/2+(m.La?qa*m.wl/2:0),nB=S.nieve*S.W*m.LR/S.L/2;
+  const Fv=S.viento*S.H*m.LR,wB=Fv*(S.H/2+ESP_PISO+m.h(S.secPiso)+m.h(S.secMae)+S.hPil)/S.W/m.Lpl;
+  const borde=Math.max(dB+vB,dB+nB,dB+.75*(vB+nB+wB))*lz+kn,centro=S.nb>2?(qD+qp)*tr*lz+kn:0;
+  const N=Math.max(borde,centro),su=SUELOS[S.suelo],q=S.qSuelo>0?S.qSuelo:su.q,s=N/P.area,B=Math.sqrt(P.area),as=x=>x/P.area*B*.91*.82/su.E; // mm
+  const base1=q>0?Math.ceil(Math.sqrt(N/q*(S.tipoPil=='madera'?4/Math.PI:1))*20-1e-6)/20:null;
+  const lev=.6*wB*lz-.6*(dB*lz+kp);
+  return{P,items,casa,fund,uso,nieve,total:casa+fund+uso+nieve,borde,centro,N,q,s,u:q>0?s/q:null,as:as(N),dif:Math.abs(as(borde)-as(centro||borde)),base1,lev,empuje:Fv};
+}
+function comparaPilotes(S,m){return TIPOS.map(([k,n])=>{let c=null,ok=false,B=.3;for(;B<=(k=='dado'?.6:1.2)+.001;B+=.05){c=cargas({...S,tipoPil:k,base:B},m);if(c.u!==null&&c.u<=1){ok=true;break}}return{k,n,B,ok,c}})}
+
+/* ========== GEOMETRÍA Y CÁLCULO ========== */
+// piezas que trabajan a flexión o compresión: un empalme fuera de apoyo lleva cubrejuntas
+const UNIR=new Set(['Par','Par de alero','Refuerzo de par','Viga de altillo','Tirante superior','Zanca de escalera','Pie derecho','Pie derecho de tabique','Jamba de vano','Viga de piso','Viga maestra (doble)','Cabezal de ventana de techo','Dintel de vano (doble)']);
+function tramos(p,max){
+  if(p.paso){const n=Math.round(p.l/p.paso),u=p.l/n,k=Math.floor((max+1e-6)/u);
+    if(k>=1){const o=[];let q=n,g=p.alt&&k>1?Math.max(1,Math.floor(k/2)):k;while(q>0){const c=Math.min(g,q);o.push(c*u);q-=c;g=k}o.apoyo=true;return o}}
+  const q=Math.ceil(p.l/max-1e-6),o=Array(q-1).fill(max);let z=p.l-(q-1)*max;const mn=Math.min(max/2,p.min||.6);if(z<mn){z=mn;o[q-2]=p.l-(q-2)*max-mn}o.push(z);return o; // la unión queda cerca del extremo, donde se exige menos
+}
+// primero usa lo que ya tienes, después compra; prueba cada largo y se queda con la compra menor
+function repartir(ps,lar,propio){
+  ps=[...ps].sort((a,b)=>b.l-a.l);const max=lar[lar.length-1];let mejor=null;
+  for(const cap of lar){
+    const bs=[],st=[...propio];
+    for(const p of ps){
+      let t=bs.find(q=>q.uso+SIERRA+p.l<=q.cap+1e-6);
+      if(!t){const i=st.findIndex(l=>l>=p.l-1e-6);t=i>=0?{cap:st.splice(i,1)[0],own:true,uso:-SIERRA,ps:[]}:{cap:p.l>cap+1e-6?max:cap,uso:-SIERRA,ps:[]};bs.push(t)}
+      t.ps.push(p);t.uso+=SIERRA+p.l}
+    bs.forEach(q=>{if(!q.own)q.cap=lar.find(l=>l>=q.uso-1e-6)||max});
+    const totC=suma(bs.filter(q=>!q.own),q=>q.cap),tot=suma(bs,q=>q.cap);if(!mejor||totC<mejor.totC-1e-6)mejor={tot,totC,bs};
+  }
+  return{...mejor,util:suma(ps,p=>p.l)};
+}
+function modelo(S,rapido){
+  const st=STD[S.std],b=st.b/1000,h=k=>alto(S,k),kgm=k=>esA(k)?ACERO[k].kg:b*h(k)*MAD,av=[];
+  const error=t=>av.push({n:'error',t}),aviso=t=>av.push({n:'aviso',t});
+  const th=Math.atan2(2*S.H,S.W),sin=Math.sin(th),cos=Math.cos(th),tan=Math.tan(th),grados=th*180/Math.PI;
+  const d=h(S.secPar),Wi=S.W-2*d/sin,Hi=S.H-d/cos;
+  const anchoInt=z=>Math.max(0,Wi*(1-z/Hi)), anchoExt=z=>Math.max(0,S.W*(1-z/S.H)), altInt=x=>Math.max(0,(Wi/2-Math.abs(x))*tan);
+  const Lp=(S.W/2-b/2)/cos;                       // borde exterior del par
+  const n=Math.ceil((S.L-b)/S.sep-1e-6)+1,sep=(S.L-b)/(n-1),ys=Array.from({length:n},(_,i)=>i*sep);
+  // altillo
+  const cabe=Hi-S.hl>=.6,y0a=S.L-Math.min(S.La,S.L),yAlt=S.La>0&&cabe?ys.reduce((a,y)=>Math.abs(y-y0a)<Math.abs(a-y0a)?y:a,0):S.L,La=S.L-yAlt,dj=h(S.secAlt),zbAlt=S.hl-ESP_PISO-dj,wl=La?anchoInt(S.hl):0;
+  const ysAlt=La?ys.filter(y=>y>=yAlt-.02):[];
+  if(S.La>0&&!cabe)error('El altillo queda demasiado cerca de la cumbrera y se omitió del cálculo. Bájalo o aumenta la altura de la casa.');
+  // tirante superior
+  const zt=La?Math.min(S.hl+2,Hi-.35):Hi*.66;
+  // piso
+  const kj=Math.ceil(sep/.61-1e-6),sj=sep/kj,Lpl=S.L+S.T,nj=(n-1)*kj+1,njT=S.T>0?Math.ceil(S.T/Math.min(sj,.5)-1e-6):0;
+  const yj=[...Array.from({length:njT},(_,i)=>-S.T+i*S.T/njT),...Array.from({length:nj},(_,i)=>i*sj)];
+  const npl=Math.ceil(Lpl/S.sepPil-1e-6)+1,npil=npl*S.nb,luzPil=Lpl/(npl-1),sepMae=S.W/(S.nb-1);
+  // escalera
+  const run=S.hl/Math.tan(55*Math.PI/180),yTop=Math.max(yAlt,Math.min(run+1.1,S.L)),pel=Math.ceil(S.hl/.21),anEsc=.7,hueco=yTop>yAlt+.01;
+  const zonas=S.dist!='libre',Dz=zonas?Math.min(S.Dz,S.L-1):0,hTab=La?zbAlt:Math.min(2.4,Hi*.8),xdiv=-Wi/2+S.wb;
+  // áreas
+  const sTir=esA(S.secPar)?'A6a':'2x6',sTab=esA(S.secPan)?'A4':'2x4';
+  const m={st,b,h,kgm,sTir,sTab,th,sin,cos,tan,grados,d,Wi,Hi,anchoInt,anchoExt,altInt,Lp,n,sep,ys,La,dj,zbAlt,wl,yAlt,ysAlt,zt,kj,sj,Lpl,yj,npl,npil,luzPil,sepMae,run,yTop,pel,anEsc,hueco,zonas,Dz,hTab,xdiv,av};
+  m.aPiso=Wi*S.L; m.aPisoUtil=anchoInt(S.hm)*S.L; m.aAlt=La?wl*La-(hueco?anEsc*run:0):0; m.aAltUtil=La?anchoInt(S.hl+S.hm)*La:0;
+  m.LR=S.L+S.af+S.at; m.aTecho=2*(S.W/2/cos)*m.LR;
+  // entramado de fachadas
+  m.entr={};
+  for(const c of ['F','P']){
+    const vs=S.vanos.filter(v=>v.c==c),pz=[];
+    const alto=x=>altInt(x)-b-b/cos;
+    const poner=(x,z0,z1,k,propio)=>{let tr=[[z0,z1]];
+      for(const v of vs)if(v!==propio&&Math.abs(x-v.x)<v.w/2+b){const a=v.z-b,z=v.z+v.h+h(S.secPan);
+        tr=tr.flatMap(([p,q])=>[[p,Math.min(q,a)],[Math.max(p,z),q]]).filter(([p,q])=>q-p>.1)}
+      tr.forEach(([p,q])=>pz.push({x,z0:p,z1:q,k}))};
+    const paso=.6,k=Math.floor((Wi/2-.1)/paso);
+    for(let i=-k;i<=k;i++){
+      const x=i*paso,H=alto(x);if(H<.15)continue;
+      if(vs.some(v=>Math.abs(Math.abs(x-v.x)-v.w/2)<b*1.6))continue;      // lo reemplaza la jamba
+      poner(x,b,b+H,'Pie derecho');
+    }
+    vs.forEach(v=>{for(const s of [-1,1]){
+      const x=v.x+s*(v.w/2+b*1.5),H=alto(x);if(H>.15)poner(x,b,b+H,'Pie derecho',v);
+      poner(v.x+s*(v.w/2+b*.5),b,Math.max(v.z+v.h,b+.1),'Jamba de vano',v)}});
+    m.entr[c]=pz;
+    // validación de vanos
+    vs.forEach(v=>{
+      const lado=Math.max(Math.abs(v.x-v.w/2),Math.abs(v.x+v.w/2)),nom=`${v.t=='puerta'?'La puerta':'La ventana'} de ${f(v.w)} × ${f(v.h)} m de la fachada ${c=='F'?'frontal':'posterior'}`;
+      if(altInt(lado)<v.z+v.h+.04)error(`${nom} no cabe bajo la inclinación del techo. Redúcela, bájala o acércala al centro.`);
+      else if(La&&(c=='P'||La>=S.L-.05)&&v.z<S.hl&&v.z+v.h>zbAlt)aviso(`${nom} cruza el piso del altillo.`);
+    });
+    for(let i=0;i<vs.length;i++)for(let j=i+1;j<vs.length;j++){const a=vs[i],e=vs[j];
+      if(Math.abs(a.x-e.x)<(a.w+e.w)/2&&a.z<e.z+e.h&&e.z<a.z+a.h)error(`Hay dos aberturas superpuestas en la fachada ${c=='F'?'frontal':'posterior'}.`)}
+  }
+  // ventanas de techo
+  const bp=b*S.capas,libre=sep-bp;m.libre=libre;
+  m.clar=S.clar.map(c=>{
+    const o={...c,u0:c.z/sin,cort:[]};o.u1=o.u0+c.h;o.zt=o.u1*sin;
+    if(c.w<=libre+.001){let i=Math.round((c.y-bp/2)/sep-.5);i=Math.max(0,Math.min(n-2,i));o.y0=ys[i]+bp;o.y1=ys[i+1];o.y=(o.y0+o.y1)/2}
+    else{o.cort=ys.map((y,i)=>i).filter(i=>ys[i]<c.y+c.w/2+.02&&ys[i]+bp>c.y-c.w/2-.02);const a=o.cort[0]??1,z=o.cort[o.cort.length-1]??1;o.y0=ys[Math.max(0,a-1)]+bp;o.y1=ys[Math.min(n-1,z+1)]}
+    return o});
+  m.clar.forEach((c,i)=>{const nom=`La ventana de techo ${i+1}`;
+    if(c.cort.includes(0)||c.cort.includes(n-1)||c.y-c.w/2<0||c.y+c.w/2>S.L)error(`${nom} queda muy cerca de una fachada. Muévela hacia el centro.`);
+    else if(c.cort.length)aviso(`${nom} corta ${c.cort.length} ${c.cort.length==1?'par':'pares'}. El refuerzo necesita diseño estructural. Hasta ${f(Math.floor(libre*100)/100)} m de ancho cabe entre pares sin cortar.`);
+    if(c.zt>S.H-d/cos-.1)error(`${nom} llega demasiado cerca de la cumbrera. Bájala o acórtala.`);
+    if(La&&c.y>yAlt&&c.z<S.hl&&c.zt>zbAlt)aviso(`${nom} cruza el piso del altillo.`);
+    if(m.clar.some((e,j)=>j>i&&e.lado==c.lado&&Math.abs(e.y-c.y)<(e.w+c.w)/2&&e.u0<c.u1&&c.u0<e.u1))error('Hay dos ventanas de techo superpuestas.')});
+  m.aClar=suma(m.clar,c=>c.w*c.h);
+  // piezas de madera
+  const pz=[],add=(s,nom,c,l,corte='Recto',x={})=>{if(c>0&&l>.05)pz.push({s,nom,n:c,l:Math.ceil(l*1000-1e-6)/1000,corte,...x})};
+  add(S.secPar,'Par',2*n*S.capas,Lp,`${f(grados,1)}° arriba, ${f(90-grados,1)}° abajo`);
+  const vol=(S.af>.15)+(S.at>.15); add(sTir,'Par de alero',2*vol,Lp,`${f(grados,1)}° arriba, ${f(90-grados,1)}° abajo`);
+  add(S.secPar,'Cumbrera',1,m.LR);
+  add(sTir,'Tirante superior',n,anchoExt(zt),`${f(90-grados,1)}° en ambos extremos`);
+  m.clar.forEach(c=>{add(S.secPar,'Cabezal de ventana de techo',c.cort.length?4:2,c.y1-c.y0);if(c.cort.length)add(S.secPar,'Refuerzo de par',2,Lp,`${f(grados,1)}° arriba, ${f(90-grados,1)}° abajo`)});
+  add(S.secMae,'Viga maestra (doble)',S.nb,Lpl,'Recto',{paso:luzPil});add(S.secMae,'Viga maestra (doble)',S.nb,Lpl,'Recto',{paso:luzPil,alt:1});
+  add(S.secPiso,'Viga de piso',Math.ceil(yj.length/2),S.W-2*b,'Recto',{paso:sepMae});add(S.secPiso,'Viga de piso',Math.floor(yj.length/2),S.W-2*b,'Recto',{paso:sepMae,alt:1});
+  add(uDe(S.secPiso),'Borde lateral de piso',2,Lpl);
+  add(S.secPiso,'Bloqueo entre vigas de piso',Math.max(0,S.nb-2)*(nj-1),sj-b);
+  if(La){add(S.secAlt,'Viga de altillo',ysAlt.length*S.capasAlt,anchoExt(zbAlt),`${f(90-grados,1)}° en ambos extremos`);
+    add('2x8','Zanca de escalera',2,Math.hypot(S.hl,run),'Según pendiente de 55°');add('2x8','Peldaño',pel-1,anEsc-2*b)}
+  for(const c of ['F','P']){
+    const cu={};m.entr[c].forEach(p=>{const k=p.k+'|'+f(p.z1-p.z0);cu[k]=cu[k]||{p,n:0};cu[k].n++});
+    Object.values(cu).forEach(({p,n})=>add(S.secPan,p.k,n,p.z1-p.z0,p.k=='Pie derecho'?'Bisel superior según techo':'Recto'));
+    add(uDe(S.secPan),'Solera inferior',1,Wi);add(uDe(S.secPan),'Solera inclinada',2,Wi/2/cos);
+    S.vanos.filter(v=>v.c==c).forEach(v=>{add(S.secPan,'Dintel de vano (doble)',2,v.w+2*b);if(v.z>0)add(S.secPan,'Alféizar',1,v.w)});
+  }
+  m.tabArea=0;
+  if(zonas){
+    const med=Math.min(Wi/2,(Hi-hTab)/tan),aT=Wi*hTab-Math.pow(Wi/2-Math.max(0,(Hi-hTab)/tan),2)*tan;
+    const hD=Math.min(hTab,altInt(xdiv));m.tabArea=Math.max(0,aT)+hD*Dz;
+    const cu={};for(let x=-Math.floor(Wi/2/.6)*.6;x<Wi/2;x+=.6){const a=Math.min(hTab,altInt(x))-2*b;if(a>.15){const k=f(a);cu[k]=cu[k]||[a,0];cu[k][1]++}}
+    Object.values(cu).forEach(([a,n])=>add(sTab,'Pie derecho de tabique',n,a));
+    add(sTab,'Pie derecho de tabique',Math.ceil(Dz/.6)+4,hD-2*b);add(uDe(sTab),'Solera de tabique',2,Wi);add(uDe(sTab),'Solera de tabique',2,Dz);
+    const zona=altInt(xdiv-.92)<2.03||altInt(xdiv+.92)<2.03;
+    if(xdiv>Wi/2-.8||xdiv<-Wi/2+1)error('El ancho del baño no deja espacio para la otra habitación.');
+    else if(zona)aviso('Las puertas interiores quedan en una zona con menos de 2,00 m de altura. Cambia el ancho del baño.');
+    if(La&&yTop>S.L-Dz+.05)error('La escalera invade la zona posterior. Reduce su profundidad o acorta el altillo.');
+  }
+  // disponibilidad, empalmes y reparto en los largos que hay
+  const sinLargo=new Set();
+  m.lens=k=>{const a=[...(S.disp[k]||[])].sort((x,y)=>x-y);if(a.length)return a;const t=S.stock.filter(x=>x.s==k&&x.n>0).map(x=>x.l);if(t.length&&Math.max(...t)>=2)return[Math.max(...t)];sinLargo.add(k);return[esA(k)?6:3.2]};
+  m.empalmes=0;m.empEst=0;m.empA=0;const cub=[];
+  const libreSt={};S.stock.forEach(x=>{(libreSt[x.s]=libreSt[x.s]||[]).push(...Array(Math.max(0,x.n|0)).fill(x.l))});Object.values(libreSt).forEach(a=>a.sort((x,y)=>x-y));
+  const resv=clon(libreSt);
+  for(const p of [...pz].sort((a,b)=>b.l-a.l)){
+    const ls=m.lens(p.s),max=ls[ls.length-1];p.ent=p.n;if(p.l<=max+1e-6)continue;
+    let q=p.n;const a=resv[p.s]||[];while(q>0){const i=a.findIndex(l=>l>=p.l-1e-6);if(i<0)break;a.splice(i,1);q--} // piezas propias que alcanzan enteras
+    p.ent=p.n-q;if(!q)continue;
+    const lc=Math.max(.6,Math.ceil(h(p.s)*6*20-1e-6)/20);p.min=UNIR.has(p.nom)?lc/2:.6;p.tr=tramos(p,max);const jt=(p.tr.length-1)*q;m.empalmes+=jt;p.emp=p.tr.length;
+    if(!p.tr.apoyo&&UNIR.has(p.nom)){m.empEst+=jt;if(esA(p.s))m.empA+=jt;m.lc=m.lc||{};m.lc[p.nom]=lc;cub.push([p.s,esA(p.s)?'Refuerzo de empalme':'Cubrejunta',jt*(esA(p.s)?1:2),Math.min(lc,max),`Para ${p.nom.toLowerCase()}`])}
+  }
+  cub.forEach(c=>add(...c));pz.forEach(p=>{if(p.ent===undefined)p.ent=p.n});
+  m.piezas=pz;m.compra={};
+  if(!rapido)for(const s of CLAVES){
+    const ps=[];pz.filter(p=>p.s==s).forEach(p=>{for(let i=0;i<p.ent;i++)ps.push({l:p.l,nom:p.nom});for(let i=p.ent;i<p.n;i++)p.tr.forEach(l=>ps.push({l,nom:p.nom+' (tramo)'}))});
+    if(ps.length)m.compra[s]=repartir(ps,m.lens(s),libreSt[s]||[]);
+  }
+  if(!rapido)for(const s in m.compra){const q=m.compra[s].bs.filter(b=>!b.own).length;if(q&&!(S.disp[s]||[]).length&&!sinLargo.has(s))error(`Lo que ya tienes en ${NOM(s)} no alcanza: faltan ${q} piezas de ${f(m.lens(s)[0])} m. Marca un largo que puedas comprar o elige otra medida.`)}
+  m.lens('2x2');if(sinLargo.size)error(`No marcaste ningún largo para ${[...sinLargo].map(NOM).join(', ')}. Elige otra medida o márcalo en «Qué tienes disponible».`);
+  const vk=(ac,g)=>rapido?suma(pz.filter(p=>esA(p.s)==ac),p=>p.n*p.l*g(p.s)):suma(Object.entries(m.compra).filter(([s])=>esA(s)==ac),([s,c])=>c.tot*g(s));
+  m.volumen=vk(false,s=>b*h(s));m.kgAcero=vk(true,s=>ACERO[s].kg);m.vEq=m.volumen+m.kgAcero*.003;
+  const pPar=pz.find(p=>p.nom=='Par'),pAlt=pz.find(p=>p.nom=='Viga de altillo'),wPar=S.qTecho*sep;
+  if(pPar.tr){const lu=(La&&yAlt<.05?Math.max(S.hl,zt-S.hl):zt)/sin,mo=u=>u<lu?wPar*u*(lu-u)/2:0;let u=0,mm=0;pPar.tr.slice(0,-1).forEach(l=>{u+=l;mm=Math.max(mm,mo(u),mo(Lp-u))});
+    aviso(`Cada par mide ${f(Lp)} m y el largo máximo que marcaste en ${NOM(S.secPar)} es ${f(m.lens(S.secPar).slice(-1)[0],1)} m. Se arma con ${pPar.tr.length} tramos (${pPar.tr.map(l=>f(l)).join(' + ')} m) con ${esA(S.secPar)?'un perfil de refuerzo':'cubrejuntas'}. Esa unión debe resistir cerca de ${f(Math.max(mm,.1),1)} kN·m y necesita diseño estructural.${!esA(S.secPar)&&VIGASA.some(k=>Math.max(0,...(S.disp[k]||[]))>=Lp)?' Con perfiles de acero sale en una sola pieza.':''}`)}
+  if(pAlt&&pAlt.tr)aviso(`Las vigas del altillo miden ${f(pAlt.l)} m y también quedan empalmadas (${pAlt.tr.map(l=>f(l)).join(' + ')} m). No tienen apoyo en el medio, así que esa unión necesita diseño estructural.`);
+  // revisión preliminar
+  const rev=(id,nom,w,l,k,c,lim)=>{const l2=l*1000,mo=w*l*l/8;let uf,ei;
+    if(esA(k)){uf=mo/(c*ACERO[k].Mx*KN_CM);ei=ACERO_E*c*ACERO[k].I*1e4}else{const B=b*1000*c,H=h(k)*1000;uf=mo*1e6/(B*H*H/6)/S.fb;ei=S.E*B*H**3/12}
+    return{id,nom,l,u:Math.max(uf,5*w*l2**4/(384*ei)/(l2/lim))}};
+  m.rev=[rev('piso','Vigas de piso',S.qPiso*sj,sepMae,S.secPiso,1,360)];
+  if(La)m.rev.push(rev('alt','Vigas del altillo',S.qAlt*sep,anchoInt(S.hl-dj/2),S.secAlt,S.capasAlt,360));
+  const lz=(La&&yAlt<.05?Math.max(S.hl,zt-S.hl):zt)/sin;
+  m.rev.push(rev('par','Pares del techo',S.qTecho*sep,lz,S.secPar,S.capas,240));
+  const wB=S.qPiso*sepMae/2+(La?S.qAlt*wl/2:0)+.4*Lp,wC=S.nb>2?S.qPiso*sepMae:0;
+  m.rev.push(rev('mae','Vigas maestras',Math.max(wB,wC),luzPil,S.secMae,2,300));
+  m.rev.filter(r=>r.u>1).forEach(r=>aviso(`${r.nom}: la sección elegida queda corta para una luz de ${f(r.l)} m (uso ${f(r.u*100,0)} %). Aumenta la sección o reduce la separación.`));
+  // peso y suelo
+  const cg=m.cg=cargas(S,m);
+  if(cg.u===null)error('En suelo blando, orgánico o de relleno no se puede suponer una resistencia. Haz un estudio de suelo y escribe su resultado en «Suelo, viento y nieve».');
+  else if(cg.u>1)aviso(`Suelo: cada pilote apoya con ${f(cg.s,0)} kPa y el terreno admite ${f(cg.q,0)} kPa. Ensancha la base de apoyo, agrega pilotes o acércalos.`);
+  if(cg.u!==null&&(cg.as>25||cg.dif>12))aviso(`El hundimiento estimado llega a ${f(cg.as,0)} mm. Reparte la carga en más pilotes o en bases más anchas.`);
+  if(cg.P.t>S.ePil-.05&&S.tipoPil!='dado')error(`La base de ${f(cg.P.t)} m de espesor no cabe en ${f(S.ePil)} m de profundidad. Profundiza los pilotes.`);
+  if(cg.lev>0)aviso(`Viento: puede levantar cada pilote del borde con cerca de ${fp(Math.ceil(cg.lev/G9/10)*10)} kg más de lo que lo retiene el peso. Necesitas anclajes calculados${S.tipoPil=='dado'?', y un dado superficial no los ofrece':' o pilotes más pesados y profundos'}.`);
+  if(S.tipoPil=='dado'&&S.hPil>.8)aviso('Los dados superficiales no son adecuados para una casa tan elevada: no resisten bien el empuje lateral.');
+  // otros avisos
+  if(Hi<2.2)error('La altura interior es insuficiente para habitar la planta baja.');
+  if(grados<45)aviso(`El techo tiene ${f(grados,0)}° de inclinación. Una casa en A suele estar entre 50° y 65°.`);
+  if(grados>70)aviso(`El techo tiene ${f(grados,0)}° de inclinación. Tan empinado, se pierde mucho espacio interior.`);
+  if(La){
+    if(zbAlt<2.05)aviso(`Bajo las vigas del altillo quedan ${f(zbAlt)} m libres. Sube el altillo para tener al menos 2,10 m.`);
+    if(Hi-S.hl<1.4)aviso(`El altillo tiene solo ${f(Math.max(0,Hi-S.hl))} m de altura en el centro.`);
+    const hE=altInt(S.xEsc)-S.hl;m.hEsc=hE;
+    if(hE<1.6)aviso(`Al llegar al altillo por la escalera hay ${f(Math.max(0,hE))} m de altura. Acércala al eje central.`);
+    if(sep>.62)aviso('Con marcos a más de 0,61 m, el piso del altillo necesita un tablero más grueso o vigas intermedias.');
+  }
+  return m;
+}
+
+function materiales(S,M){
+  const k=1+S.merma/100,aT=M.aTecho-M.aClar,g=[],G=t=>{const o={t,i:[]};g.push(o);return(id,nom,c,u,det='')=>{if(c>0)o.i.push({id,nom,c:u=='un'||u=='kg'||u=='rollos'||u=='paquetes'||u=='sacos'?Math.ceil(c-1e-6):Math.ceil(c*10-1e-6)/10,u,det})}};
+  let a=G('Fundación');const Pz=pilote(S),kgP=fp(Math.round(Pz.kgPieza)),cm=x=>f(x*100,0);
+  if(S.tipoPil=='madera'){a('pil','Pilote de madera impregnada, Ø 15 cm',M.npil,'un',`Largo mínimo ${f(Pz.largo)} m cada uno`);conc(`Relleno de hoyos de ${cm(Pz.B)} cm de diámetro`)}
+  else if(S.tipoPil=='concreto'){
+    conc(`Pilotes de Ø ${cm(Pz.d)} cm con base de ${cm(Pz.B)} × ${cm(Pz.B)} × ${cm(Pz.t)} cm`);a('mold',`Tubo de molde Ø ${cm(Pz.d)} cm`,M.npil*Pz.largo*1.05,'m',`${f(Pz.largo)} m por pilote`);
+    a('fe10','Barra de acero 10 mm',M.npil*(4*(Pz.largo+Pz.t+.3)+6*Pz.B)*1.1,'m','4 barras por pilote y parrilla en la base');a('fe6','Barra de acero 6 mm para estribos',M.npil*Math.ceil(Pz.largo/.2)*(Math.PI*Math.max(.08,Pz.d-.1)+.12)*1.1,'m','Estribos cada 20 cm');
+  }else if(S.tipoPil=='prefab'){a('ppre',`Pilote prefabricado de concreto de ${cm(Pz.d)} × ${cm(Pz.d)} cm`,M.npil,'un',`Largo ${f(Pz.largo)} m, cerca de ${kgP} kg cada uno`);conc(`Bases de ${cm(Pz.B)} × ${cm(Pz.B)} × ${cm(Pz.t)} cm`);a('fe10','Barra de acero 10 mm',M.npil*6*Pz.B*1.1,'m','Parrilla en cada base')}
+  else{a('dado',`Dado prefabricado de concreto, base de ${cm(Pz.B)} × ${cm(Pz.B)} cm`,M.npil,'un',`40 cm de alto, cerca de ${kgP} kg cada uno`);a('grac','Grava compactada bajo los dados',M.npil*Math.pow(Pz.B+.2,2)*.1*k,'m³','Capa de 10 cm');if(Pz.post>.05)a('post','Poste de madera impregnada de 9 × 9 cm',M.npil*Pz.post*k,'m',`${f(Pz.post)} m por dado`)}
+  a('anc','Anclaje metálico de viga a pilote',M.npil,'un','Debe resistir el levantamiento por viento');
+  function conc(d){const v=M.npil*Pz.vConc*k;if(S.conc=='listo')return a('conc','Concreto premezclado',v,'m³',d);
+    const t=`${d}. Para ${f(v,1)} m³ de concreto`;a('cem','Cemento en sacos de 25 kg',v*300/25,'sacos',t+', a 300 kg por m³');a('are','Arena',v*.5,'m³');a('gra','Grava',v*.8,'m³')}
+  const largo=l=>f(l,Math.abs(l*10-Math.round(l*10))>1e-6?2:1);
+  a=G('Estructura');
+  for(const s of CLAVES){const c=M.compra[s];if(!c)continue;const A=ACERO[s],cs=[...new Set(c.bs.map(q=>q.cap))].sort((x,y)=>x-y),nom=A?`${A.u?'Canal U':'Perfil C'} galvanizado ${A.n}`:`Madera ${s}`,det=A?`${A.h} × ${A.ala} mm, ${f(A.kg)} kg/m`:`Sección real ${M.st.b} × ${M.st.h[s]} mm`;
+    for(const l of cs){const q=c.bs.filter(q=>q.cap==l&&!q.own).length,o=c.bs.filter(q=>q.cap==l&&q.own).length;
+      a(`m${s}-${l}`,`${nom} de ${largo(l)} m`,q,'un',det);if(o)g[g.length-1].i.push({id:`o${s}-${l}`,nom:`${nom} de ${largo(l)} m`,c:o,u:'un',det:'Ya lo tienes, no se compra',own:true})}}
+  const l2=M.lens('2x2').slice(-1)[0];
+  a('lis2-'+l2,'Listón 2x2 de '+largo(l2)+' m',M.aTecho/(S.cub=='metal'?.6:.4)*k/l2,'un',S.cub=='metal'?'Apoyo de cubierta cada 60 cm':'Ventilación bajo cubierta cada 40 cm');
+  const aV=suma(S.vanos,v=>v.w*v.h),aF=Math.max(0,S.W*S.H-aV),aFi=Math.max(0,M.Wi*M.Hi-aV);
+  a=G('Tableros');
+  a('osbt','Tablero estructural 11 mm (1,22 × 2,44 m), techo',aT*k/TABLERO,'un',`${f(aT,1)} m² de techo`);
+  a('osbf','Tablero estructural 11 mm (1,22 × 2,44 m), fachadas',aF*k/TABLERO,'un',`${f(aF,1)} m² sin aberturas`);
+  a('ter','Tablero de piso 18 mm (1,22 × 2,44 m)',(S.W*S.L+M.aAlt)*k/TABLERO,'un','Planta baja y altillo');
+  a=G('Cubierta');
+  a('mem','Membrana impermeable transpirable',(M.aTecho+aF)*1.1/S.rollo,'rollos',`Techo y fachadas, rollos de ${f(S.rollo,0)} m² útiles, 10 % de traslape`);
+  const lc=S.W/2/M.cos;
+  if(S.cub=='metal'){a('pan','Panel metálico',2*Math.ceil(M.LR/S.anchoPanel-1e-6),'un',`Largo ${f(lc+.05)} m, ancho útil ${f(S.anchoPanel)} m`);a('tor','Tornillo autoperforante con arandela',M.aTecho*8*k,'un','8 por m²')}
+  else if(S.cub=='teja'){a('tej','Teja asfáltica',aT*k/S.caja,'paquetes',`${f(aT,1)} m² más pérdidas. Revisa el límite de pendiente del fabricante.`);a('cla','Clavo para teja',M.aTecho*.15,'kg','Con pendiente fuerte se usan 6 clavos por teja')}
+  else{a('tejm','Tejuela de madera',aT*k,'m²','Superficie a cubrir más pérdidas');a('clm','Clavo inoxidable para tejuela',M.aTecho*.12,'kg')}
+  a('cum','Remate de cumbrera',M.LR*1.1,'m');a('rem','Remate lateral de techo',4*lc*1.1,'m');a('got','Cortagotera inferior',2*M.LR*1.1,'m');
+  a=G('Fachadas y aberturas');a('sid','Revestimiento exterior',aF*k,'m²','Fachadas frontal y posterior');
+  const cu={};S.vanos.forEach(v=>{const id=`${v.t}-${v.w}-${v.h}`;(cu[id]=cu[id]||{v,n:0}).n++});
+  Object.entries(cu).forEach(([id,{v,n}])=>a(id,`${v.t=='puerta'?'Puerta exterior':'Ventana'} de ${f(v.w)} × ${f(v.h)} m`,n,'un'));
+  const ct={};M.clar.forEach(v=>{const id=`vt-${v.w}-${v.h}`;(ct[id]=ct[id]||{v,n:0}).n++});
+  Object.entries(ct).forEach(([id,{v,n}])=>a(id,`Ventana de techo de ${f(v.w)} × ${f(v.h)} m`,n,'un'));a('tap','Kit de tapajuntas para ventana de techo',M.clar.length,'un','Del mismo fabricante de la ventana y compatible con la cubierta y su inclinación');
+  a('mol','Marco y sello perimetral de aberturas',suma(S.vanos,v=>2*(v.w+v.h))*k,'m');
+  a=G('Aislamiento');const pk=(id,nom,ar)=>a(id,nom,ar*1.05/S.paq,'paquetes',`${f(ar,1)} m², paquetes de ${f(S.paq,1)} m²`);
+  const aTi=2*(M.Wi/2/M.cos)*S.L-M.aClar;pk('ait','Aislamiento de techo',aTi);pk('aif','Aislamiento de fachadas',aFi);pk('aip','Aislamiento de piso',S.W*S.L);
+  if(esA(S.secPar))a('rig','Aislamiento rígido continuo de 30 mm',M.aTecho*1.05,'m²','Sobre los perfiles, bajo la cubierta: corta el paso del frío por el acero y evita condensación');
+  a('bar','Barrera de vapor',(aTi+aFi)*1.1,'m²','Cara interior de techo y fachadas');
+  a=G('Interior');a('rev','Revestimiento interior de techo y fachadas',(aTi+aFi)*k,'m²');
+  a('tab','Revestimiento de tabiques, dos caras',M.tabArea*2*k,'m²');if(M.zonas)a('pint','Puerta interior de 0,80 × 2,00 m',2,'un');
+  a('pis','Piso terminado',(M.aPiso+M.aAlt)*k,'m²','Planta baja y altillo');if(M.La)a('bara','Baranda de altillo',(M.yAlt>.05?M.wl:0)+(M.hueco?2*M.run+M.anEsc:0),'m');
+  if(S.T>0){a=G('Terraza');a('dec','Tabla para terraza',S.W*S.T*k,'m²');if(S.hPil>.6)a('bart','Baranda de terraza',S.W+2*S.T,'m','Descuenta el acceso')}
+  a=G('Uniones y fijaciones (estimado)');
+  a('pcu',esA(S.secPar)?'Placa de acero de unión en cumbrera':'Placa de unión en cumbrera',M.n*2,'un','Una por cara de cada marco');a('ppi','Conector de par a piso',M.n*2,'un','Debe resistir empuje y levantamiento por viento');
+  if(!esA(S.secPar))a('per','Perno M12 con tuerca y arandelas',(M.n+M.ysAlt.length)*4+(M.empEst-M.empA)*8,'un',M.empEst>M.empA?'2 por extremo en tirantes y altillo, 8 por empalme con cubrejuntas':'2 por extremo en tirantes y vigas de altillo');
+  a('esq','Soporte metálico para viga de piso',M.yj.length*2,'un');
+  const empS=M.empalmes-M.empEst;a('emp','Placa para empalme sobre apoyo',empS*2,'un',`${empS} empalmes sobre pilote, viga o solera. Altérnalos entre piezas vecinas.`);
+  const pA=suma(M.piezas.filter(p=>esA(p.s)),p=>p.n),aA=esA(S.secPar)?M.aTecho:0,aFA=esA(S.secPan)?aF:0;
+  a('autop','Tornillo autoperforante N° 10 para unir perfiles',pA*8+M.empA*24,'un','8 por pieza y 24 por empalme');a('tbro','Tornillo punta broca para tablero sobre perfil',(aA+aFA)*20,'un','20 por m²');
+  a('clv','Clavo estructural',(M.aTecho-aA+aF-aFA+S.W*S.L+M.aAlt)*.12+M.volumen*5,'kg','Tableros y armado');a('torn','Tornillo para piso y revestimiento',(M.aPiso+M.aAlt+aTi+aFi)*14,'un','14 por m² aproximado');
+  return g.filter(o=>o.i.length);
+}
+
+/* ========== DIBUJO SVG ========== */
+const colS=(k,a=C.p)=>esA(k)?'#c3ced4':a;
+const C={t:'#14302b',g:'#8aa09a',tz:'#1b57c4',p:'#e2bb74',p2:'#8d6526',v:'#cfe3ee',m:'#eef3f1',s:'#cbbf9f'};
+function hoja(x0,x1,y0,y1,pad,cw){
+  const px=11,U=100,w=(x1-x0)*U,fs=px*w/(cw-px*(pad.l+pad.r)),u=fs/px,o=[],q=n=>+(n*U).toFixed(1);
+  const st=(c,sw,extra)=>`stroke="${c||C.t}" stroke-width="${+((sw||1)*u).toFixed(2)}"${extra||''}`;
+  const dash=(a)=>a?` stroke-dasharray="${a.map(z=>+(z*u).toFixed(1)).join(' ')}"`:'';
+  const no=c=>c===C.tz&&!S.cotasPl;
+  const g={o,u,fs,mt:px=>px*u/U,
+    ln(a,b,c,d,col,sw,da){if(no(col))return;o.push(`<line x1="${q(a)}" y1="${q(b)}" x2="${q(c)}" y2="${q(d)}" ${st(col,sw,dash(da))}/>`)},
+    rc(x,y,w,h,fill,col,sw,da){if(w<0){x+=w;w=-w}if(h<0){y+=h;h=-h}o.push(`<rect x="${q(x)}" y="${q(y)}" width="${q(w)}" height="${q(h)}" fill="${fill||'none'}" ${col===null?'':st(col,sw,dash(da))}/>`)},
+    pl(p,fill,col,sw,da){o.push(`<polygon points="${p.map(a=>q(a[0])+','+q(a[1])).join(' ')}" fill="${fill||'none'}" ${col===null?'':st(col,sw,dash(da))} stroke-linejoin="round"/>`)},
+    ci(x,y,r,fill,col,sw){o.push(`<circle cx="${q(x)}" cy="${q(y)}" r="${q(r)}" fill="${fill||'none'}" ${col===null?'':st(col,sw)}/>`)},
+    pa(d,fill,col,sw,da){if(no(col))return;o.push(`<path d="${d.replace(/-?\d+(\.\d+)?/g,n=>q(+n))}" fill="${fill||'none'}" ${st(col,sw,dash(da))}/>`)},
+    tx(x,y,t,{c=C.t,a='middle',r=0,s=1,b=0,dy=0}={}){if(no(c))return;const X=q(x),Y=+(y*U+dy*fs).toFixed(1);o.push(`<text x="${X}" y="${Y}" fill="${c}" font-size="${+(fs*s).toFixed(1)}" text-anchor="${a}" dominant-baseline="central"${b?' font-weight="700"':''}${r?` transform="rotate(${r} ${X} ${Y})"`:''} stroke="#fff" stroke-width="${+(3*u).toFixed(1)}" stroke-linejoin="round" paint-order="stroke">${esc(t)}</text>`)},
+    dh(a,b,y,niv,t){const Y=y+niv*2*fs/U,s=Math.sign(niv),k=4*u/U;g.ln(a,y+s*k,a,Y+s*k,C.tz,.5);g.ln(b,y+s*k,b,Y+s*k,C.tz,.5);g.ln(a,Y,b,Y,C.tz,.9);
+      for(const x of [a,b])g.ln(x-k,Y+k,x+k,Y-k,C.tz,1.5);g.tx((a+b)/2,Y,t||f(Math.abs(b-a)),{c:C.tz,dy:-.72})},
+    dv(a,b,x,niv,t){const X=x+niv*2*fs/U,s=Math.sign(niv),k=4*u/U;g.ln(x+s*k,a,X+s*k,a,C.tz,.5);g.ln(x+s*k,b,X+s*k,b,C.tz,.5);g.ln(X,a,X,b,C.tz,.9);
+      for(const y of [a,b])g.ln(X-k,y+k,X+k,y-k,C.tz,1.5);g.tx(X-.72*fs/U,(a+b)/2,t||f(Math.abs(b-a)),{c:C.tz,r:-90})},
+    fin(){const X=x0*U-pad.l*fs,Y=y0*U-pad.t*fs,Wd=w+(pad.l+pad.r)*fs,Hd=(y1-y0)*U+(pad.t+pad.b)*fs;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${X.toFixed(1)} ${Y.toFixed(1)} ${Wd.toFixed(1)} ${Hd.toFixed(1)}" font-family="Arial Narrow, Roboto Condensed, Helvetica, Arial, sans-serif" role="img">${o.join('')}</svg>`}};
+  return g;
+}
+function cama(g,x,y,w,l,dir){ // dir: cabecera arriba 'a' o derecha 'd'
+  g.rc(x,y,w,l,'#fff',C.g,1);
+  if(dir=='a'){for(const i of [0,1])g.rc(x+w*(.08+i*.46),y+l*.05,w*.38,l*.16,C.m,C.g,.8);g.ln(x,y+l*.3,x+w,y+l*.3,C.g,.8)}
+  else{for(const i of [0,1])g.rc(x+w*.79,y+l*(.08+i*.46),w*.16,l*.38,C.m,C.g,.8);g.ln(x+w*.7,y,x+w*.7,y+l,C.g,.8)}
+}
+function planta(cw){
+  const {W,L,T}=S,m=M,v=y=>L-y,g=hoja(-W/2,W/2,-S.at,L+Math.max(T,S.af),{l:5,r:5,t:3.2,b:3.4},cw),wi=m.Wi/2,e=m.h(S.secPan);
+  if(T>0){g.rc(-W/2,v(0),W,T,'#f6f0e3',C.p2,1);for(let y=.14;y<T;y+=.14)g.ln(-W/2,v(-y),W/2,v(-y),C.s,.5)}
+  g.rc(-W/2,0,W,L,'#fff',C.t,1);
+  g.rc(-W/2,0,W/2-wi,L,C.m,C.g,.6);g.rc(wi,0,W/2-wi,L,C.m,C.g,.6);
+  m.ys.forEach(y=>{for(const s of [-1,1])g.rc(s*W/2,v(y+m.b*S.capas),-s*(W/2-wi),m.b*S.capas,colS(S.secPar),C.p2,.6)});
+  // límite de altura útil
+  const xu=m.anchoInt(S.hm)/2;for(const s of [-1,1])g.ln(s*xu,v(e),s*xu,v(L-e),C.g,.8,[5,4]);
+  // muros con vanos
+  for(const c of ['F','P']){
+    const y0=c=='F'?0:L-e;g.rc(-wi,v(y0+e),2*wi,e,C.t,C.t,.6);
+    S.vanos.filter(q=>q.c==c&&(q.t=='puerta'||q.z<1.7)).forEach(q=>{
+      const x=q.x-q.w/2;g.rc(x,v(y0+e),q.w,e,'#fff',C.t,.8);
+      if(q.t=='puerta'){const dob=q.w>1.2,r=dob?q.w/2:q.w,yb=c=='F'?e:L-e,dn=c=='F'?-1:1,sw=c=='F'?1:0;
+        g.pa(`M ${x} ${v(yb)} L ${x} ${v(yb)+dn*r} A ${r} ${r} 0 0 ${sw} ${x+r} ${v(yb)}`.replace(/ 0 0 (\d) /,(_,s)=>` 0 0 ${s/100} `),'none',C.t,.9);
+        if(dob)g.pa(`M ${x+q.w} ${v(yb)} L ${x+q.w} ${v(yb)+dn*r} A ${r} ${r} 0 0 ${(1-sw)/100} ${x+r} ${v(yb)}`,'none',C.t,.9)}
+      else{g.rc(x,v(y0+e),q.w,e,C.v,C.t,.8);g.ln(x,v(y0+e/2),x+q.w,v(y0+e/2),C.t,.8)}
+    });
+  }
+  const yz=L-m.Dz,t=.11;let cocX=null,cocY=0;
+  if(m.zonas){
+    const yb=v(L-e);
+    // ducha, inodoro, lavamanos
+    const xd=m.xdiv,sx=xd-t/2-.82;g.rc(sx,yb+.03,.8,.8,'#fff',C.g,1);g.ln(sx,yb+.03,sx+.8,yb+.83,C.g,.6);g.ln(sx+.8,yb+.03,sx,yb+.83,C.g,.6);
+    const xi=Math.max(-wi+.62,sx-.35);if(sx-xi>.25){g.rc(xi-.19,yb+.03,.38,.18,'#fff',C.g,1);g.ci(xi,yb+.42,.19,'#fff',C.g,1)}
+    if(m.Dz>1.7){g.rc(xi-.28,v(yz)-t/2-.44,.5,.4,'#fff',C.g,1);g.ci(xi-.03,v(yz)-t/2-.24,.13,C.m,C.g,.8)}
+    if(S.dist=='dorm'){const lb=1.9,wbd=1.4,xb=wi-.3-lb;if(xb>xd+.15&&m.Dz>1.8)cama(g,xb,yb+Math.max(.05,(m.Dz-e-wbd)/2-.15),lb,wbd,'d')}
+    // tabiques con puertas de 0,80
+    const p1=xd-.1-.8,p2=xd+.1;
+    for(const [a,b] of [[-wi,p1],[p1+.8,p2],[p2+.8,wi]])if(b>a)g.rc(a,v(yz)-t/2,b-a,t,C.t,C.t,.5);
+    g.rc(xd-t/2,yb,t,m.Dz-e,C.t,C.t,.5);
+    for(const [x,s] of [[p1,0],[p2,0]]){const Y=v(yz);g.pa(`M ${x} ${Y} L ${x} ${Y-.8} A 0.8 0.8 0 0 0.01 ${x+.8} ${Y}`,'none',C.t,.9)}
+    cocX=p2+.95;cocY=v(yz)+t/2;
+  }else{cocX=.3;cocY=v(L-e)}
+  const cocF=wi-.9/m.tan;if(cocF-cocX>1.1){g.rc(cocX,cocY,cocF-cocX,.6,'#fff',C.g,1);g.rc(cocX+.12,cocY+.12,.42,.34,C.m,C.g,.8);
+    for(const i of [0,1])for(const j of [0,1])g.ci(cocF-.45+i*.25,cocY+.18+j*.24,.08,'none',C.g,.8)}
+  // estar
+  const libre=(m.La?Math.min(m.yAlt,L-m.Dz):L-m.Dz);
+  if(libre>2.3){const xs=wi-.85;g.rc(xs-.5,v(e+.5)-1.8,.85,1.8,'#fff',C.g,1);g.rc(xs+.13,v(e+.5)-1.8,.22,1.8,C.m,C.g,.8);g.ln(xs-.5,v(e+.5)-.9,xs+.13,v(e+.5)-.9,C.g,.8);g.rc(xs-1.25,v(e+.5)-1.35,.45,.9,'#fff',C.g,1)}
+  if(m.La){
+    g.ln(-wi,v(m.yAlt),wi,v(m.yAlt),C.t,1,[9,3,2,3]);
+    const x=S.xEsc-m.anEsc/2,y0=v(m.yTop);g.rc(x,y0,m.anEsc,m.run,'#fff',C.t,1);
+    for(let i=1;i<m.pel;i++)g.ln(x,y0+m.run*i/m.pel,x+m.anEsc,y0+m.run*i/m.pel,C.t,.6);
+    g.ln(S.xEsc,y0+m.run,S.xEsc,y0+.12,C.t,1);g.pl([[S.xEsc,y0+.04],[S.xEsc-.07,y0+.2],[S.xEsc+.07,y0+.2]],C.t,null);g.tx(S.xEsc,y0+m.run,'Sube',{dy:.85,s:.85});
+    if(m.yAlt>.4)g.tx(-wi,v(m.yAlt),'Borde del altillo',{a:'start',dy:.8,s:.8});
+  }
+  m.clar.filter(c=>c.z<S.hl||!m.La||c.y<m.yAlt).forEach(c=>planClar(g,c,v));
+  // nombres
+  if(m.zonas){const ym=v(yz)-m.Dz*.42,xb=(-wi+m.xdiv)/2+.05;g.tx(xb,ym,'Baño',{b:1});g.tx(xb,ym,f((m.xdiv+wi)*m.Dz,1)+' m²',{dy:1.1,s:.85});
+    const cama_=S.dist=='dorm'&&wi-2.2>m.xdiv+.15&&m.Dz>1.8,xo=cama_?wi-2.2+.67:(m.xdiv+wi)/2;const yo=cama_?m.h(S.secPan)+Math.max(.05,(m.Dz-m.h(S.secPan)-1.4)/2-.15)+.6:ym;g.tx(xo,yo,S.dist=='dorm'?'Dormitorio':'Bodega',{b:1,s:.88});g.tx(xo,yo,f((wi-m.xdiv)*m.Dz,1)+' m²',{dy:1.1,s:.85})}
+  const ye=v(Math.max(.9,libre*.55)),xe=-wi*.62;g.tx(xe,ye,'Estar',{b:1});g.tx(xe,ye,f(m.Wi*(L-m.Dz),1)+' m²',{dy:1.1,s:.85});
+  if(T>.6)g.tx(0,v(-T/2),`Terraza ${f(W*T,1)} m²`,{b:1});
+  g.rc(-W/2,-S.at,W,m.LR,'none',C.g,.8,[3,3]);
+  g.dh(-wi,wi,-S.at,-1,f(m.Wi)+' interior');g.dh(-W/2,W/2,L+Math.max(T,S.af),1);
+  g.dv(0,L,-W/2,-1.7);if(T>0)g.dv(L,L+T,-W/2,-1.7);
+  if(m.zonas){g.dv(0,v(yz),W/2,1.2);g.dv(v(yz),L,W/2,1.2)}
+    return g.fin();
+}
+function plantaAlt(cw){
+  const {W,L}=S,m=M,v=y=>L-y,w=m.wl/2,g=hoja(-W/2,W/2,0,L,{l:5,r:3,t:3.2,b:3.4},cw);
+  g.rc(-W/2,0,W,L,C.m,C.g,.8,[4,3]);
+  m.ys.forEach(y=>{for(const s of [-1,1])g.rc(s*W/2,v(y+m.b),-s*(W/2-w),m.b,'#f3e3c3',C.s,.5)});
+  if(m.yAlt>.02){g.rc(-w,v(m.yAlt),2*w,m.yAlt,'#fff',C.g,.8);g.ln(-w,v(m.yAlt),w,L,C.g,.5);g.ln(w,v(m.yAlt),-w,L,C.g,.5);if(m.yAlt>1.2)g.tx(0,v(m.yAlt*.28),'Vacío a planta baja',{s:.9})}
+  g.rc(-w,0,2*w,m.La,'#fff',C.t,1.6);
+  const xu=m.anchoInt(S.hl+S.hm)/2;if(xu>.1)for(const s of [-1,1])g.ln(s*xu,0,s*xu,m.La,C.g,.8,[5,4]);
+  const bw=Math.min(1.6,m.wl-.5);if(bw>=.9&&m.La>2.3)cama(g,-bw/2,.2,bw,2,'a');
+  const x=S.xEsc-m.anEsc/2,y0=v(m.yTop);g.rc(x,y0,m.anEsc,m.run,'#fff',C.t,1);for(let i=1;i<m.pel;i++)g.ln(x,y0+m.run*i/m.pel,x+m.anEsc,y0+m.run*i/m.pel,C.t,.5);
+  if(m.hueco)g.rc(x,y0,m.anEsc,m.run,'none',C.t,2);
+  else for(const [a,b] of [[-w,x],[x+m.anEsc,w]])if(b>a){g.ln(a,v(m.yAlt),b,v(m.yAlt),C.t,3)}
+  m.clar.filter(c=>c.zt>S.hl).forEach(c=>planClar(g,c,v));
+  g.tx(S.xEsc,y0+m.run,'Baja',{dy:.8,s:.85});
+  g.tx(0,Math.min(m.La*.78,m.La-.3),`Altillo ${f(m.aAlt,1)} m²`,{b:1});
+  g.dh(-w,w,0,-1);g.dh(-W/2,W/2,L,1);g.dv(0,m.La,-W/2,-1.7);if(m.yAlt>.3)g.dv(m.La,L,-W/2,-1.7);
+  return g.fin();
+}
+function base(g,x0,x1){ // terreno
+  const z=ZT();g.ln(x0,z,x1,z,C.t,1.8);for(let x=x0;x<x1-.05;x+=.3)g.ln(x+.12,z,x,z+.12,C.g,.7);
+}
+const ZT=()=>ESP_PISO+M.h(S.secPiso)+M.h(S.secMae)+S.hPil; // profundidad del terreno bajo el piso
+function parPoly(s,z0=0){const m=M,W=S.W;return[[s*W/2,0],[s*m.b/2,-(S.H-m.b/2*m.tan)],[s*m.b/2,-(S.H-m.b/2*m.tan-m.d/m.cos)],[s*m.Wi/2,0]]}
+function dibPil(g,x,z0,zt,bajo){ // z0: bajo la viga; zt: terreno
+  const P=M.cg.P,col=S.tipoPil=='madera'?C.p:'#cfd6d3',b=P.B/2;
+  if(S.tipoPil=='dado'){const y=zt+.15;if(P.post>0)g.rc(x-.045,z0,.09,y-.4-z0,C.p,C.t,.8);if(bajo)g.rc(x-b-.1,y,2*b+.2,.1,'#ddd6c4',C.g,.7);g.pl([[x-.1,y-.4],[x+.1,y-.4],[x+b,y],[x-b,y]],col,C.t,.8);return}
+  if(bajo){if(S.tipoPil=='madera')g.rc(x-b,zt,2*b,S.ePil,'#e3e7e5',C.g,.7);else g.rc(x-b,zt+S.ePil-P.t,2*b,P.t,'#cfd6d3',C.t,.8)}
+  g.rc(x-P.d/2,z0,P.d,zt-z0+(bajo?Math.max(0,S.ePil-P.t):0),col,C.t,.8);
+}
+function corte(cw){
+  const {W,H}=S,m=M,zt=ZT(),g=hoja(-W/2-.35,W/2+.35,-H,zt+S.ePil,{l:4.6,r:4.8,t:1.5,b:3.4},cw),hp=m.h(S.secPiso),hm=m.h(S.secMae);
+  base(g,-W/2-.35,W/2+.35);
+  for(let i=0;i<S.nb;i++){const x=-W/2+.08+i*(W-.16)/(S.nb-1);dibPil(g,x,ESP_PISO+hp+hm,zt,true);g.rc(x-m.b,ESP_PISO+hp,2*m.b,hm,colS(S.secMae),C.t,.8)}
+  g.rc(-W/2,ESP_PISO,W,hp,colS(S.secPiso,'#efd6a4'),C.t,.9);g.rc(-W/2,0,W,ESP_PISO,C.p2,C.t,.6);
+  if(m.La){const z=m.zbAlt,a=m.anchoExt(z)/2,b=m.anchoExt(z+m.dj)/2;g.pl([[-a,-z],[a,-z],[b,-z-m.dj],[-b,-z-m.dj]],colS(S.secAlt,'#efd6a4'),C.t,.9);g.rc(-m.wl/2,-S.hl,m.wl,ESP_PISO,C.p2,C.t,.5)}
+  {const z=m.zt,h=m.h(m.sTir),a=m.anchoExt(z)/2,b=m.anchoExt(z+h)/2;g.pl([[-a,-z],[a,-z],[b,-z-h],[-b,-z-h]],colS(m.sTir,'#efd6a4'),C.t,.9)}
+  for(const s of [-1,1])g.pl(parPoly(s),colS(S.secPar),C.t,1.2);
+  {const pr=m.piezas.find(p=>p.nom=='Par');if(pr.tr){const lc=m.lc.Par/2,P=(s,u,dd)=>[s*(W/2-u*m.cos-dd*m.sin),-(u*m.sin-dd*m.cos)];for(const s of [-1,1]){let u=0;const t=s<0?pr.tr:[...pr.tr].reverse();t.slice(0,-1).forEach(l=>{u+=l;const a=Math.max(m.d/m.tan,u-lc),b=Math.min(m.Lp-m.d*m.tan,u+lc);g.pl([P(s,a,.02),P(s,b,.02),P(s,b,m.d-.02),P(s,a,m.d-.02)],colS(S.secPar,'#c99a4b'),C.t,.9);g.ln(...P(s,u,0),...P(s,u,m.d),C.t,1.4,[3,2])})}}}
+  g.rc(-m.b/2,-(H-.02),m.b,m.d,C.p2,C.t,.9);
+  // persona de 1,70 m como referencia
+  const px=-m.Wi*.16;if(m.altInt(px-.2)>1.75){g.ci(px,-1.58,.11,C.g,null);g.pa(`M ${px-.2} -1.38 L ${px+.2} -1.38 L ${px+.15} -0.75 L ${px+.12} 0 L ${px-.12} 0 L ${px-.15} -0.75 Z`,C.g,C.g,.5)}
+  // ángulo
+  const r=.95,ax=-W/2;g.pa(`M ${ax+r} 0 A ${r} ${r} 0 0 0 ${ax+r*m.cos} ${-r*m.sin}`,'none',C.tz,1);g.tx(ax+r*.98*Math.cos(m.th/2)+.28,-r*Math.sin(m.th/2)-.1,f(m.grados,1)+'°',{c:C.tz,b:1});
+  // largo del par
+  const off=2*g.fs/100,nx=m.sin,ny=-m.cos,p=[W/2+nx*off*.55,ny*off*.55],q=[nx*off*.55,-H+ny*off*.55];g.ln(...p,...q,C.tz,.9);
+  g.tx((p[0]+q[0])/2+nx*.7*g.fs/100,(p[1]+q[1])/2+ny*.7*g.fs/100,`Par ${f(m.Lp)}`,{c:C.tz,r:m.grados});
+  g.dv(-H,0,-W/2-.35,-1);if(m.La){const xx=m.Wi*.2;g.ln(xx,0,xx,-m.zbAlt,C.tz,.9);g.tx(xx-.75*g.fs/100,-m.zbAlt/2,f(m.zbAlt)+' libre',{c:C.tz,r:-90});
+    g.dv(-S.hl,0,W/2+.35,1.2)}
+  g.dv(0,zt,W/2+.35,1.2);g.dh(-W/2,W/2,zt+S.ePil,1);
+  return g.fin();
+}
+function fachada(c,cw){
+  const {W,H}=S,m=M,sx=c=='F'?1:-1,zt=ZT(),g=hoja(-W/2-.35,W/2+.35,-H,zt,{l:4.6,r:4.6,t:1.5,b:3.6},cw),ent=vistaFach[c]=='entramado',vs=S.vanos.filter(v=>v.c==c),e=.1;
+  base(g,-W/2-.35,W/2+.35);
+  for(let i=0;i<S.nb;i++){const x=-W/2+.08+i*(W-.16)/(S.nb-1);dibPil(g,x,ESP_PISO+m.h(S.secPiso)+m.h(S.secMae),zt);g.rc(x-m.b,ESP_PISO+m.h(S.secPiso),2*m.b,m.h(S.secMae),colS(S.secMae),C.t,.7)}
+  g.rc(-W/2,0,W,ESP_PISO+m.h(S.secPiso),'#efd6a4',C.t,.9);
+  if(ent){
+    const a=m.b/m.cos,wi=m.Wi/2;for(const s of [-1,1]){g.pl(parPoly(s),colS(S.secPar,'#efe0c0'),C.g,.7);g.pl([[s*wi,0],[0,-m.Hi],[0,-m.Hi+a],[s*(wi-m.b/m.sin),0]],colS(S.secPan),C.t,.7)}
+    g.rc(-wi,-m.b,2*wi,m.b,colS(S.secPan),C.t,.7);
+    m.entr[c].forEach(p=>g.rc(sx*p.x-m.b/2,-p.z1,m.b,p.z1-p.z0,colS(S.secPan),C.t,.7));
+    vs.forEach(v=>{const x=sx*v.x-v.w/2,hd=m.h(S.secPan);g.rc(x-m.b,-(v.z+v.h+hd),v.w+2*m.b,hd,colS(S.secPan,C.p2),C.t,.7);if(v.z>0)g.rc(x,-v.z,v.w,m.b,colS(S.secPan),C.t,.7);
+      g.rc(x,-(v.z+v.h),v.w,v.h,'#fff',C.t,.7);if(v.w<.7)return;g.tx(x+v.w/2,-(v.z+v.h/2),f(v.w)+' ×',{c:C.tz,s:.85,dy:-.5});g.tx(x+v.w/2,-(v.z+v.h/2),f(v.h),{c:C.tz,s:.85,dy:.5})});
+  }else{
+    g.pl([[-W/2,0],[0,-H],[W/2,0]],'#f0dfbb',C.t,1);
+    for(let x=0;x<W/2-e/m.sin;x+=.16)for(const s of x?[-1,1]:[1]){const z=(W/2-x)*m.tan-e/m.cos;if(z>0)g.ln(s*x,0,s*x,-z,C.s,.7)}
+    for(const s of [-1,1])g.pl([[s*W/2,0],[0,-H],[0,-H+e*1.6/m.cos],[s*(W/2-e*1.6/m.sin),0]],C.t,C.t,.8);
+    vs.forEach(v=>{const x=sx*v.x-v.w/2;g.rc(x-.05,-(v.z+v.h+.05),v.w+.1,v.h+(v.z>0?.1:.05),'#fff',C.t,.9);g.rc(x,-(v.z+v.h),v.w,v.h,C.v,C.t,.9);
+      if(v.w>1.2||v.t!='puerta')g.ln(x+v.w/2,-(v.z+v.h),x+v.w/2,-v.z,C.t,1);
+      if(v.t=='puerta')g.ci(x+(v.w>1.2?v.w/2+.09:.09),-(v.z+1),.03,C.t,null)});
+    // niveles de vanos
+    vs.forEach(v=>{const x=sx*v.x,y=-(v.z+v.h/2);if(v.w>=1)g.tx(x,y,`${f(v.w)} × ${f(v.h)}`,{c:C.tz,s:.82});else{g.tx(x,y,f(v.w)+' ×',{c:C.tz,s:.75,dy:-.42});g.tx(x,y,f(v.h),{c:C.tz,s:.75,dy:.42})}});
+  }
+  g.dv(-H,0,-W/2-.35,-1);g.dv(0,zt,-W/2-.35,-1);if(m.La)g.dv(-S.hl,0,W/2+.35,1.2,f(S.hl)+' altillo');g.dh(-W/2,W/2,zt,1.1);
+  return g.fin();
+}
+function planClar(g,c,v){const s=c.lado=='D'?1:-1,a=s*M.anchoExt(c.z)/2,z=s*M.anchoExt(c.zt)/2,y=v(c.y+c.w/2);g.rc(a,y,z-a,c.w,'none','#3f7d9b',1.1,[4,2]);g.ln(a,y,z,y+c.w,'#3f7d9b',.6);g.ln(z,y,a,y+c.w,'#3f7d9b',.6)}
+function lateral(cw,lado='D'){
+  const {L,H,T}=S,m=M,zt=ZT(),q=lado=='D'?1:-1,A=-Math.max(T,S.af),Z=L+S.at,x0=Math.min(q*A,q*Z),x1=Math.max(q*A,q*Z),g=hoja(x0,x1,-H,zt,{l:4.2,r:1.5,t:3.8,b:5.4},cw),z0=ESP_PISO+m.h(S.secPiso)+m.h(S.secMae);
+  base(g,x0,x1);
+  for(let i=0;i<m.npl;i++)dibPil(g,q*(-T+.08+i*(m.Lpl-.16)/(m.npl-1)),z0,zt);
+  g.rc(-q*T,0,q*m.Lpl,z0,'#efd6a4',C.t,.9);g.ln(-q*T,ESP_PISO+m.h(S.secPiso),q*L,ESP_PISO+m.h(S.secPiso),C.t,.7);
+  g.rc(-q*S.af,-H,q*m.LR,H+.03,'#dfe7e4',C.t,1.3);
+  if(S.cub=='metal'){const n=Math.ceil(m.LR/S.anchoPanel-1e-6);for(let i=1;i<n;i++)g.ln(q*(-S.af+i*S.anchoPanel),-H,q*(-S.af+i*S.anchoPanel),.03,C.t,.8)}
+  else for(let z=.2;z<H;z+=.2)g.ln(-q*S.af,-z,q*Z,-z,C.g,.6);
+  g.rc(-q*S.af,-H-.02,q*m.LR,.14,C.t,C.t,.6);
+  m.clar.filter(c=>c.lado==lado).forEach(c=>{const x=q*c.y-c.w/2;g.rc(x-.05,-c.zt-.05,c.w+.1,c.zt-c.z+.1,'#fff',C.t,.9);g.rc(x,-c.zt,c.w,c.zt-c.z,C.v,C.t,.9);g.tx(q*c.y,-c.z,f(c.z),{c:C.tz,s:.85,dy:1})});
+  g.dh(-q*S.af,q*Z,-H,-1);if(T>0)g.dh(-q*T,0,zt,1.1);g.dh(0,q*L,zt,1.1);if(T>0)g.dh(-q*T,q*L,zt,2.1);g.dv(-H,zt,x0,-1);
+  g.tx(-q*S.af,-H,'Frente',{a:q>0?'start':'end',dy:-1.0,s:.85});
+  return g.fin();
+}
+function fundacion(cw){
+  const {W,L,T}=S,m=M,v=y=>L-y,g=hoja(-W/2,W/2,0,L+T,{l:5,r:3,t:3.2,b:3.4},cw),rb=m.cg.P.B/2;
+  g.rc(-W/2,0,W,m.Lpl,'none',C.t,1);
+  m.yj.forEach(y=>g.rc(-W/2,v(y+m.b),W,m.b,'#f3e3c3',C.s,.5));
+  for(let i=0;i<S.nb;i++){const x=-W/2+.08+i*(W-.16)/(S.nb-1);g.rc(x-m.b,0,2*m.b,m.Lpl,colS(S.secMae),C.p2,.8);
+    for(let j=0;j<m.npl;j++){const y=v(-T+.08+j*(m.Lpl-.16)/(m.npl-1));if(S.tipoPil=='madera')g.ci(x,y,rb,'none',C.g,.9);else g.rc(x-rb,y-rb,2*rb,2*rb,'none',C.g,.9);g.ci(x,y,Math.max(.08,m.cg.P.d/2),C.t,'#fff',1)}}
+  if(T>0)g.ln(-W/2,L,W/2,L,C.t,1,[8,4]);
+  const xs=i=>-W/2+.08+i*(W-.16)/(S.nb-1),yp=j=>v(-T+.08+j*(m.Lpl-.16)/(m.npl-1));
+  g.dh(xs(0),xs(1),0,-1);g.dh(-W/2,W/2,L+T,1);g.dv(yp(1),yp(0),-W/2,-.8);g.dv(0,m.Lpl,-W/2,-1.9);
+  g.tx(W/2+1.5*g.fs/100,m.Lpl/2,`Vigas de piso cada ${f(m.sj)}`,{r:-90,s:.95});
+  return g.fin();
+}
+function detallePar(cw){
+  const m=M,d=m.d,a=Math.max(.7,d/m.tan+.45),c=Math.max(.7,d*m.tan+.4),gap=.16,tot=a+gap+c,g=hoja(0,tot,0,d,{l:1.5,r:1.5,t:4.2,b:5.9},cw),z=d*.09;
+  g.pl([[0,0],[a,0],[a-z,d*.35],[a+z,d*.65],[a,d],[d/m.tan,d]],colS(S.secPar),C.t,1.4);
+  const s=a+gap;g.pl([[s,0],[tot,0],[tot-d*m.tan,d],[s,d],[s+z,d*.65],[s-z,d*.35]],colS(S.secPar),C.t,1.4);
+  g.dh(0,tot,0,-1.1,`Borde exterior ${f(m.Lp,3)}`);
+  g.ln(0,0,0,d,C.tz,.8,[4,3]);g.ln(tot,0,tot,d,C.tz,.8,[4,3]);
+  g.tx(0,d,`Apoyo: ${f(90-m.grados,1)}°`,{a:'start',c:C.tz,b:1,dy:1.2});g.tx(tot,d,`Cumbrera: ${f(m.grados,1)}°`,{a:'end',c:C.tz,b:1,dy:1.2});
+  g.tx(0,d,'desde la escuadra',{a:'start',c:C.tz,s:.9,dy:2.3});g.tx(tot,d,'desde la escuadra',{a:'end',c:C.tz,s:.9,dy:2.3});
+  g.tx(a*.62,d/2,esA(S.secPar)?`C ${ACERO[S.secPar].n}: ${ACERO[S.secPar].h} mm`:`${S.secPar}: ${m.st.b} × ${m.st.h[S.secPar]} mm`,{s:.9});
+  const pr=m.piezas.find(p=>p.nom=='Par');if(pr.tr)g.tx(tot/2,d,`${pr.tr.length} tramos: ${pr.tr.map(l=>f(l)).join(' + ')}`,{dy:5,s:.95});
+  g.tx(tot/2,d,`Cantidad: ${2*m.n*S.capas} piezas`,{dy:3.7,b:1});
+  return g.fin();
+}
+function dibujaPlanos(){
+  if(!$('#planos').offsetParent&&!imprimiendo)return;
+  const cw=imprimiendo?600:Math.min(640,Math.max(280,$('#planos').clientWidth-40));
+  const L=[['Planta baja',planta]];if(M.La)L.push(['Planta de altillo',plantaAlt]);
+  L.push(['Corte transversal',corte],['Fachada frontal',w=>fachada('F',w),'F'],['Fachada posterior',w=>fachada('P',w),'P'],['Vista lateral derecha',w=>lateral(w,'D')],...(M.clar.some(c=>c.lado=='I')?[['Vista lateral izquierda',w=>lateral(w,'I')]]:[]),['Fundación y piso',fundacion],['Plantilla de corte del par',detallePar]);
+  $('#laminas').innerHTML=L.map(([t,fn,c],i)=>`<article class="lamina"><div class="dib">${fn(cw)}</div><div class="cajetin"><div><b>${t}</b><span>${esc(S.nombre)}${NOTA[t]?'. '+NOTA[t]():''}</span></div><div class="num"><span>Lámina</span><b>${i+1}/${L.length}</b></div></div><div class="pie">${c?`<div class="seg" data-f="${c}"><button data-v="acabado" aria-pressed="${vistaFach[c]=='acabado'}">Acabado</button><button data-v="entramado" aria-pressed="${vistaFach[c]=='entramado'}">Entramado</button></div>`:''}<button class="boton" data-svg="${esc(t)}">Descargar SVG</button></div></article>`).join('');
+}
+let imprimiendo=false;
+const NOTA={'Planta baja':()=>`El frente está abajo. Entre las líneas punteadas hay ${f(S.hm)} m de altura o más.`,'Planta de altillo':()=>`Entre las líneas punteadas hay ${f(S.hm)} m de altura o más.`,
+  'Corte transversal':()=>`${M.n} marcos cada ${f(M.sep)} m. La figura mide 1,70 m.`,'Fundación y piso':()=>`${M.npil} pilotes con base de ${f(M.cg.P.B)} m. La línea discontinua separa casa y terraza.`,'Fachada posterior':()=>'Vista desde atrás, por eso se invierte la posición de las ventanas.'};
+
+/* ========== VISTA 3D ========== */
+let caras=[],yaw=-.62,pitch=.2;
+// modo: 'estructura', 'cubierta' o número de etapa de armado (1 a 10)
+function arma3D(modo){
+  const m=M,{W,L,H,T}=S,out=[];let nivel=0,et=0;
+  const num=typeof modo=='number',ver=(e,est,cub)=>num?modo>=e:modo=='estructura'?est:cub;
+  const cara=(p,col,hacia)=>{const u=[0,1,2].map(i=>p[1][i]-p[0][i]),w=[0,1,2].map(i=>p[2][i]-p[0][i]);let n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];const k=Math.hypot(...n)||1;n=n.map(x=>x/k);
+    if(hacia&&n[0]*hacia[0]+n[1]*hacia[1]+n[2]*hacia[2]<0){p=[...p].reverse();n=n.map(x=>-x)}if(num&&et==modo&&(et==5||et==6))col=[240,158,46];const o={p,col,n,ni:nivel,fino:num,dim:num&&et<modo};out.push(o);return o};
+  const prisma=(poly,y0,y1,col)=>{let ar=0;poly.forEach((a,i)=>{const b=poly[(i+1)%poly.length];ar+=a[0]*b[1]-b[0]*a[1]});if(ar<0)poly=[...poly].reverse();
+    cara(poly.map(p=>[p[0],y0,p[1]]),col);cara([...poly].reverse().map(p=>[p[0],y1,p[1]]),col);
+    poly.forEach((a,i)=>{const b=poly[(i+1)%poly.length];cara([[a[0],y0,a[1]],[a[0],y1,a[1]],[b[0],y1,b[1]],[b[0],y0,b[1]]],col)})};
+  const caja=(x0,x1,y0,y1,z0,z1,col,seg)=>{const k=seg?Math.max(1,Math.round((y1-y0)/seg)):1;for(let i=0;i<k;i++)prisma([[x0,z0],[x1,z0],[x1,z1],[x0,z1]],y0+(y1-y0)*i/k,y0+(y1-y0)*(i+1)/k,col)};
+  const G1=[190,202,208],G2=[164,178,186],PI=[226,187,116],P2=[196,152,82],PC=[238,214,168],cP=esA(S.secPar)?G1:PI,cP2=esA(S.secPar)?G2:P2,cA=esA(S.secAlt)?G2:P2,cF=esA(S.secPan)?G1:PC,cPi=esA(S.secPiso)?G2:P2,cM=esA(S.secMae)?G2:P2,PL=S.tipoPil=='madera'?[158,124,78]:[165,172,168],hp=m.h(S.secPiso),hm=m.h(S.secMae),z1=-ESP_PISO,z2=z1-hp,z3=z2-hm;
+  const cerrada=num?modo>=8:modo=='cubierta';
+  for(let i=0;i<S.nb;i++){const x=-W/2+.08+i*(W-.16)/(S.nb-1);
+    nivel=0;et=1;for(let j=0;j<m.npl;j++){const y=-T+.08+j*(m.Lpl-.16)/(m.npl-1);const r=S.tipoPil=='dado'?.045:m.cg.P.d/2,zb=z3-S.hPil;if(S.tipoPil=='dado'){const b=m.cg.P.B/2,zz=Math.min(z3,zb+.25);prisma([[x-b*.85,zb],[x+b*.85,zb],[x+.1,zz],[x-.1,zz]],y-b*.7,y+b*.7,[165,172,168]);if(zz<z3-.02)caja(x-r,x+r,y-r,y+r,zz,z3,[158,124,78])}else caja(x-r,x+r,y-r,y+r,zb,z3,PL)}
+    nivel=1;et=2;if(ver(2,1,1))caja(x-m.b,x+m.b,-T,L,z3,z2,cM,1)}
+  nivel=2;et=3;
+  if(ver(3,1,0)){m.yj.forEach(y=>caja(-W/2,W/2,y,y+m.b,z2,z1,cPi));if(num){nivel=2.3;caja(-W/2,W/2,0,L,z1,0,PC,1)}}
+  else if(modo=='cubierta')caja(-W/2,W/2,0,L,z2,0,P2,1);
+  et=10;if(ver(10,0,1)){nivel=2.3;caja(-W/2,W/2,-T,0,num?z1:z2,.002,[205,170,112],.5)}
+  // marcos
+  nivel=3;et=4;
+  if(ver(4,1,0)&&!cerrada){
+    const enU=(s,u,dd)=>[s*(W/2-u*m.cos-dd*m.sin),u*m.sin-dd*m.cos];
+    m.ys.forEach((y,i)=>{for(const [s,l] of [[-1,'I'],[1,'D']]){
+        const co=m.clar.filter(c=>c.lado==l&&c.cort.includes(i)).sort((a,b)=>a.u0-b.u0),pp=parPoly(s).map(p=>[p[0],-p[1]]);
+        if(!co.length)prisma(pp,y,y+m.b*S.capas,cP);
+        else{let ini=[pp[0],pp[3]];co.forEach(c=>{prisma([ini[0],enU(s,c.u0,0),enU(s,c.u0,m.d),ini[1]],y,y+m.b*S.capas,cP);ini=[enU(s,c.u1,0),enU(s,c.u1,m.d)]});prisma([ini[0],pp[1],pp[2],ini[1]],y,y+m.b*S.capas,cP)}}
+      const z=m.zt,h=m.h(m.sTir),a=m.anchoExt(z)/2,b=m.anchoExt(z+h)/2;prisma([[-a,z],[a,z],[b,z+h],[-b,z+h]],y+m.b,y+2*m.b,cP2)});
+    m.clar.forEach(c=>{const s=c.lado=='D'?1:-1;for(const [a,b] of [[c.u0-m.b,c.u0],[c.u1,c.u1+m.b]])prisma([enU(s,a,0),enU(s,b,0),enU(s,b,m.d),enU(s,a,m.d)],c.y0,c.y1,cP2)});
+    m.ysAlt.forEach(y=>{const z=m.zbAlt,a=m.anchoExt(z)/2,b=m.anchoExt(z+m.dj)/2;prisma([[-a,z],[a,z],[b,z+m.dj],[-b,z+m.dj]],y+m.b,y+(1+S.capasAlt)*m.b,cA)});
+    caja(-m.b/2,m.b/2,-S.af,L+S.at,H-m.d,H,cP2,.8);
+  }
+  et=5;if(num&&modo>=5&&m.La&&!cerrada){
+    const ya=m.ys.filter(y=>y>=m.yAlt-.01),w=m.wl/2,e0=S.xEsc-m.anEsc/2,e1=S.xEsc+m.anEsc/2;
+    ya.forEach((y,i)=>{const y1=ya[i+1]??L;if(y1-y<.05)return;const hu=m.hueco&&y<m.yTop-.05&&y1>m.yTop-m.run+.05;for(const [a,b] of hu?[[-w,e0],[e1,w]]:[[-w,e0],[e0,e1],[e1,w]])if(b-a>.05)caja(a,b,y,y1,S.hl-ESP_PISO,S.hl,PC)});
+    for(let i=1;i<m.pel;i++){const q=i/m.pel,y=m.yTop-m.run*(1-q);caja(e0,e1,y-.1,y+.1,S.hl*q-.04,S.hl*q,PC)}
+  }
+  et=6;if(ver(6,1,0)&&!cerrada)for(const [c,y] of [['F',0],['P',L-m.h(S.secPan)]])m.entr[c].forEach(p=>caja(p.x-m.b/2,p.x+m.b/2,y,y+m.h(S.secPan),p.z0,p.z1,cF));
+  // techo: caras exteriores siempre delante, interiores siempre detrás de los marcos
+  et=7;if(ver(7,0,1)){
+    const n=S.cub=='metal'?Math.ceil(m.LR/S.anchoPanel):8,ex=.09,Ya=-S.af,Yb=L+S.at;
+    for(const s of [-1,1]){const o0=[s*(W/2+ex/m.sin),0],o1=[0,H+ex/m.cos],i0=[s*W/2,0],i1=[0,H],q=(a,b,y0,y1)=>[[a[0],y0,a[1]],[a[0],y1,a[1]],[b[0],y1,b[1]],[b[0],y0,b[1]]],fue=[s*m.sin,0,m.cos];
+      for(let i=0;i<n;i++){const y0=Ya+m.LR*i/n,y1=Ya+m.LR*(i+1)/n;nivel=5;cara(q(o0,o1,y0,y1),i%2?[66,92,86]:[58,82,77],fue);nivel=2.8;cara(q(i0,i1,y0,y1),[120,104,78],fue.map(x=>-x));cara(q(o0,i0,y0,y1),[58,82,77],[0,0,-1])}
+      nivel=4.5;for(const [y,d] of [[Ya,-1],[Yb,1]])cara([[...o0],[...o1],[...i1],[...i0]].map(p=>[p[0],y,p[1]]),[66,92,86],[0,d,0]);
+      nivel=6;m.clar.filter(c=>(c.lado=='D'?1:-1)==s).forEach(c=>{for(const [e,h,col] of [[.06,ex+.05,[240,242,240]],[0,ex+.06,[126,170,190]]]){
+        const P=(u,y)=>[s*(W/2-u*m.cos+h*m.sin),y,u*m.sin+h*m.cos];cara([P(c.u0-e,c.y-c.w/2-e),P(c.u0-e,c.y+c.w/2+e),P(c.u1+e,c.y+c.w/2+e),P(c.u1+e,c.y-c.w/2-e)],col,fue).enc=e?0:1}});
+    }
+  }
+  et=8;if(cerrada){nivel=3;for(const [c,y,dy] of [['F',0,-1],['P',L,1]]){
+    cara([[-W/2,0],[W/2,0],[0,H]].map(p=>[p[0],y,p[1]]),[232,205,152],[0,dy,0]);
+    S.vanos.filter(v=>v.c==c).forEach(v=>{for(const [e,q,col] of [[.06,.01,[250,250,248]],[0,.02,[126,170,190]]]){
+      const b=v.z>0?e:0;cara([[v.x-v.w/2-e,v.z-b],[v.x+v.w/2+e,v.z-b],[v.x+v.w/2+e,v.z+v.h+e],[v.x-v.w/2-e,v.z+v.h+e]].map(p=>[p[0],y+dy*q,p[1]]),col,[0,dy,0]).enc=1+q*10}})}}
+  return out;
+}
+function pinta3D(){pinta($('#lienzo'),caras,S.cotas)}
+function pinta(cv,caras,conCotas){
+  const r=cv.getBoundingClientRect();if(!r.width)return;
+  const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=r.width*dpr;cv.height=r.height*dpr;
+  const c=cv.getContext('2d'),cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),y0=(S.L-S.T)/2,zc=(S.H-ZT())/2;
+  const R=Math.hypot(S.W,S.L+S.T,S.H+ZT())/2,D=R*4.2;
+  const tr=p=>{const x=p[0],y=p[1]-y0,z=p[2]-zc,a=x*cy-y*sy,b=x*sy+y*cy;return[a,z*cp-b*-sp*-1*0-b*-sp,b*cp-z*sp]};
+  const proy=p=>{const q=tr(p),k=D/(D+q[2]);return[q[0]*k,q[1]*k,q[2]]};
+  // ajuste de escala
+  const zt=ZT(),cot=conCotas?cotas3D(zt):[],pts=[];
+  for(const x of [-S.W/2,S.W/2])for(const y of [-Math.max(S.T,S.af),S.L+S.at])for(const z of [-zt,0])pts.push([x,y,z]);
+  for(const y of [-S.af,S.L+S.at])pts.push([0,y,S.H+.1]);
+  cot.forEach(q=>pts.push(q.a,q.b));
+  const pq=pts.map(proy),lim=i=>[Math.min(...pq.map(q=>q[i])),Math.max(...pq.map(q=>q[i]))],[ax,bx]=lim(0),[my0,my1]=lim(1),mg=conCotas?[30,13]:[10,8];
+  const k=Math.min((r.width-2*mg[0])/(bx-ax),(r.height-2*mg[1])/(my1-my0)),ox=r.width/2-(ax+bx)/2*k,oy=r.height/2+(my0+my1)/2*k;
+  c.scale(dpr,dpr);c.clearRect(0,0,r.width,r.height);
+  const pt=q=>[ox+q[0]*k,oy-q[1]*k];
+  // sombra del terreno
+  const so=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>pt(proy([a*(S.W/2+.5),b<0?-S.T-.5:S.L+.5,-zt])));c.fillStyle='#d2dcd8';c.beginPath();so.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.fill();
+  const li=[-.45,-.62,.64],out=[];
+  for(const f of caras){const q=f.p.map(proy);let ar=0;for(let i=0;i<q.length;i++){const a=q[i],b=q[(i+1)%q.length];ar+=a[0]*b[1]-b[0]*a[1]}if(ar<=0)continue;
+    out.push({f,q,z:suma(q,a=>a[2])/q.length-(f.enc||0)*.6})}
+  out.sort((a,b)=>a.f.ni-b.f.ni||b.z-a.z);
+  for(const {f,q} of out){const cl=f.dim?f.col.map((v,i)=>v*.35+[214,223,219][i]*.65):f.col,l=.72+.34*Math.max(-.6,f.n[0]*li[0]+f.n[1]*li[1]+f.n[2]*li[2]);c.fillStyle=`rgb(${cl.map(v=>Math.min(255,v*l)|0)})`;c.strokeStyle=f.dim||f.fino?'rgba(20,48,43,.2)':'rgba(20,48,43,.38)';c.lineWidth=.6;
+    c.beginPath();q.forEach((a,i)=>{const s=pt(a);i?c.lineTo(...s):c.moveTo(...s)});c.closePath();c.fill();c.stroke()}
+  // cotas
+  const azul='#1b57c4',puestas=[],L2=(a,b,w,da)=>{c.setLineDash(da||[]);c.lineWidth=w;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke()};
+  c.strokeStyle=azul;const P2=p=>pt(proy(p));
+  cot.forEach(q=>{const a=P2(q.a),b=P2(q.b);(q.ref||[]).forEach(([m,n])=>L2(P2(m),P2(n),.8,[3,3]));L2(a,b,1.5);
+    const an=Math.atan2(b[1]-a[1],b[0]-a[0])+Math.PI/4,dx=Math.cos(an)*5,dy=Math.sin(an)*5;for(const e of [a,b])L2([e[0]-dx,e[1]-dy],[e[0]+dx,e[1]+dy],2)});
+  c.setLineDash([]);c.font='700 12.5px system-ui,-apple-system,Roboto,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+  cot.forEach(q=>{const a=P2(q.a),b=P2(q.b);if(Math.hypot(a[0]-b[0],a[1]-b[1])<14)return;const w=c.measureText(q.t).width/2+3;
+    for(const t of [.5,.35,.65,.22,.78]){const x=Math.max(w,Math.min(r.width-w,a[0]+(b[0]-a[0])*t)),y=Math.max(8,Math.min(r.height-8,a[1]+(b[1]-a[1])*t));
+      if(puestas.some(o=>Math.abs(o[0]-x)<o[2]+w&&Math.abs(o[1]-y)<15))continue;
+      puestas.push([x,y,w]);c.strokeStyle='#fff';c.lineWidth=5;c.strokeText(q.t,x,y);c.fillStyle=azul;c.fillText(q.t,x,y);break}});
+}
+// cotas del lado más cercano a quien mira; las alturas van en el borde opuesto
+function cotas3D(zt){
+  const {W,L,H,T}=S,m=M,fr=Math.cos(yaw)>=0,sx=Math.sin(yaw)<=0?1:-1,ye=fr?0:L,yo=fr?-Math.max(T,S.af)-.7:L+S.at+.7,xl=sx*(W/2+.8),out=[];
+  const add=(a,b,t,ref)=>out.push({a,b,t,ref}),yb=fr?-T:L,lado=Math.abs(Math.cos(yaw))<.3,frente=Math.abs(Math.sin(yaw))<.2; // de perfil o de frente se omiten las cotas que no se leen
+  if(!lado)add([-W/2,yo,-zt],[W/2,yo,-zt],f(W),[[[-W/2,yb,-zt],[-W/2,yo,-zt]],[[W/2,yb,-zt],[W/2,yo,-zt]]]);
+  if(!frente)add([xl,0,-zt],[xl,L,-zt],f(L),[[[sx*W/2,0,-zt],[xl,0,-zt]],[[sx*W/2,L,-zt],[xl,L,-zt]]]);
+  if(T>0&&!frente)add([xl,-T,-zt],[xl,0,-zt],f(T),[[[sx*W/2,-T,-zt],[xl,-T,-zt]]]);
+  const x1=-sx*(W/2+(m.La?1.5:.7)),x2=-sx*(W/2+.5);
+  if(lado)add([0,yo,0],[0,yo,H],f(H),[[[0,ye,H],[0,yo,H]],[[0,ye,0],[0,yo,0]]]);
+  else add([x1,ye,0],[x1,ye,H],f(H),[[[0,ye,H],[x1,ye,H]],[[-sx*W/2,ye,0],[x1,ye,0]]]);
+  if(m.La&&!lado)add([x2,ye,0],[x2,ye,S.hl],f(S.hl),[[[-sx*m.anchoExt(S.hl)/2,ye,S.hl],[x2,ye,S.hl]]]);
+  const e=.4,nx=sx*m.sin*e,nz=m.cos*e,yp=fr?-S.af:L+S.at;
+  if(!lado)add([sx*W/2+nx,yp,nz],[nx,yp,H+nz],f(m.Lp));
+  return out;
+}
+for(const id of ['#lienzo','#lienzo2'])(()=>{const cv=$(id),otra=()=>id=='#lienzo'?pinta3D():pintaGuia();let a=null;cv.addEventListener('pointerdown',e=>{a=[e.clientX,e.clientY,yaw,pitch];cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener('pointermove',e=>{if(!a)return;yaw=a[2]+(e.clientX-a[0])*.01;if(e.pointerType=='mouse')pitch=Math.max(.03,Math.min(1.2,a[3]+(e.clientY-a[1])*.008));requestAnimationFrame(otra)});
+  for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,()=>a=null)})();
+
+/* ========== INTERFAZ ========== */
+function armaForm(){
+  const ab=$$('#form details').map(d=>d.open);
+  $('#form').innerHTML=FORM.map((g,i)=>`<details ${(ab.length?ab[i]:g.abierto)?'open':''}><summary>${g.t}<small data-res="${i}"></small></summary><div class="cuerpo">${g.disp?dispHTML():g.vanos?vanosHTML():g.clar?clarHTML():g.c.map(campo).join('')}</div></details>`).join('');
+  $('#nombre').value=S.nombre;marcaCotas();
+}
+function campo(c){
+  const [k,et,a,b,p,r]=c;
+  if(k=='_60')return `<div class="botones"><button class="boton" data-ac="60">Usar triángulo de 60°</button></div><p class="nota">Con 60° los pares miden casi lo mismo que la base y se aprovecha mejor la madera.</p>`;
+  if(k=='_mat'){const j=juegoDe(S);return `<div class="campo ancho"><span>Material</span><div class="seg" id="juego">${Object.entries(JUEGOS).map(([i,x])=>`<button type="button" data-juego="${i}" aria-pressed="${i==j}">${x.n}</button>`).join('')}</div><p class="nota">Mixta: pares, altillo y paredes de acero, con piso y vigas maestras de madera. Al elegir, la app ajusta las medidas.</p></div>`}
+  if(a=='texto')return `<div class="campo ancho"><label for="i-${k}">${et}</label><input id="i-${k}" data-k="${k}" value="${esc(S[k])}" autocomplete="off"></div>`;
+  if(typeof a!='number'){const op=typeof a=='function'?a():a;return `<div class="campo ancho"><label for="i-${k}">${et}</label><select id="i-${k}" data-k="${k}">${[...new Set(op.map(o=>o[2]))].map(gr=>{const h=op.filter(o=>o[2]==gr).map(([v,t])=>`<option value="${v}" ${v==S[k]?'selected':''}>${t}</option>`).join('');return gr?`<optgroup label="${gr}">${h}</optgroup>`:h}).join('')}</select></div>`}
+  return `<div class="campo"><label for="i-${k}">${et}</label><input id="i-${k}" type="number" inputmode="decimal" data-k="${k}" min="${a}" max="${b}" step="any" value="${S[k]}">${r?`<input type="range" aria-label="${et}" data-k="${k}" min="${a}" max="${b}" step="${p}" value="${S[k]}">`:''}</div>`;
+}
+function vanosHTML(){
+  return `<p class="nota">La posición es la distancia del centro de la abertura al eje de la casa, vista desde el frente: negativa a la izquierda, positiva a la derecha.</p>`+S.vanos.map((v,i)=>`<div class="vano"><div class="fila"><label>Tipo<select data-v="${i}" data-p="t"><option value="puerta" ${v.t=='puerta'?'selected':''}>Puerta</option><option value="ventana" ${v.t!='puerta'?'selected':''}>Ventana</option></select></label><label>Fachada<select data-v="${i}" data-p="c"><option value="F" ${v.c=='F'?'selected':''}>Frontal</option><option value="P" ${v.c=='P'?'selected':''}>Posterior</option></select></label><button class="quitar" data-q="${i}" aria-label="Quitar abertura ${i+1}">×</button></div><div class="cuatro">${[['w','Ancho'],['h','Alto'],['z','Desde piso'],['x','Posición']].map(([p,t])=>`<label>${t}<input type="number" inputmode="${p=='x'?'text':'decimal'}" step="any" data-v="${i}" data-p="${p}" value="${v[p]}"></label>`).join('')}</div></div>`).join('')+`<div class="botones"><button class="boton" data-ac="mas">Agregar abertura</button></div>`;
+}
+function dispHTML(){
+  const fila=(k,t)=>{const m=esA(k)?'a':'m',v=S.disp[k]||[],ls=[...new Set([...LARGOS[m],...v])].sort((a,b)=>a-b);return `<div class="dfila"><b>${t}</b><div class="chips">${ls.map(l=>`<button type="button" class="chip" data-dk="${k}" data-l="${l}" aria-pressed="${v.includes(l)}" aria-label="${t} de ${l} m">${l.toLocaleString('es')}</button>`).join('')}<input type="number" inputmode="decimal" step="any" min="1" max="15" placeholder="otro" data-otro="${k}" aria-label="Otro largo de ${t}, en metros"></div></div>`};
+  const op=(sel)=>CLAVES.map(k=>`<option value="${k}" ${k==sel?'selected':''}>${esA(k)?NOM(k)[0].toUpperCase()+NOM(k).slice(1):'Madera '+k}</option>`).join('');
+  return `<p class="nota">Marca los largos que puedes conseguir, en metros. La app corta y empalma solo con esos. Si dejas una medida sin marcar, no la usa al corregir.</p><h3>Madera</h3>${['2x2',...SECS].map(k=>fila(k,k)).join('')}<h3>Acero galvanizado</h3>${Object.keys(ACERO).map(k=>fila(k,(ACERO[k].u?'U ':'C ')+ACERO[k].n)).join('')}
+  <h3>Piezas que ya tienes</h3><p class="nota">Se usan primero y se descuentan de la compra.</p>${S.stock.map((x,i)=>`<div class="vano"><div class="fila" style="grid-template-columns:1fr 44px"><label>Pieza<select data-st="${i}" data-p="s">${op(x.s)}</select></label><button type="button" class="quitar" data-qs="${i}" aria-label="Quitar pieza ${i+1}">×</button></div><div class="cuatro" style="grid-template-columns:1fr 1fr"><label>Largo (m)<input type="number" inputmode="decimal" step="any" data-st="${i}" data-p="l" value="${x.l}"></label><label>Cantidad<input type="number" inputmode="numeric" step="1" data-st="${i}" data-p="n" value="${x.n}"></label></div></div>`).join('')}<div class="botones"><button type="button" class="boton" data-ac="masst">Agregar pieza que ya tengo</button></div>`;
+}
+function clarHTML(){
+  return `<p class="nota">Si el ancho cabe entre dos pares, no hay que cortar estructura y la app centra la ventana en ese espacio. Con tu separación actual caben hasta <b data-libre></b> m.</p>`+S.clar.map((v,i)=>`<div class="vano"><div class="fila" style="grid-template-columns:1fr 44px"><label>Lado, visto desde el frente<select data-cl="${i}" data-p="lado"><option value="I" ${v.lado=='I'?'selected':''}>Izquierdo</option><option value="D" ${v.lado=='D'?'selected':''}>Derecho</option></select></label><button class="quitar" data-qc="${i}" aria-label="Quitar ventana de techo ${i+1}">×</button></div><div class="cuatro">${[['w','Ancho'],['h','Largo'],['z','Desde piso'],['y','Del frente']].map(([p,t])=>`<label>${t}<input type="number" inputmode="decimal" step="any" data-cl="${i}" data-p="${p}" value="${v[p]}"></label>`).join('')}</div></div>`).join('')+`<div class="botones"><button class="boton" data-ac="masclar">Agregar ventana de techo</button></div>`;
+}
+/* ---------- modelos y corrección ---------- */
+let previo=null;
+const DATOS=['nombre','cotas','cotasPl','std','largos','disp','stock','merma','rollo','paq','caja','qPiso','qAlt','qTecho','E','fb','cub','anchoPanel','tipoPil','conc','dPil','suelo','qSuelo','viento','nieve'];
+function desdeModelo(mo){const n=clon(DEF);DATOS.forEach(k=>n[k]=clon(S[k]));Object.assign(n,clon(mo.s));const j=juegoDe(S);if(j&&j!='madera')Object.assign(n,JUEGOS[j].s);return corrige(n).S}
+function juegoDe(S){const a=['secPar','secAlt','secPan'].filter(k=>k!='secAlt'||S.La>0).map(k=>esA(S[k])),c=['secPiso','secMae'].map(k=>esA(S[k])),t=x=>x.every(v=>v),n=x=>x.every(v=>!v);return n(a)&&n(c)?'madera':t(a)&&n(c)?'mixta':t(a)&&t(c)?'acero':null}
+function conJuego(S,j){return corrige({...clon(S),...JUEGOS[j].s,capas:1,capasAlt:1}).S}
+function modelosHTML(){
+  $('#modelos').innerHTML=MODELOS.map(mo=>{const d={...DEF,...mo.s},w=d.W*4.6,h=d.H*4.6,ig=['W','H','L'].every(k=>Math.abs(d[k]-S[k])<.001)&&(d.La>0)==(S.La>0);
+    return `<button data-mo="${mo.id}" aria-pressed="${ig}" title="${mo.d}"><svg viewBox="-22 -36 44 38" aria-hidden="true"><path d="M${-w/2} 0 0 ${-h} ${w/2} 0Z" fill="#e2bb74" stroke="#14302b" stroke-width="2" stroke-linejoin="round"/>${d.La?`<path d="M${-w/2*(1-d.hl/d.H)} ${-d.hl*4.6}H${w/2*(1-d.hl/d.H)}" stroke="#14302b" stroke-width="1.5"/>`:''}</svg>${mo.n}<small>${d.W.toLocaleString('es')} × ${d.L.toLocaleString('es')} m</small></button>`}).join('');
+}
+function vanoMal(v,S,m){
+  if(m.altInt(Math.max(Math.abs(v.x-v.w/2),Math.abs(v.x+v.w/2)))<v.z+v.h+.04)return true;
+  if(v.t!='puerta'&&m.La&&(v.c=='P'||m.La>=S.L-.05)&&v.z<S.hl&&v.z+v.h>m.zbAlt)return true;
+  return S.vanos.some(e=>e!==v&&e.c==v.c&&Math.abs(e.x-v.x)<(e.w+v.w)/2&&v.z<e.z+e.h&&e.z<v.z+v.h);
+}
+const red=x=>Math.round(x*100)/100;
+function corrige(S0){
+  let S=clon(S0),m=modelo(S,true);
+  const mal=(m,ids)=>m.rev.some(r=>ids.includes(r.id)&&r.u>1),desde=(k,c=S)=>{const L=esA(c[k])?VIGASA:SECS,o=(hay(c,c[k])?L.slice(L.indexOf(c[k])):L).filter(x=>hay(c,x));return o.length?o:[c[k]]},nohay=ks=>ks.some(k=>!hay(S,S[k])),baja=m=>m.La&&m.zbAlt<2.05;
+  // 1. pares, altillo y separación entre marcos: solo se refuerza, nunca se debilita lo elegido
+  if(!hay(S,S.secPan)){const L=esA(S.secPan)?['A4','A6a']:['2x4','2x6'],o=L.find(x=>hay(S,x));if(o){S.secPan=o;m=modelo(S,true)}}
+  if(mal(m,['alt','par'])||baja(m)||nohay(m.La?['secPar','secAlt']:['secPar'])){
+    let mejor=null;const conA=m.La>0;
+    for(const sep of [S.sep,...[.6,.5,.45,.4,.35,.3].filter(x=>x<S.sep-.01)])for(const capas of S.capas==1?[1,2]:[2])for(const secPar of desde('secPar'))for(const secAlt of conA?desde('secAlt'):[S.secAlt])for(const capasAlt of conA&&S.capasAlt==1?[1,2]:[S.capasAlt]){
+      const c={...S,sep,capas,secPar,secAlt,capasAlt};
+      if(conA)c.hl=Math.max(S.hl,Math.ceil((2.1+alto(S,secAlt)+ESP_PISO)*20-1e-6)/20);
+      const k=modelo(c,true);if(mal(k,['alt','par'])||baja(k)||conA&&!k.La)continue;
+      const t=k.vEq+k.n*.03+(c.hl-S.hl)*2;if(!mejor||t<mejor.t)mejor={t,c};
+    }
+    if(mejor)S=mejor.c;m=modelo(S,true);
+  }
+  // 2. piso y fundación
+  if(mal(m,['piso','mae'])||nohay(['secPiso','secMae'])){
+    let mejor=null;
+    for(let nb=S.nb;nb<=7;nb++)for(const secPiso of desde('secPiso'))for(const secMae of desde('secMae'))for(const sepPil of [S.sepPil,...[2,1.8,1.6,1.4,1.2,1].filter(x=>x<S.sepPil-.01)]){
+      const c={...S,nb,secPiso,secMae,sepPil},k=modelo(c,true);if(mal(k,['piso','mae']))continue;
+      const t=k.vEq+k.npil*.06;if(!mejor||t<mejor.t)mejor={t,c};
+    }
+    if(mejor)S=mejor.c;m=modelo(S,true);
+  }
+  // 2b. apoyo en el suelo: primero ensanchar la base, después acercar pilotes
+  if(m.cg.u>1){const mx=S.tipoPil=='dado'?.6:1;let ok=null;
+    for(const sepPil of [S.sepPil,...[2,1.8,1.6,1.4,1.2,1].filter(x=>x<S.sepPil-.01)]){for(let B=Math.min(mx,S.base);B<=mx+.001&&!ok;B=red(B+.05)){const c={...S,sepPil,base:B};c.ePil=S.tipoPil=='dado'?S.ePil:Math.max(S.ePil,red(pilote(c).t+.1));if(modelo(c,true).cg.u<=1)ok=c}if(ok)break}
+    if(ok){S=ok;m=modelo(S,true)}}
+  // 3. aberturas: el cambio más pequeño que las hace caber
+  S.vanos=clon(S.vanos);
+  S.vanos.forEach((v,i)=>{if(!vanoMal(v,S,m))return;const o={...v},pu=v.t=='puerta';let mejor=null;
+    for(let ih=0;ih<=12;ih++)for(let iw=0;iw<=12;iw++){const h=red(o.h-ih*.05),w=red(o.w-iw*.05);if(h<(pu?1.95:.4)||w<(pu?.8:.4))continue;
+      for(let ix=0;ix<=14;ix++)for(let iz=pu?0:-10;iz<=(pu?0:10);iz++){const x=red(o.x-Math.sign(o.x)*Math.min(Math.abs(o.x),ix*.1)),z=red(o.z+iz*.05);if(z<0)continue;
+        const t=Math.abs(x-o.x)+Math.abs(z-o.z)+2*(o.h-h)+2*(o.w-w);if(mejor&&t>=mejor.t)continue;Object.assign(v,{h,w,x,z});if(!vanoMal(v,S,m))mejor={t,h,w,x,z}}}
+    Object.assign(v,mejor?{h:mejor.h,w:mejor.w,x:mejor.x,z:mejor.z}:o)});
+  // 4. ventanas de techo dentro del faldón
+  S.clar=clon(S.clar);S.clar.forEach(c=>{const zt=S.H-m.d/m.cos-.15;if(c.z+c.h*m.sin>zt)c.z=red(Math.max(0,zt-c.h*m.sin-.005));const mg=m.sep+c.w/2+.1;c.y=red(Math.min(S.L-mg,Math.max(mg,c.y)))});
+  const fin=modelo(S,true);
+  return fin.av.length>modelo(S0,true).av.length?{S:clon(S0),m:modelo(S0,true)}:{S,m:fin};
+}
+const ETQ={};FORM.forEach(g=>(g.c||[]).forEach(c=>ETQ[c[0]]=c[1]));
+function difiere(a,b){
+  const o=[],v=x=>typeof x=='number'?x.toLocaleString('es'):NOM(x);
+  for(const k of ['secPar','capas','sep','secAlt','capasAlt','hl','secPan','secPiso','nb','secMae','sepPil','base','ePil'])if(a[k]!==b[k])o.push(`${ETQ[k].replace(/ \(.*/,'')}: ${v(a[k])} → ${v(b[k])}`);
+  b.vanos.forEach((q,i)=>{const p=a.vanos[i];if(['w','h','x','z'].some(k=>p[k]!==q[k]))o.push(`${q.t=='puerta'?'Puerta':'Ventana'} ${q.c=='F'?'frontal':'posterior'}: ${p.w!==q.w||p.h!==q.h?`${f(p.w)} × ${f(p.h)} → ${f(q.w)} × ${f(q.h)} m${p.x!==q.x||p.z!==q.z?', reubicada':''}`:`${f(q.w)} × ${f(q.h)} m, reubicada`}`)});
+  b.clar.forEach((q,i)=>{if(q.z!==a.clar[i].z||q.y!==a.clar[i].y)o.push(`Ventana de techo ${i+1}: reubicada`)});
+  return o;
+}
+function muestraCambios(tit,li){$('#cambios').innerHTML=`<b>${tit}</b>${li.length?`<ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<br>'}<button class="boton" data-deshacer>Deshacer</button>`}
+function aplica(n,tit,li){previo=clon(S);S=n;armaForm();render();muestraCambios(tit,li)}
+function resumen(){
+  const m=M;$('#resumen').innerHTML=[[f(m.aPiso+m.aAlt,1)+' m²','interiores, con altillo'],[f(m.aPisoUtil+m.aAltUtil,1)+' m²',`con altura de ${f(S.hm)} m o más`],[f(m.grados,1)+'°','inclinación del techo'],[f(m.Lp)+' m','largo de cada par'],[f(m.aTecho,1)+' m²','de cubierta'],m.kgAcero?[m.volumen?`${f(m.volumen,1)} m³ + ${fp(m.kgAcero)} kg`:`${fp(m.kgAcero)} kg`,m.volumen?'de madera y de acero':'de acero']:[f(m.volumen,2)+' m³','de madera estructural'],[f(m.cg.casa/1000,1)+' t','pesa la casa, sin pilotes ni uso'],[f(m.cg.N/G9/1000,1)+' t','carga máxima por pilote']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+  $('#avisos').innerHTML=m.av.sort((a,b)=>(a.n=='error'?0:1)-(b.n=='error'?0:1)).map(a=>`<li class="${a.n}"><b>${a.n=='error'?'Corregir: ':'Revisar: '}</b>${a.t}</li>`).join('');
+  $('#zcorrige').hidden=!m.av.length;modelosHTML();$$('[data-libre]').forEach(e=>e.textContent=f(Math.floor(m.libre*100+1e-6)/100));
+  $$('[data-res]').forEach(e=>e.textContent=FORM[e.dataset.res].res(S,m));
+  const mal=m.rev.filter(r=>r.u>1).length;$('#revres').textContent=mal?`${mal} por ajustar`:'Dentro de los límites orientativos';
+  $('#revision').innerHTML=m.rev.map(r=>`<div class="uso ${r.u>1?'pasa':''}"><div class="cab"><span>${r.nom}, luz ${f(r.l)} m</span><span class="val">${f(r.u*100,0)} %</span></div><div class="riel"><i style="width:${Math.min(100,r.u*100)}%"></i></div></div>`).join('')+`<p class="nota">Compara flexión y deformación con cargas uniformes sobre un tramo simple. La madera debe ser de grado estructural: gran parte del pino cepillado de tienda se vende como no estructural. En acero supone que el tablero sujeta los perfiles y no revisa pandeo ni aplastamiento en apoyos. No revisa uniones, compresión, viento lateral, sismo, levantamiento ni suelo. ${mal?'</p><div class="botones"><button class="boton fuerte" data-corrige>Corregir por mí</button></div><p class="nota">':''}Antes de construir, un profesional debe calcular la estructura según la norma local.</p>`;
+}
+function pesoHTML(){
+  const c=M.cg,kg=x=>fp(Math.round(x/10)*10)+' kg',L=(t,v,cl='')=>`<div class="linea ${cl}"><span>${t}</span><span>${v}</span></div>`,uso=(t,v,u)=>`<div class="uso ${u>1?'pasa':''}"><div class="cab"><span>${t}</span><span class="val">${v}</span></div><div class="riel"><i style="width:${Math.min(100,u*100)}%"></i></div></div>`;
+  $('#pesores').textContent=`${f(c.total/1000,1)} t en total con uso y nieve`;
+  const cp=comparaPilotes(S,M);
+  $('#peso').innerHTML=c.items.map(([t,v])=>L(t,kg(v))).join('')+L('Casa vacía',kg(c.casa),'fuerte')+L(`${M.npil} pilotes con su base`,kg(c.fund))+L('Personas, muebles y uso',kg(c.uso))+(c.nieve?L('Nieve sobre el techo',kg(c.nieve)):'')+L('Todo sobre el suelo',kg(c.total),'fuerte')+
+  `<h3>Apoyo de cada pilote</h3>`+L('Pilote de borde más cargado',kg(c.borde/G9))+(c.centro?L('Pilote central',kg(c.centro/G9)):'')+
+  (c.u===null?'<p class="nota">Con este tipo de suelo no se puede estimar sin un estudio.</p>':uso(`Presión: ${f(c.s,0)} de ${f(c.q,0)} kPa admisibles`,f(c.u*100,0)+' %',c.u)+uso(`Hundimiento inmediato: ${f(c.as,1)} mm, límite habitual 25 mm`,f(c.as/25*100,0)+' %',c.as/25)+L('Diferencia entre borde y centro',f(c.dif,1)+' mm'))+
+  L('Levantamiento por viento en el borde',c.lev>0?kg(c.lev/G9)+' por pilote':'Compensado')+
+  `<h3>Comparación de pilotes</h3><p class="nota">Base mínima para que tu suelo resista, con la misma cantidad de pilotes.</p><div class="desliza"><table class="compara"><thead><tr><th></th><th>Base</th><th>Peso c/u</th><th>Concreto</th><th>Fundación</th><th>Peso contra el viento</th></tr></thead><tbody>${cp.map(x=>`<tr><td>${{madera:'Madera en concreto',concreto:'Vaciado en obra',prefab:'Prefabricado',dado:'Dado superficial'}[x.k]}${x.k==S.tipoPil?' (el tuyo)':''}</td>${x.ok?`<td>${f(x.B)} m</td><td>${fp(x.c.P.kg)} kg</td><td>${x.c.P.vConc?f(x.c.P.vConc*M.npil,1)+' m³':'No lleva'}</td><td>${f(x.c.fund/1000,1)} t</td><td>${x.c.lev>0?`Faltan ${fp(Math.ceil(x.c.lev/G9/10)*10)} kg`:'Alcanza'}</td>`:'<td colspan="5">No alcanza en este suelo</td>'}</tr>`).join('')}</tbody></table></div>
+  <p class="nota">Es una estimación. Supone suelo parejo, seco y sin pendiente, y no considera sismo ni el hundimiento lento de las arcillas, que puede seguir por años y ser mucho mayor. No cuenta el roce lateral del pilote. La base debe quedar bajo la capa vegetal y bajo la profundidad de helada. Antes de construir, confirma la resistencia con un estudio de suelo.</p>`;
+  const v=(id,si)=>{const e=$('#i-'+id);if(e)e.closest('.campo').hidden=!si};v('dPil',['concreto','prefab'].includes(S.tipoPil));v('ePil',S.tipoPil!='dado');v('conc',S.tipoPil!='dado');
+}
+function comparaMat(){
+  if(!$('#dmat').open)return;
+  const act=juegoDe(S),vs=Object.entries(JUEGOS).map(([j,x])=>{const n=j==act?S:conJuego(S,j),m=modelo(n),q=presupuesto(materiales(n,m),m),p=m.piezas.find(p=>p.nom=='Par'),cs=Object.values(m.compra);return{j,n:x.n,S:n,m,q,p,co:suma(cs,c=>c.bs.filter(b=>!b.own).length),so:1-suma(cs,c=>c.util)/suma(cs,c=>c.tot)}});
+  const fila=(t,g)=>`<tr><td>${t}</td>${vs.map(v=>`<td>${g(v)}</td>`).join('')}</tr>`;
+  $('#cmat').innerHTML=`<div class="desliza"><table class="compara"><thead><tr><th></th>${vs.map(v=>`<th>${v.n}${v.j==act?' (la tuya)':''}</th>`).join('')}</tr></thead><tbody>`+
+    fila('Pares',v=>`${v.S.capas==2?'Doble ':''}${NOM(v.S.secPar)}`)+fila('Separación',v=>f(v.m.sep)+' m')+fila('Cada par',v=>v.p.tr?`${v.p.tr.length} tramos`:'Una pieza')+fila('Empalmes con refuerzo',v=>v.m.empEst)+fila('Empalmes sobre apoyo',v=>v.m.empalmes-v.m.empEst)+fila('Piezas a comprar',v=>v.co)+fila('Madera',v=>v.m.volumen?f(v.m.volumen,1)+' m³':'No lleva')+fila('Acero',v=>v.m.kgAcero?fp(v.m.kgAcero)+' kg':'No lleva')+fila('Sobrante',v=>f(v.so*100,0)+' %')+fila('Peso de la casa',v=>f(v.m.cg.casa/1000,1)+' t')+fila('Costo total',v=>v.q.total?din(v.q.total):'Sin precios')+fila('Precios que faltan',v=>v.q.falta)+fila('Avisos',v=>v.m.av.length)+fila('',v=>v.j==act?'':`<button class="boton" data-usa="${v.j}">Usar</button>`)+'</tbody></table></div><p class="nota">Cada opción está ajustada para pasar la misma revisión preliminar. El acero necesita uniones, arriostramiento y aislamiento propios, que debe definir el cálculo estructural.</p>';
+}
+let tcm;$('#dmat').addEventListener('toggle',comparaMat);
+$('#dmat').addEventListener('click',e=>{const j=e.target.dataset?.usa;if(j){const n=conJuego(S,j);aplica(n,`Estructura ${JUEGOS[j].n.toLowerCase()}. Medidas ajustadas:`,difiere(S,n));$('#cambios').scrollIntoView({block:'center'})}});
+function listaMat(){
+  Mat=materiales(S,M);
+  $('#lista').innerHTML=Mat.map((g,i)=>`<div class="grupo"><h3>${g.t}<span data-sub="${i}"></span></h3>${g.i.map(x=>`<div class="item"><div>${x.nom}${x.det?`<div class="det">${x.det}</div>`:''}</div><div class="cant">${f(x.c,Number.isInteger(x.c)?0:1)} ${x.u}</div>${x.own?'':`<div class="precio"><label for="p-${x.id}">Precio por ${UNI[x.u]||x.u}</label><input id="p-${x.id}" type="number" inputmode="decimal" min="0" step="any" data-precio="${x.id}" placeholder=" " value="${P[x.id]??''}"><output data-imp="${x.id}"></output></div>`}</div>`).join('')}</div>`).join('');
+  totales();
+}
+const UNI={un:'unidad',rollos:'rollo',paquetes:'paquete',sacos:'saco'};
+const din=v=>`${esc(B.mon)} ${fp(v)}`.trim();
+function presupuesto(mat,m){
+  let t=0,falta=0,tot=0;mat.forEach(g=>g.i.forEach(x=>{if(x.own)return;tot++;if(P[x.id])t+=x.c*P[x.id];else falta++}));
+  const area=m.aPiso+m.aAlt,mo=B.mt=='m2'?B.mo*area:B.mt=='pct'?t*B.mo/100:B.mo,sub=t+mo+B.tr+B.ins+B.per,imp=sub*B.imp/100,tax=(sub+imp)*B.tax/100;
+  return{mat:t,falta,tot,mo,imp,tax,total:sub+imp+tax,area,l:[['Materiales',t],['Mano de obra',mo],['Transporte',B.tr],['Electricidad y agua',B.ins],['Permisos y cálculo estructural',B.per],[`Imprevistos (${B.imp} %)`,imp],[`Impuestos (${B.tax} %)`,tax]].filter((x,i)=>i==0||x[1])};
+}
+function otrosHTML(){
+  const c=(k,t)=>`<div class="moneda"><label for="b-${k}">${t}</label><input id="b-${k}" type="number" inputmode="decimal" min="0" step="any" data-b="${k}" value="${B[k]||''}"></div>`;
+  $('#otros').innerHTML=`<div class="moneda"><label for="b-mon">Símbolo de moneda</label><input id="b-mon" data-b="mon" maxlength="5" value="${esc(B.mon)}"></div>
+  <div class="moneda"><label for="b-mt">Mano de obra se calcula</label><select id="b-mt" data-b="mt">${[['m2','Por m² interior'],['pct','% de materiales'],['fijo','Monto total']].map(([v,t])=>`<option value="${v}" ${B.mt==v?'selected':''}>${t}</option>`).join('')}</select></div>`+c('mo','Mano de obra')+c('tr','Transporte')+c('ins','Electricidad y agua')+c('per','Permisos y cálculo estructural')+c('imp','Imprevistos (%)')+c('tax','Impuestos (%), si los precios no los incluyen');
+}
+function totales(){
+  Mat.forEach((g,i)=>{let s=0;g.i.forEach(x=>{const v=x.c*(P[x.id]||0);s+=v;const o=$(`[data-imp="${CSS.escape(x.id)}"]`);if(o)o.textContent=v?din(v):''});$(`[data-sub="${i}"]`).textContent=s?din(s):''});
+  const q=presupuesto(Mat,M);
+  $('#presup').innerHTML=q.l.map(([t,v])=>`<div class="linea"><span>${t}</span><span>${din(v)}</span></div>`).join('')+`<div class="linea fuerte"><span>Total</span><span>${din(q.total)}</span></div><div class="linea"><span>Costo por m² interior</span><span>${din(q.total/q.area)}</span></div>${q.falta?`<p class="nota">Faltan ${q.falta} de ${q.tot} precios, así que el total real será mayor.</p>`:''}`;
+  $('#faltan').textContent=q.falta?`Total parcial, faltan ${q.falta} precios`:'Total';$('#total').textContent=din(q.total);
+}
+function cortesHTML(){
+  const LM=Math.max(...Object.values(M.compra).flatMap(c=>c.bs.map(b=>b.cap)));
+  $('#cortesbody').innerHTML=(M.empalmes?`<div class="grupo"><h3>Empalmes<span>${M.empalmes}</span></h3><p class="nota">${M.empalmes-M.empEst?`${M.empalmes-M.empEst} quedan sobre un apoyo. `:''}${M.empEst?`${M.empEst} quedan al aire y llevan refuerzo: dos cubrejuntas en madera, un perfil de refuerzo en acero, con un largo de 6 veces la altura de la pieza. Es una medida supuesta para calcular material: la definitiva sale del cálculo estructural. `:''}Invierte los tramos en marcos vecinos para que las uniones no queden alineadas.</p></div>`:'')+CLAVES.filter(s=>M.compra[s]).map(s=>{
+    const c=M.compra[s],pat={},ag={};c.bs.forEach(b=>{const k=(b.own?'o':'')+b.cap+'|'+b.ps.map(p=>p.l.toFixed(3)).join('|');(pat[k]=pat[k]||{b,n:0}).n++});
+    M.piezas.filter(p=>p.s==s).forEach(p=>{const k=p.nom+p.l+p.corte;(ag[k]=ag[k]||{...p,n:0}).n+=p.n});
+    return `<div class="grupo"><h3>${NOM(s)[0].toUpperCase()+NOM(s).slice(1)}<span>${c.bs.filter(b=>!b.own).length} a comprar${c.bs.some(b=>b.own)?`, ${c.bs.filter(b=>b.own).length} tuyas`:''}</span></h3><p class="nota">Aprovechamiento ${f(c.util/c.tot*100,0)} %, sobrante ${f(c.tot-c.util,1)} m</p>
+    <div class="desliza"><table><thead><tr><th class="n">Cant.</th><th class="n">Largo</th><th>Pieza y corte</th></tr></thead><tbody>${Object.values(ag).sort((a,b)=>b.l-a.l).map(p=>`<tr><td class="n">${p.n}</td><td class="n">${f(p.l,3)}</td><td>${p.nom}<div class="nota">${p.corte}${p.emp?`. Se arma con ${p.tr.map(l=>f(l)).join(' + ')} m${p.tr.apoyo?', unidos sobre apoyo':''}`:''}</div></td></tr>`).join('')}</tbody></table></div>
+    <h3>Cómo cortar</h3>${Object.values(pat).sort((a,b)=>b.n-a.n).map(({b,n})=>`<div class="patron"><div class="cab"><b>${n} × ${f(b.cap,1)} m${b.own?' de las tuyas':''}</b><span class="nota">sobra ${f(Math.max(0,b.cap-b.uso))}</span></div><div class="tabla" style="width:${b.cap/LM*100}%">${b.ps.map(p=>`<i style="width:${p.l/b.cap*100}%" title="${p.nom} ${f(p.l,3)} m">${p.l/LM>.1?f(p.l):''}</i>`).join('')}</div></div>`).join('')}</div>`}).join('');
+}
+/* ---------- proyectos ---------- */
+function guardaProy(){try{localStorage.setItem('casaA-proy',JSON.stringify(Pr));return true}catch(e){return false}}
+const borrar={};
+function proyHTML(){
+  $('#listaproy').innerHTML=Pr.length?`<div class="grupo">${Pr.map(p=>`<div class="proy"><input type="checkbox" data-cmp="${p.id}" ${p.cmp?'checked':''} aria-label="Comparar ${esc(p.n)}"><div><b>${esc(p.n)}</b><div class="nota">${f(p.S.W)} × ${f(p.S.L)} m, ${f(p.S.H)} m de alto. ${esc(p.f)}</div></div><div class="botones"><button class="boton" data-abre="${p.id}">Abrir</button><button class="boton" data-borra="${p.id}">${borrar[p.id]?'Toca otra vez para borrar':'Borrar'}</button></div></div>`).join('')}</div>`:'<p>Todavía no hay versiones guardadas.</p>';
+  const el=Pr.filter(p=>p.cmp),z=$('#comparacion');if(!el.length){z.innerHTML='';return}
+  const c=[{n:'Actual',S},...el].map(p=>{const m=modelo(p.S),q=presupuesto(materiales(p.S,m),m);return{n:p.n,S:p.S,m,q}});
+  const fila=(t,g,fm,mejor)=>{const v=c.map(g),b=mejor=='min'?Math.min(...v):mejor=='max'?Math.max(...v):null,dif=new Set(v.map(x=>typeof x=='number'?x.toFixed(2):x)).size>1;return `<tr><td>${t}</td>${v.map(x=>`<td class="${dif&&b!==null&&Math.abs(x-b)<.005?'mejor':''}">${fm(x)}</td>`).join('')}</tr>`};
+  const hay=c.some(x=>x.q.total>0),m2=x=>f(x,1)+' m²',id=x=>x;
+  z.innerHTML=`<h3>Comparación</h3><div class="grupo desliza"><table class="compara"><thead><tr><th></th>${c.map(x=>`<th>${esc(x.n)}</th>`).join('')}</tr></thead><tbody>`+
+   fila('Base',x=>`${f(x.S.W)} × ${f(x.S.L)} m`,id)+fila('Altura',x=>x.S.H,x=>f(x)+' m')+fila('Área interior',x=>x.m.aPiso+x.m.aAlt,m2,'max')+fila('Área útil',x=>x.m.aPisoUtil+x.m.aAltUtil,m2,'max')+fila('Largo del par',x=>x.m.Lp,x=>f(x)+' m')+fila('Marcos',x=>x.m.n,id)+fila('Pilotes',x=>x.m.npil,id)+fila('Peso de la casa',x=>x.m.cg.casa/1000,x=>f(x,1)+' t','min')+fila('Carga por pilote',x=>x.m.cg.N/G9/1000,x=>f(x,1)+' t','min')+fila('Madera',x=>x.m.volumen,x=>f(x,2)+' m³','min')+fila('Acero',x=>x.m.kgAcero,x=>fp(x)+' kg','min')+fila('Empalmes con refuerzo',x=>x.m.empEst,id,'min')+fila('Cubierta',x=>x.m.aTecho-x.m.aClar,m2,'min')+
+   (hay?fila('Costo total',x=>x.q.total,din,'min')+fila('Costo por m²',x=>x.q.total/x.q.area,din,'min')+fila('Precios que faltan',x=>x.q.falta,id):'')+fila('Avisos',x=>x.m.av.length,id,'min')+`</tbody></table></div><p class="nota">${hay?'Los costos usan los mismos precios para todas las versiones. Solo se pueden comparar bien cuando no faltan precios.':'Escribe precios en Materiales para comparar también los costos.'}</p>`;
+}
+/* ---------- guía de armado ---------- */
+let etapa=1;
+function guia(){
+  const m=M,diag=Math.hypot(S.W,m.Lpl),kg=2*m.Lp*S.capas*m.kgm(S.secPar)+m.anchoExt(m.zt)*m.kgm(m.sTir)+(m.La?m.anchoExt(m.zbAlt)*S.capasAlt*m.kgm(S.secAlt):0),pPar=m.piezas.find(p=>p.nom=='Par'),ac=esA(S.secPar);
+  const g=[
+  {n:1,t:'Trazado y pilotes',p:[`Marca un rectángulo de ${f(S.W)} × ${f(m.Lpl)} m con estacas y cordel.`,`Comprueba la escuadra: las dos diagonales deben medir ${f(diag)} m.`,`Marca ${S.nb} líneas de ${m.npl} pilotes, cada ${f(m.luzPil)} m.`,...({madera:[`Excava hoyos de ${f(S.base)} m de diámetro y ${f(S.ePil)} m de profundidad.`,'Coloca los pilotes a plomo y vierte el concreto alrededor.'],concreto:[`Excava a ${f(S.ePil)} m y compacta el fondo.`,`Vacía las bases de ${f(S.base)} × ${f(S.base)} m con su parrilla y las barras verticales esperando.`,'Coloca los tubos de molde a plomo, con la armadura dentro, rellena y vibra el concreto.'],prefab:[`Excava a ${f(S.ePil)} m, compacta el fondo y vacía las bases de ${f(S.base)} × ${f(S.base)} m.`,`Asienta los pilotes prefabricados a plomo sobre la base. Cada uno pesa cerca de ${fp(m.cg.P.kgPieza)} kg.`,'Rellena alrededor en capas de 15 cm bien compactadas.'],dado:['Retira toda la capa vegetal y compacta el suelo firme.','Extiende y compacta 10 cm de grava bajo cada dado.',`Asienta y nivela los dados. Cada uno pesa cerca de ${fp(m.cg.P.kgPieza)} kg.`]})[S.tipoPil],`Corta o nivela todas las cabezas a la misma altura.`],ojo:S.tipoPil=='dado'?'Un dado superficial se mueve si el suelo se congela o se ablanda, y no sujeta la casa contra el viento.':'La profundidad depende del suelo y de la helada del lugar. Espera el fraguado antes de cargar los pilotes. Si al excavar aparece agua, relleno o tierra oscura con raíces, detente y consulta.',z:[],i:['pil','ppre','dado','grac','post','mold','conc','cem','are','gra','fe10','fe6','anc']},
+  {n:2,t:'Vigas maestras',p:['Arma cada viga con dos piezas clavadas o apernadas entre sí.','Ubica los empalmes sobre un pilote y altérnalos entre las dos piezas.','Fija cada viga a los pilotes con anclaje metálico.','Revisa el nivel en ambos sentidos.'],ojo:'Corrige aquí cualquier desnivel: después se multiplica en toda la casa.',z:['Viga maestra (doble)'],i:['anc']},
+  {n:3,t:'Piso',p:[`Coloca las vigas de piso cada ${f(m.sj)} m, alineadas con los marcos.`,'Cierra los lados con las piezas de borde e instala los bloqueos.','Pon una malla o tablero inferior y el aislamiento entre vigas.','Pega y atornilla el tablero de piso, con las juntas alternadas.'],ojo:'Protege el tablero de la lluvia hasta cerrar el techo.',z:['Viga de piso','Borde lateral de piso','Bloqueo entre vigas de piso'],i:['esq','aip','ter']},
+  {n:4,t:'Marcos en A',p:[...(pPar.tr?[`Arma cada par con ${pPar.tr.length} tramos (${pPar.tr.map(l=>f(l)).join(' + ')} m) sobre una superficie plana, con ${ac?'el perfil de refuerzo atornillado':'una cubrejunta apernada por lado'}. Invierte los tramos en marcos vecinos.`]:[]),...(ac?['Corta los perfiles con tijera eléctrica o sierra para metal, no con disco abrasivo, que quema el galvanizado.']:[]),'Corta un par con la plantilla de la lámina de corte, pruébalo y úsalo de molde para los demás.',`Arma los ${m.n} marcos acostados sobre el piso, con el tirante${m.La?' y las vigas del altillo donde correspondan':''}.`,'Levanta el primer marco en un extremo, aplómalo y sujétalo con diagonales al piso.',`Levanta los demás cada ${f(m.sep)} m y únelos con tablas provisorias.`,'Instala la cumbrera y los conectores definitivos.',...(m.clar.length?['Coloca los cabezales de las ventanas de techo.']:[])],ojo:`Cada marco pesa cerca de ${fp(Math.round(kg/5)*5)} kg. Levántalos entre varias personas o con equipo, sin viento, y no quites las diagonales provisorias hasta fijar el tablero del techo.`,z:['Par','Cubrejunta','Refuerzo de empalme','Par de alero','Refuerzo de par','Cumbrera','Tirante superior','Viga de altillo','Cabezal de ventana de techo'],i:['pcu','ppi','per','autop']},
+  ...(m.La?[{n:5,t:'Altillo y escalera',p:['Atornilla el tablero de piso sobre las vigas del altillo.',`Arma la escalera con ${m.pel-1} peldaños, a 55° de pendiente.`,'Instala una baranda provisoria en el borde antes de seguir trabajando arriba.'],ojo:'Una escalera de 55° es empinada. Algunas normas la aceptan solo para altillos: consulta la de tu zona.',z:['Zanca de escalera','Peldaño'],i:['ter','bara']}]:[]),
+  {n:6,t:'Entramado de fachadas',p:['Fija las soleras al piso y a los marcos de los extremos.','Coloca los pies derechos cada 60 cm, cortados con el ángulo del techo.','Arma los vanos con jambas y dinteles dobles.','Clava el tablero exterior y recorta las aberturas.'],ojo:'Mide las puertas y ventanas reales antes de armar los vanos y deja 1 a 2 cm de holgura por lado.',z:['Solera inferior','Solera inclinada','Pie derecho','Jamba de vano','Dintel de vano (doble)','Alféizar'],i:['osbf']},
+  {n:7,t:'Techo',p:['Clava el tablero estructural desde abajo hacia arriba, con las juntas alternadas.','Extiende la membrana en franjas horizontales, desde abajo, con cada franja montada sobre la anterior.',S.cub=='metal'?'Fija los listones y luego los paneles, empezando por el extremo opuesto al viento dominante.':'Fija los listones y la cubierta desde abajo hacia arriba.',...(m.clar.length?['Instala las ventanas de techo con su kit de tapajuntas antes de completar la cubierta alrededor.']:[]),'Termina con los remates laterales y la cumbrera.'],ojo:'Con esta inclinación no se puede caminar sobre el techo. Usa andamio, línea de vida y arnés.',z:[],i:['osbt','rig','mem',...Mat.flatMap(g=>g.i).filter(x=>x.id.startsWith('lis2')).map(x=>x.id),'pan','tor','tej','cla','tejm','clm','got','rem','cum','tap',...Mat.flatMap(g=>g.i).filter(x=>x.id.startsWith('vt-')).map(x=>x.id)]},
+  {n:8,t:'Puertas, ventanas y revestimiento',p:['Cubre las fachadas con membrana y dóblala hacia dentro de cada abertura.','Instala puertas y ventanas niveladas y sella el contorno.','Coloca el revestimiento exterior con una cámara de aire detrás.'],ojo:'El borde inferior de cada ventana debe poder drenar: no lo selles por completo.',z:[],i:[...Mat.flatMap(g=>g.i).filter(x=>/^(puerta|ventana)-/.test(x.id)).map(x=>x.id),'mol','mem','sid']},
+  {n:9,t:'Interior',p:[...(m.zonas?['Levanta los tabiques interiores.']:[]),'Pasa las instalaciones de electricidad y agua antes de cerrar.','Coloca el aislamiento entre pares y en las fachadas, sin comprimirlo.','Instala la barrera de vapor por el lado interior y sella sus uniones.','Termina con revestimientos, puertas, piso y barandas.'],ojo:'Haz revisar y probar las instalaciones antes de cubrirlas. Instala detectores de humo y de monóxido de carbono.',z:['Pie derecho de tabique','Solera de tabique'],i:['ait','aif','bar','rev','tab','pint','pis']},
+  {n:10,t:S.T>0?'Terraza y terminaciones':'Terminaciones',p:[...(S.T>0?['Coloca las tablas de la terraza con 5 mm de separación.']:[]),'Protege la madera exterior con aceite o barniz.','Aleja el agua de lluvia de los pilotes.','Revisa pernos y conectores después del primer año: la madera se contrae al secarse.'],ojo:null,z:[],i:['dec','bart']}];
+  g.forEach(e=>{
+    e.zz=e.z.map(n=>{const a=m.piezas.filter(p=>p.nom==n);if(!a.length)return null;const ls=new Set(a.map(p=>p.l)),c=suma(a,p=>p.n);return[`${n}, ${NOM(a[0].s)}${ls.size==1?` de ${f(a[0].l)} m`:', varios largos'}${a[0].tr?', en tramos':''}`,c+' un']}).filter(Boolean);
+    e.ii=e.i.map(id=>{for(const q of Mat){const x=q.i.find(x=>x.id==id);if(x)return[x.nom,`${f(x.c,Number.isInteger(x.c)?0:1)} ${x.u}`,x.id=='ter'||x.id=='mem']}}).filter(Boolean)});
+  return g;
+}
+function etapaHTML(e,i,n){const L=a=>`<ul>${a.map(([t,c,comp])=>`<li><span>${t}${comp?' <span class="nota">(total de la obra)</span>':''}</span><b>${c}</b></li>`).join('')}</ul>`;
+  return `<div class="etapa"><h2>${i+1}. ${e.t}</h2><ol>${e.p.map(x=>`<li>${x}</li>`).join('')}</ol>${e.ojo?`<div class="ojo">${e.ojo}</div>`:''}${e.zz.length?`<h3>Piezas de la estructura</h3>${L(e.zz)}`:''}${e.ii.length?`<h3>Materiales</h3>${L(e.ii)}`:''}</div>`}
+let carasG=[],G=[];
+function pintaGuia(){pinta($('#lienzo2'),carasG,false)}
+function guiaHTML(){
+  G=guia();etapa=Math.min(etapa,G.length);
+  $('#pasos').innerHTML=G.map((e,i)=>`<button data-et="${i+1}" class="${i+1<etapa?'hecho':''}" ${i+1==etapa?'aria-current="step"':''} aria-label="Etapa ${i+1}: ${e.t}">${i+1}</button>`).join('');
+  $('#etapa').innerHTML=etapaHTML(G[etapa-1],etapa-1);$('#ant').disabled=etapa==1;$('#sig').disabled=etapa==G.length;
+  $('#guiaimp').innerHTML=G.map(etapaHTML).join('');
+  if($('#armado').offsetParent){carasG=arma3D(G[etapa-1].n);pintaGuia()}
+}
+const visible=()=>$$('.der .panel').find(p=>p.classList.contains('activo'))?.id;
+let pend=false;
+function actualiza(){if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;render()})}
+function render(){M=modelo(S);resumen();pesoHTML();clearTimeout(tcm);tcm=setTimeout(comparaMat,250);caras=arma3D(capa);pinta3D();dibujaPlanos();listaMat();cortesHTML();guiaHTML();if(visible()=='proyectos')proyHTML();guardar()}
+const LIM={};FORM.forEach(g=>(g.c||[]).forEach(c=>{if(typeof c[2]=='number')LIM[c[0]]=[c[2],c[3]]}));
+const LV={w:[.3,5],h:[.3,5],z:[0,8],x:[-4.5,4.5],y:[0,16]},num=(t,[a,b])=>{const n=parseFloat(String(t).replace(',','.'));return isFinite(n)?Math.min(b,Math.max(a,n)):null};
+$('#form').addEventListener('input',e=>{
+  const t=e.target,d=t.dataset;
+  if(d.k){let v=t.value;if(LIM[d.k]){v=num(v,LIM[d.k]);if(v===null)return;if(d.k=='nb')v=Math.round(v)}else if(d.k=='capas'||d.k=='capasAlt')v=+v;S[d.k]=v;if(S.tipoPil=='dado'&&S.base>.6){S.base=.6;if(d.k!='base')$('#i-base').value=.6}
+    $$(`#form [data-k="${d.k}"]`).forEach(o=>{if(o!==t)o.value=v})}
+  else if(d.st){const o=S.stock[d.st];if(d.p=='s')o.s=t.value;else{const n=num(t.value,d.p=='l'?[.3,15]:[0,999]);if(n===null)return;o[d.p]=d.p=='n'?Math.round(n):n}}
+  else if(d.otro)return;
+  else if(d.v||d.cl){const o=d.v?S.vanos[d.v]:S.clar[d.cl];if(LV[d.p]){const n=num(t.value,LV[d.p]);if(n===null)return;o[d.p]=n}else o[d.p]=t.value}
+  $('#cambios').innerHTML='';actualiza();
+});
+$('#form').addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.otro){const n=num(t.value,[1,15]);if(n!==null){const l=red(n);if(!(S.disp[d.otro]||[]).includes(l))S.disp[d.otro]=[...(S.disp[d.otro]||[]),l].sort((a,b)=>a-b);armaForm();actualiza()}return}if(d.st&&d.p!='s'){if(S.stock[d.st])t.value=S.stock[d.st][d.p];return}
+  if(d.k&&LIM[d.k])t.value=S[d.k];else if((d.v||d.cl)&&LV[d.p])t.value=(d.v?S.vanos[d.v]:S.clar[d.cl])[d.p]});
+$('#form').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.juego){const n=conJuego(S,b.dataset.juego),x=JUEGOS[b.dataset.juego].n;aplica(n,`Estructura ${x.toLowerCase()}. Medidas ajustadas:`,difiere(S,n));return}
+  if(b.dataset.dk){const k=b.dataset.dk,l=+b.dataset.l,a=S.disp[k]||[];S.disp[k]=a.includes(l)?a.filter(x=>x!=l):[...a,l].sort((x,y)=>x-y)}
+  else if(b.dataset.ac=='masst')S.stock.push({s:'2x4',l:3.2,n:1});
+  else if(b.dataset.qs)S.stock.splice(+b.dataset.qs,1);
+  else if(b.dataset.ac=='60')S.H=Math.floor(S.W/2*Math.sqrt(3)*1000)/1000;
+  else if(b.dataset.ac=='mas')S.vanos.push({c:'F',t:'ventana',w:.6,h:.6,z:1,x:1.4});
+  else if(b.dataset.ac=='masclar'){const w=Math.min(.5,Math.floor(M.libre*20)/20)||.5,u=S.clar.filter(c=>c.lado=='D').length>S.clar.filter(c=>c.lado=='I').length?'I':'D';S.clar.push({lado:u,w,h:1,z:M.La?red(S.hl+.7):1.2,y:red(M.La?(M.yAlt+S.L)/2:S.L/2)})}
+  else if(b.dataset.q)S.vanos.splice(+b.dataset.q,1);
+  else if(b.dataset.qc)S.clar.splice(+b.dataset.qc,1);
+  $('#cambios').innerHTML='';
+  armaForm();actualiza()});
+$('#nombre').addEventListener('input',e=>{S.nombre=e.target.value;actualiza()});
+$('#lista').addEventListener('input',e=>{const k=e.target.dataset.precio;if(!k)return;const v=parseFloat(e.target.value);if(v>0)P[k]=v;else delete P[k];totales();guardar()});
+$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.setAttribute('aria-selected',x==b));$$('.panel').forEach(p=>p.classList.toggle('activo',p.id==b.dataset.t));window.scrollTo(0,0);$('.der').scrollTop=0;({planos:dibujaPlanos,medidas:pinta3D,armado:guiaHTML,proyectos:proyHTML})[b.dataset.t]?.()});
+
+$('#medidas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.mo){const mo=MODELOS.find(x=>x.id==b.dataset.mo);aplica(desdeModelo(mo),`Modelo ${mo.n} cargado: ${mo.d.toLowerCase()}.`,[])}
+  else if('corrige' in b.dataset){const c=corrige(S),d=difiere(S,c.S),q=modelo(c.S).av.length;
+    if(!d.length){$('#cambios').innerHTML='<b>No hay más ajustes automáticos posibles.</b> Los avisos que quedan dependen de cambiar el ancho, la altura, la distribución o los largos que marcaste como disponibles.';return}
+    aplica(c.S,q?`Ajustes hechos. ${q==1?'Queda 1 aviso que depende':`Quedan ${q} avisos que dependen`} de ti:`:'Ajustes hechos. Ya no quedan avisos:',d);$('#cambios').scrollIntoView({block:'center'})}
+  else if('deshacer' in b.dataset&&previo){S=previo;previo=null;armaForm();render();$('#cambios').innerHTML=''}});
+$('#segmat').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#segmat button').forEach(x=>{x.setAttribute('aria-pressed',x==b);$('#'+x.dataset.m).hidden=x!=b})};
+$('#otros').addEventListener('input',e=>{const k=e.target.dataset.b;if(!k)return;B[k]=k=='mon'||k=='mt'?e.target.value:Math.max(0,parseFloat(e.target.value)||0);totales();guardar()});
+$('#pasos').onclick=e=>{const b=e.target.closest('button');if(b){etapa=+b.dataset.et;guiaHTML()}};
+$('#ant').onclick=()=>{etapa--;guiaHTML()};$('#sig').onclick=()=>{etapa++;guiaHTML();window.scrollTo(0,0);$('.der').scrollTop=0};
+$('#guardaproy').onclick=()=>{const n=$('#nomproy').value.trim()||`${S.nombre} ${Pr.length+1}`;Pr.push({id:Date.now().toString(36),n,f:new Date().toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'}),S:clon(S),cmp:Pr.filter(p=>p.cmp).length<2});$('#nomproy').value='';const ok=guardaProy();proyHTML();toast(ok?'Versión guardada':'Guardada solo hasta cerrar esta página')};
+$('#listaproy').addEventListener('click',e=>{const d=e.target.dataset;
+  if(d.abre){const p=Pr.find(p=>p.id==d.abre);aplica(completa(clon(p.S)),`Abriste «${esc(p.n)}».`,[]);$('nav [data-t=medidas]').click();proyHTML()}
+  else if(d.borra){if(!borrar[d.borra]){borrar[d.borra]=1;setTimeout(()=>{delete borrar[d.borra];if(visible()=='proyectos')proyHTML()},4000)}else{Pr=Pr.filter(p=>p.id!=d.borra);guardaProy()}proyHTML()}});
+$('#listaproy').addEventListener('change',e=>{const p=Pr.find(p=>p.id==e.target.dataset.cmp);if(p){p.cmp=e.target.checked;guardaProy();proyHTML()}});
+$('#respaldo').onclick=()=>baja('casas-en-A.json',JSON.stringify({app:'casa-en-A',S,P,B,Pr}),'application/json');
+$('#cargar').onclick=()=>$('#archivo').click();
+$('#archivo').onchange=async e=>{const a=e.target.files[0];e.target.value='';if(!a)return;
+  try{const d=JSON.parse(await a.text());if(d.app!='casa-en-A'||!d.S)throw 0;const sana=x=>{const n=completa({});for(const k in DEF){if(typeof DEF[k]=='number'&&isFinite(x[k]))n[k]=LIM[k]?num(x[k],LIM[k]):+x[k];else if(typeof DEF[k]=='boolean')n[k]=!!x[k]}
+      const op=(k,o)=>{if(o.includes(x[k]))n[k]=x[k]};op('std',Object.keys(STD));for(const k of ['secPar','secPiso','secAlt','secMae'])op(k,[...SECS,...VIGASA]);op('secPan',['2x4','2x6','A4','A6a']);for(const k in DEF.disp)if(Array.isArray(x.disp?.[k]))n.disp[k]=[...new Set(x.disp[k].map(Number).filter(v=>v>=1&&v<=15))].slice(0,12).sort((a,b)=>a-b);n.stock=(Array.isArray(x.stock)?x.stock:[]).slice(0,30).filter(o=>CLAVES.includes(o.s)).map(o=>({s:o.s,l:num(o.l,[.3,15])??3.2,n:Math.round(num(o.n,[0,999])??0)}));op('dist',['dorm','bodega','libre']);op('cub',['metal','teja','madera']);op('tipoPil',TIPOS.map(t=>t[0]));op('suelo',Object.keys(SUELOS));op('conc',['obra','listo']);op('capas',[1,2]);op('capasAlt',[1,2]);n.nb=Math.round(n.nb);n.nombre=String(x.nombre||'').slice(0,60);n.largos=String(x.largos||DEF.largos).slice(0,80);
+      const v=(o,ks)=>Object.fromEntries(ks.map(k=>[k,num(o[k],LV[k])??1]));n.vanos=(x.vanos||[]).slice(0,30).map(o=>({c:o.c=='P'?'P':'F',t:o.t=='puerta'?'puerta':'ventana',...v(o,['w','h','z','x'])}));n.clar=(x.clar||[]).slice(0,30).map(o=>({lado:o.lado=='I'?'I':'D',...v(o,['w','h','z','y'])}));return n};
+    const nuevos=(d.Pr||[]).filter(p=>p.S&&!Pr.some(q=>q.id==p.id)).map(p=>({id:String(p.id).replace(/\W/g,'').slice(0,20)||Math.random().toString(36).slice(2),n:String(p.n).slice(0,60),f:String(p.f).slice(0,30),cmp:!!p.cmp,S:sana(p.S)}));Pr.push(...nuevos);
+    for(const k in d.P||{})if(d.P[k]>0)P[k]=+d.P[k];for(const k in BDEF)if(typeof d.B?.[k]==typeof BDEF[k])B[k]=k=='mon'?d.B[k].slice(0,5):d.B[k];
+    guardaProy();aplica(sana(d.S),'Copia cargada.',[]);otrosHTML();totales();proyHTML();toast('Copia cargada')}catch(x){toast('Ese archivo no es una copia de esta app')}};
+$('#capas3d').onclick=e=>{const b=e.target.closest('button');if(!b)return;capa=b.dataset.c;$$('#capas3d button').forEach(x=>x.setAttribute('aria-pressed',x==b));caras=arma3D(capa);pinta3D()};
+function marcaCotas(){$$('[data-cotas]').forEach(b=>b.setAttribute('aria-pressed',!!S[b.dataset.cotas]))}
+$$('[data-cotas]').forEach(b=>b.onclick=()=>{const k=b.dataset.cotas;S[k]=!S[k];marcaCotas();guardar();k=='cotas'?pinta3D():dibujaPlanos()});
+function baja(nom,txt,tipo){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([txt],{type:tipo}));a.href=u;a.download=nom;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}
+$('#laminas').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.v){vistaFach[b.parentNode.dataset.f]=b.dataset.v;dibujaPlanos()}
+  else if(b.dataset.svg)baja(b.dataset.svg.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ /g,'-')+'.svg',b.closest('.lamina').querySelector('svg').outerHTML,'image/svg+xml')};
+function toast(t){const o=$('#toast');o.textContent=t;o.classList.add('ver');setTimeout(()=>o.classList.remove('ver'),2200)}
+$('#copiar').onclick=async()=>{
+  const t=`${S.nombre}: ${f(S.W)} × ${f(S.L)} m, altura ${f(S.H)} m\n`+Mat.map(g=>`\n${g.t.toUpperCase()}\n`+g.i.map(x=>`- ${f(x.c,Number.isInteger(x.c)?0:1)} ${x.u} ${x.nom}`).join('\n')).join('\n');
+  let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch(_){}a.remove()}
+  toast(ok?'Lista copiada':'Este navegador no permite copiar')};
+$('#csv').onclick=()=>{const q=v=>`"${String(v).replace(/"/g,'""')}"`,n=v=>String(+v.toFixed(2)).replace('.',',');
+  baja('materiales-casa-en-A.csv','\ufeff'+['Grupo;Material;Cantidad;Unidad;Precio unitario;Importe;Detalle',...Mat.flatMap(g=>g.i.map(x=>[q(g.t),q(x.nom),n(x.c),x.u,P[x.id]?n(P[x.id]):'',P[x.id]?n(P[x.id]*x.c):'',q(x.det)].join(';'))),'',...presupuesto(Mat,M).l.map(([t,v])=>[q('Presupuesto'),q(t),'','','',n(v),''].join(';')),[q('Presupuesto'),q('Total'),'','','',n(presupuesto(Mat,M).total),''].join(';')].join('\r\n'),'text/csv')};
+$$('[data-imprimir]').forEach(b=>b.onclick=()=>window.print());
+window.addEventListener('beforeprint',()=>{imprimiendo=true;dibujaPlanos()});
+window.addEventListener('afterprint',()=>{imprimiendo=false;dibujaPlanos()});
+let seguro=0;$('#reiniciar').onclick=e=>{if(Date.now()-seguro>4000){seguro=Date.now();e.target.textContent='Toca otra vez para borrar tus medidas';setTimeout(()=>e.target.textContent='Volver a los valores iniciales',4000);return}
+  previo=clon(S);S=clon(DEF);seguro=0;e.target.textContent='Volver a los valores iniciales';armaForm();actualiza()};
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{pinta3D();dibujaPlanos();if(visible()=='armado')pintaGuia()},120)});
+otrosHTML();armaForm();
+if(matchMedia('(min-width:1000px)').matches)setTimeout(()=>$('nav [data-t=planos]').click());
+render();
+</script>
+</body>
+</html>

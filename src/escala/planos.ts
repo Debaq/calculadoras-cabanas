@@ -1,0 +1,47 @@
+import { f } from '../comun/util';
+import { C, Hoja, hoja } from '../comun/hoja';
+import type { Lamina } from '../comun/app';
+import { Estado, Modelo, OGUC, perfil } from './modelo';
+type P2 = [number, number];
+const SUB = '#54597a';
+const persona = (g: Hoja, x: number, y: number) => { const c = '#a9aec4'; g.ci(x, y - 1.58, .115, c, null); g.pl([[x - .2, y - 1.4], [x + .2, y - 1.4], [x + .15, y - .8], [x + .12, y], [x + .02, y], [x, y - .7], [x - .02, y], [x - .12, y], [x - .15, y - .8]], c, null) };
+function planta(S: Estado, M: Modelo, cw: number) {
+  const xs: number[] = [], ys: number[] = [], A = S.aEsc / 2; if (M.ter) { xs.push(-S.W / 2, S.W / 2); ys.push(0, S.F) } M.tramosE.forEach(t => { for (const s of [0, (t.n - 1) * M.g]) for (const k of [-A, A]) { xs.push(t.o[0] + t.d[0] * s + t.d[1] * k); ys.push(-(t.o[1] + t.d[1] * s - t.d[0] * k)) } }); if (M.desc) { xs.push(M.desc.x0, M.desc.x1); ys.push(-M.desc.y0, -M.desc.y1) }
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(0, ...ys), y1 = Math.max(...ys), g = hoja(x0 - .1, x1 + .1, y0 - .15, y1, { l: 6, r: 4, t: 3, b: 5.5 }, cw, S.cotasPl);
+  if (M.ter) { g.rc(-S.W / 2, 0, S.W, S.F, '#f2e9d6', C.t, 1.2); const n = Math.round(S.F / ((S.bTab + 5) / 1000)); for (let i = 1; i < n; i++) g.ln(-S.W / 2, S.F * i / n, S.W / 2, S.F * i / n, '#d9c79c', .6); g.tx(0, S.F / 2, `${f(M.aTer, 1)} m²`, { b: 1, s: 1.2 }) }
+  if (!M.ter || M.casa1) { g.rc(x0 - .1, -.12, x1 - x0 + .2, .12, '#c9ccd8', C.t, .8); g.tx((x0 + x1) / 2, -.12, M.inte ? 'Piso de arriba' : 'Casa', { dy: -.9, c: SUB }) }
+  M.tramosE.forEach(t => { const q = (s: number, k: number): P2 => [t.o[0] + t.d[0] * s + t.d[1] * k, -(t.o[1] + t.d[1] * s - t.d[0] * k)], l = (t.n - 1) * M.g; g.pl([q(0, -A), q(0, A), q(l, A), q(l, -A)], '#fff', C.t, 1.1); for (let i = 1; i < t.n - 1; i++) { const a = q(i * M.g, -A), b = q(i * M.g, A); g.ln(a[0], a[1], b[0], b[1], C.t, .8) } if (l > .3) { const a = q(.08, 0), b = q(l - .06, 0), m = [q(l - .2, -.08), q(l - .2, .08)]; g.ln(a[0], a[1], b[0], b[1], C.p2, 1.4); m.forEach(z => g.ln(z[0], z[1], b[0], b[1], C.p2, 1.4)); if (t.o[2] < .01) { const c = q(-.12, 0); g.tx(c[0], c[1], 'Sube', { a: t.d[0] > 0 ? 'end' : t.d[0] ? 'start' : 'middle', dy: t.d[1] ? .5 : 0, s: .9, c: C.p2 }) } } });
+  if (M.desc) { const d = M.desc; g.rc(d.x0, -d.y1, d.x1 - d.x0, d.y1 - d.y0, '#f2e9d6', C.t, 1.1); g.tx((d.x0 + d.x1) / 2, -(d.y0 + d.y1) / 2, 'Descanso') }
+  M.recs.forEach(r => g.ln(r.a[0], -r.a[1], r.b[0], -r.b[1], C.p2, 2.6)); M.postes.forEach(p => g.rc(p[0] - .045, -p[1] - .045, .09, .09, C.t, null)); if (M.ter) { g.dh(-S.W / 2, S.W / 2, y1, 2.2); g.dv(0, S.F, x0, -1) } if (M.esc && y1 > (M.ter ? S.F + .1 : .1)) g.dv(M.ter ? S.F : 0, y1, x1, 1.6); return g.fin();
+}
+/** Escalera de costado, con sus tramos puestos en línea. */
+function costado(S: Estado, M: Modelo, cw: number) {
+  const tr = [...M.tramosE].reverse(), w = M.run, hb = S.bar == 'si' ? S.hBar : .3, g = hoja(-.6, w + .9, -S.h - Math.max(hb, 1.8), .1, { l: 4, r: 4, t: 1, b: 4 }, cw, S.cotasPl); g.ln(-.6, 0, w + .9, 0, C.t, 1.4); g.rc(w, -S.h, .9, .2, '#e4e6ee', C.t, 1); let x = 0;
+  tr.forEach((t, j) => { const z = t.o[2], l = (t.n - 1) * M.g; if (t.n > 1) g.pl(perfil(S.zanca == 'cremallera', t.n, M.c, M.g, M.hz, M.ePel).map(([s, q]) => [x + s, -(z + q)] as P2), S.zanca == 'cremallera' ? C.p : '#ecd9ae', C.t, 1); for (let i = 0; i < t.n - 1; i++) { g.rc(x + i * M.g - .02, -(z + (i + 1) * M.c), M.g + .02, M.ePel, C.p2, C.t, .7, S.zanca == 'cajon' ? [3, 2] : undefined); if (S.contra == 'si') g.ln(x + i * M.g, -(z + i * M.c), x + i * M.g, -(z + (i + 1) * M.c), C.t, 1.4) }
+    if (S.bar == 'si' && M.recs.some(r => r.inc && Math.abs(r.a[2] - z - M.c) < 1e-6)) { const q = Math.max(OGUC.barEsc, S.hBar - .15); g.ln(x, -(z + M.c + q), x + l, -(z + t.n * M.c + q), C.p2, 3); for (const s of [0, l]) g.ln(x + s, -(z + M.c + s * M.c / M.g), x + s, -(z + M.c + s * M.c / M.g + q), C.p2, 3) }
+    x += l; if (!j && M.desc) { const pr = M.L ? S.aEsc : S.dDes; g.rc(x, -M.desc.z, pr, M.ePel, C.p2, C.t, .8); g.rc(x, -M.desc.z + M.ePel, pr, .14, C.p, C.t, .8); for (const s of [.08, pr - .16]) g.rc(x + s, -M.desc.z + M.ePel + .14, .09, M.desc.z - M.ePel - .14, '#e8c98e', C.t, .8); g.dh(x, x + pr, 0, .8); x += pr } });
+  persona(g, w + .5, -S.h); g.dh(0, w, 0, M.desc ? 1.8 : 1); g.dv(-S.h, 0, w + .9, 1); return g.fin();
+}
+function plantilla(S: Estado, M: Modelo, cw: number) {
+  const cre = S.zanca == 'cremallera', n = Math.min(5, Math.max(...M.tramosE.map(t => t.n))), P = perfil(cre, n, M.c, M.g, M.hz, M.ePel), xs = P.map(p => p[0]), ys = P.map(p => p[1]), g = hoja(Math.min(...xs), Math.max(...xs), -Math.max(...ys), 0, { l: 5, r: 6, t: 3, b: 4 }, cw, S.cotasPl); g.pl(P.map(p => [p[0], -p[1]] as P2), C.p, C.t, 1.2);
+  if (!cre) for (let i = 0; i < n - 1; i++) g.rc(i * M.g, -(i + 1) * M.c, M.g, M.ePel, '#fff', C.t, .9, [4, 3]); const i = n > 2 ? 1 : 0; g.dh(i * M.g, (i + 1) * M.g, -(i + 1) * M.c + (cre ? M.ePel : 0), -1, f(M.g, 3)); g.dv(-M.c + (cre ? M.ePel : 0), 0, xs.reduce((a, b) => Math.min(a, b)), -1, f(M.c - (cre ? M.ePel : 0), 3)); if (cre && n > 2) { const a: P2 = [M.g, -(M.c - M.ePel)], u = [M.c / M.hip, M.g / M.hip]; g.ln(a[0], a[1], a[0] + u[0] * M.garg, a[1] + u[1] * M.garg, C.tz, 1.2); g.tx(a[0] + u[0] * M.garg, a[1] + u[1] * M.garg, `Quedan ${f(M.garg * 100, 1)} cm`, { c: C.tz, dy: .9, a: 'start' }) }
+  g.tx(Math.max(...xs) / 2, 0, cre ? 'La primera contrahuella descuenta el espesor del peldaño' : `Cajas de ${S.ePel} mm; los peldaños calzan entre zancas`, { dy: 2.6, c: SUB }); return g.fin();
+}
+function estructura(S: Estado, M: Modelo, cw: number) {
+  const w = S.W / 2, g = hoja(-w, w, 0, S.F, { l: 6, r: 2, t: 3.5, b: 4 }, cw, S.cotasPl); g.rc(-w, 0, S.W, S.F, '#fbf6ea', C.t, 1); M.palos.forEach(p => { if (p.et != 2 && p.et != 3) return; const b = p.b * p.n; Math.abs(p.p0[0] - p.p1[0]) > .1 ? g.rc(p.p0[0], -p.p0[1] - b / 2, p.p1[0] - p.p0[0], b, p.et == 2 ? C.p2 : C.p, null) : g.rc(p.p0[0] - b / 2, -p.p1[1], b, p.p1[1] - p.p0[1], C.p, null) });
+  M.fil.forEach(y => M.xs.forEach(x => { g.rc(x - S.base / 2, -y - S.base / 2, S.base, S.base, 'none', C.g, .8, [3, 3]); g.ci(x, -y, .07, '#c9ccd8', C.t, 1) })); g.dh(-w, w, 0, -1); if (M.xs.length > 1) g.dh(M.xs[0], M.xs[1], S.F, .9); g.dv(0, -M.fil[0], -w, -1); g.tx(0, S.F, 'Frente', { dy: 3.2, c: SUB }); return g.fin();
+}
+function corte(S: Estado, M: Modelo, cw: number) {
+  const hondo = S.tipoPil == 'dado' ? .15 : S.ePil, F = S.F, top = S.h + Math.max(1.9, S.hBar + .1), g = hoja(-F - .4, .5, -top, hondo, { l: 4, r: 5, t: 1, b: 3.5 }, cw, S.cotasPl); g.ln(-F - .4, 0, .5, 0, C.t, 1.4); if (M.casa1) { g.rc(0, -top, .14, top, '#e4e6ee', C.t, 1); g.tx(.32, -top + .3, 'Casa', { c: SUB }) }
+  const ex = S.tipoPil == 'dado' ? 0 : S.ePil, z = -S.h; M.fil.forEach(y => { const P = M.Pz; if (P.t) g.rc(y - P.B / 2, ex - P.t, P.B, P.t, '#d9dbe3', C.t, .8); g.rc(y - P.d / 2, -M.zM, P.d, M.zM + ex, S.tipoPil == 'madera' ? '#cba66a' : '#d9dbe3', C.t, .8); g.rc(y - M.b, z + M.eT + M.hj, 2 * M.b, M.hMa, C.p2, C.t, .9) }); g.rc(-F, z + M.eT, F, M.hj, C.p, C.t, .9); if (M.casa1) { g.rc(-M.b, z + M.eT, M.b, M.hj, C.p2, C.t, .9); g.ln(-.09, z + M.eT + M.hj / 2, .14, z + M.eT + M.hj / 2, C.t, 2) }
+  const n = Math.round(F / ((S.bTab + 5) / 1000)); for (let i = 0; i < n; i++) g.rc(-F + F * i / n + .003, z, F / n - .006, M.eT, '#e2bd7d', C.t, .5); if (S.bar == 'si') { g.rc(-F, z - S.hBar, .09, S.hBar + .18, '#e8c98e', C.t, .9); g.dv(z - S.hBar, z, -F, -1) } persona(g, -F * .45, z); g.dh(-F, 0, hondo, .8); g.dv(z, 0, .5, 1); if (ex) g.dv(0, ex, .5, 1); return g.fin();
+}
+function baranda(S: Estado, M: Modelo, cw: number) {
+  const w = Math.max(...M.recs.map(r => { const l = Math.hypot(r.b[0] - r.a[0], r.b[1] - r.a[1], r.b[2] - r.a[2]); return l / Math.max(1, Math.ceil(l / 1.5 - 1e-6)) })), h = S.hBar, li = w - .09, n = Math.max(1, Math.ceil((li - OGUC.paso) / (OGUC.paso + .03 - .01))), lib = (li - n * .03) / (n + 1), g = hoja(-.05, w + .05, -h, .2, { l: 5, r: 2, t: 4, b: 4 }, cw, S.cotasPl);
+  g.rc(-.05, 0, w + .1, M.eT || .03, '#e2bd7d', C.t, .8); g.rc(-.05, M.eT || .03, w + .1, .14, C.p, C.t, .8); for (const x of [0, w]) { g.rc(x - .045, -h, .09, h + .17, '#e8c98e', C.t, 1); for (const z of [.06, .13]) g.ci(x, z, .012, C.t) } g.rc(-.05, -h, w + .1, .04, C.p2, C.t, 1); g.rc(.045, -.14, li, .04, C.p2, C.t, 1); for (let i = 0; i < n; i++) g.rc(.045 + lib + i * (lib + .03), -h + .04, .03, h - .18, C.p, C.t, .7); g.dh(0, w, .2, .8); g.dh(.045, .045 + lib, -h, -.7, `${f(lib * 100, 1)} cm`); g.dv(-h, 0, -.05, -1); return g.fin();
+}
+export const laminas = (S: Estado, M: Modelo): Lamina[] => [
+  { t: 'Planta', nota: 'Las líneas gruesas son barandas', d: w => planta(S, M, w) },
+  ...(M.esc ? [{ t: 'Escalera de costado', nota: `${M.nC} contrahuellas de ${f(M.c * 100, 1)} cm y huellas de ${f(M.g * 100, 1)} cm`, d: (w: number) => costado(S, M, w) }] : []), ...(M.esc && M.nPel ? [{ t: 'Plantilla de zanca', nota: `${S.secZan}, ${M.nZ} por tramo`, d: (w: number) => plantilla(S, M, w) }] : []),
+  ...(M.ter ? [{ t: 'Corte de la terraza', nota: 'La figura mide 1,70 m', d: (w: number) => corte(S, M, w) }, { t: 'Estructura de la terraza', nota: `Vigas de piso ${S.secPiso} cada ${f(M.sj)} m sobre vigas maestras ${S.secMae} dobles`, d: (w: number) => estructura(S, M, w) }] : []), ...(M.recs.length ? [{ t: 'Baranda', nota: 'Dos pernos de 12 mm por poste', d: (w: number) => baranda(S, M, w) }] : [])
+];

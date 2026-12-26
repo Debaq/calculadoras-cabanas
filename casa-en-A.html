@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Casa en A: planos y materiales</title>
+<meta name="description" content="Calcula marcos, planos, materiales, costos y armado de una casa en A.">
+<meta name="theme-color" content="#14302b">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icono-180.png">
+</head>
+<body>
+<header>
+  <a class="volver" href="./" aria-label="Todas las calculadoras">‹</a>
+  <svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true"><path d="M3 30 17 3l14 27M9.5 18h15" fill="none" stroke="#e2bb74" stroke-width="4" stroke-linecap="square"/></svg>
+  <input id="nombre" aria-label="Nombre del proyecto" maxlength="60">
+</header>
+
+<section class="panel activo" id="medidas">
+  <div id="v3d">
+    <canvas id="lienzo" aria-label="Vista en tres dimensiones de la casa. Desliza hacia los lados para girarla."></canvas>
+    <div class="mandos"><div class="seg" id="capas3d">
+      <button data-c="estructura" aria-pressed="true">Estructura</button>
+      <button data-c="cubierta" aria-pressed="false">Terminada</button>
+    </div><button class="cotas" data-cotas="cotas" aria-pressed="true">Cotas</button></div>
+  </div>
+  <div class="modelos" id="modelos" role="group" aria-label="Modelos de casa"></div>
+  <div id="cambios" role="status"></div>
+  <div class="resumen" id="resumen"></div>
+  <div class="corrige" id="zcorrige" hidden><button class="boton fuerte" data-corrige>Corregir por mí</button><span class="nota">Ajusta vigas y aberturas. Puedes deshacerlo.</span></div>
+  <ul class="avisos" id="avisos"></ul>
+  <div id="form"></div>
+  <details><summary>Revisión preliminar de vigas <small id="revres"></small></summary><div class="cuerpo" id="revision"></div></details>
+  <details><summary>Viento y sismo <small id="latres"></small></summary><div class="cuerpo" id="lateral"></div></details>
+  <details id="dmat"><summary>Comparar madera y acero <small>Piezas, empalmes, peso y costo con tus largos</small></summary><div class="cuerpo" id="cmat"></div></details>
+  <details id="dpeso"><summary>Peso, pilotes y suelo <small id="pesores"></small></summary><div class="cuerpo" id="peso"></div></details>
+  <details id="dterreno"><summary>Mi terreno <small id="terrenores"></small></summary><div class="cuerpo" id="terreno"></div></details>
+  <div class="botones"><button class="boton" id="reiniciar">Volver a los valores iniciales</button></div>
+  <p class="nota">Los datos se guardan en este dispositivo cuando el navegador lo permite.</p>
+</section>
+
+<!-- paneles casa="casa" propio=" y usa primero lo que ya tienes" -->
+<script type="module" src="/src/casa-a/ui.js"></script>
+</body>
+</html>

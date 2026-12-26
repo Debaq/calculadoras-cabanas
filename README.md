@@ -1,0 +1,93 @@
+# Calculadoras de cabañas
+
+**Abrir la app: https://debaq.github.io/calculadoras-cabanas/**
+
+PWA con trece calculadoras. Nueve casas: cabaña rectangular, tiny house con o sin ruedas, casa en el árbol, casa en A, container, domo, casa de troncos, palafito y yurta. Y cuatro comunes: escaleras y terrazas, clima y confort, agua, luz y estufa, y organización de la obra.
+
+```sh
+npm install
+npm run dev       # desarrollo
+npm test          # pruebas de cálculo
+npm run build     # genera dist/, listo para cualquier hosting estático con HTTPS
+npm run preview   # sirve dist/
+```
+
+- `src/comun`: lo que comparten todas las casas. `app.ts` (materiales, costos, cortes, guía, versiones, copias, impresión), `tres.ts` (vista 3D), `hoja.ts` (planos), `cortes.ts`, `suelo.ts` y `fundacion.ts` (resistencia y materiales de la fundación), `secciones.ts` (maderas y perfiles), `viga.ts` (flexión y deformación), `lateral.ts` (viento y sismo), `sismo.ts` (zona sísmica por comuna), `precios.ts` y `terreno.ts` (datos únicos para todas), `paneles.html` (pestañas de la derecha).
+- `src/casa-a`, `src/container`, `src/domo`, `src/recta`: cada casa entrega su `modelo` (cálculo, sin pantalla), `planos`, `vista3d` y `ui`.
+- `src/recta`: cabaña, tiny house, casa en el árbol, palafito y casa de troncos comparten todo. Sus páginas solo cambian `data-casa`, que elige modelos y límites.
+- `src/yurta`, `src/escala` (escaleras y terrazas): usan `src/comun/sencilla.ts`, la pantalla para calculadoras sin aberturas editables.
+- `src/obra`: tareas, calendario, compras, fletes y trámites. Lee los proyectos guardados.
+- `src/confort`: capas, condensación, sol, aire y humedad. Las tablas de la norma chilena están en `norma.ts`, con su fuente.
+- `src/comun/version.ts`: instala el service worker y muestra «Hay una versión nueva». Busca cambios al abrir, al volver a la app y cada hora. Prueba: `node test/version.mjs carpeta`.
+- `originales/`: los dos HTML de partida, sin cambios. Se abren solos con doble clic.
+- `test/*.mjs`: recorridos en Chromium sobre `npm run preview` (`captura`, `interaccion`, `comun`, `lateral`, `recta`, `instal`, `etapa6`, `offline`). `paridad` compara dos versiones publicadas estado por estado.
+
+Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calculadora({...})` de `src/comun/app.ts`.
+
+## Viento y sismo
+
+- Sismo: NCh433 Of.1996 mod. 2009 con DS 61. Método estático con el coeficiente máximo de la tabla 6.4 y 25 % de la sobrecarga de uso. Sin estudio de suelo se usa tipo E (4.2.2.4).
+- Zona sísmica: tabla 4.1 por comuna entre Coquimbo y La Araucanía. El resto se leyó de los mapas de la norma; en el límite se tomó la zona mayor.
+- Tablero clavado: SDPWS 2015, tabla 4.3A, según el manual de diseño en madera de la UC.
+- Plancha de containers: cargas de ensayo de ISO 1496-1 con factor 1,5, reducidas por las aberturas.
+- Apoyos: poste enterrado del IBC 1807.3.2.1 o base que no vuelca, el mayor.
+- Viento: la presión la escribe quien usa la app. NCh432:2025 trae zonas de velocidad; faltan en la app.
+
+## Tiny house con ruedas
+
+- Ancho máximo 2,60 m y alto máximo 4,20 m: Resolución 1 de 1995 del MTT, según el manual de Vialidad de 2018. El largo máximo de un remolque no está confirmado; sobre 11 m la app pide revisarlo.
+- Licencia clase B y registro desde 3.860 kg: Ley 18.290.
+- Enganche: entre 10 y 15 % del peso total. En marcha, los muros resisten un empuje lateral de la mitad del peso que cargan.
+- Peso del remolque supuesto: 95 kg por metro, 45 kg por metro de lanza y 90 kg por eje. Cada anclaje al suelo, 10 kN.
+
+## Casa en el árbol
+
+- Pernos: 10 kN admisibles por defecto. Es editable; manda el dato del fabricante. Ensayos publicados en roble ceden entre 13 y 20 kN en los modelos más chicos.
+- Tronco: flexión en la base por viento o sismo sobre la casa, con 8 MPa admisibles para madera viva (supuesto). No incluye el viento en la copa.
+- 8 cm libres alrededor del tronco. Con dos o más árboles, uno fijo y los demás con soporte deslizante.
+- Baranda de 1,10 m: cumple los 0,95 m de la OGUC 4.2.7 y el aumento a 1,10 m que el MINVU tiene en consulta.
+
+## Agua, luz y estufa
+
+- `src/instal/calculo.ts` calcula sin DOM; `ui.ts` toma la casa guardada y el calor de Clima y confort (`src/confort/base.ts`). Pruebas: `test/instal.test.ts` y `node test/instal.mjs URL carpeta`.
+- Agua y desagüe: RIDAA (DS MOP 50), artículos 52, 88 y 97, anexos 3, 5 y 6-B. Fosa, drenes y pozo absorbente: DS 236 de 1926, artículos 8, 9, 25, 59 y 60.
+- Electricidad: RIC 03 (caída de 3 % y 5 %, factor 0,35 sobre 3 kW) y RIC 10 (circuitos, puntos mínimos, diferencial de 30 mA).
+- Estufa: distancias y cañón del manual Línea Patagonia de Alcázar.
+- Supuestos propios: 100 L de lodo por persona en dos años, fosa mínima de 2.000 L, metros de dren según terreno dentro de los 5 a 25 por persona del reglamento, 40 L de agua a 38 °C por persona, 20 % extra de roce por piezas, rendimiento solar de 70 %, leña con 4 kWh/kg y estufa al 70 %.
+
+## Terreno en pendiente y palafito
+
+- La pendiente vale para cabaña, tiny house fija, palafito y casa de troncos. Casa en A, container, domo, árbol y yurta suponen terreno plano.
+- Cada pilote tiene su alto. El empuje de costado se reparte según la rigidez: sin tensores, los más cortos toman casi todo.
+- Oleaje y corriente: FEMA CCM, con coeficiente 1,75 en pilotes redondos y 2,25 en cuadrados, y ola rota de 0,78 de la profundidad.
+- Supuesto propio: el agua socava dos veces el diámetro del pilote. No incluye tsunami, hielo ni choque de objetos.
+
+## Casa de troncos
+
+- Asentamiento de 6 % del alto, según ICC 400. Holgura sobre puertas y ventanas, tabiques con junta deslizante y soportes ajustables en los pilares.
+- Supuestos propios: 6 kN por barra entre hiladas, coeficiente R = 2 ante sismo y 500 kg/m³.
+
+## Yurta
+
+- El techo es un cono: los cabios comprimen la corona y el cable toma el empuje del muro, con un tercio de la rotura del cable.
+- Supuestos propios: forma 0,7 para el empuje del viento y 0,8 para el levante. No revisa nieve cargada a un solo lado.
+
+## Escaleras y terrazas
+
+- OGUC 4.2.7 y 4.2.11: baranda de 0,95 m o más desde 1 m de altura, con 50 kg por metro, barrotes que no dejen pasar 12,5 cm, huella de 28 cm o más y contrahuella entre 13 y 18 cm. Para el paso cómodo, dos contrahuellas más una huella entre 60 y 64 cm.
+- La zanca recortada se calcula solo con la madera que queda bajo el recorte.
+- Supuestos propios: 2,2 kN por perno de 12 mm en el larguero y una pisada de 1,35 kN por peldaño.
+
+## Organización de la obra
+
+- Las horas por unidad son supuestos propios para gente con práctica básica. Se editan en la app.
+- Una tarea empieza cuando terminan las anteriores y hay gente libre. Descuenta feriados de fecha fija y Semana Santa; no los que se mueven.
+- Fletes: el mayor entre peso y volumen. El volumen supone 10 cm de aislamiento y 900 kg/m³ para el resto.
+
+## Publicación
+
+Cada commit en `main` corre las pruebas y, si pasan, publica en GitHub Pages (`.github/workflows/publicar.yml`). Quien tenga la app abierta verá «Hay una versión nueva».
+
+## Licencia
+
+MIT. Ver `LICENSE`. Los resultados son de anteproyecto: la estructura definitiva la calcula un profesional.

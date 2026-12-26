@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { DEF, Estado, MODELOS, RUTA, completa, corrige, materiales, modelo } from '../src/recta/modelo';
+import { uLat } from '../src/comun/lateral';
+declare const process: { env: Record<string, string | undefined> };
+const S = (x: Partial<Estado>) => completa({ ...DEF, ...x }), sal: string[] = [];
+const lin = (n: string, M: any) => `${n} | ${M.rev.map((r: any) => r.id + ' ' + (r.u * 100).toFixed(0)).join(' ')} | ${M.lat.rev.map((r: any) => r.nom.slice(0, 16) + ' ' + (r.u * 100).toFixed(0)).join(' ')} | casa ${M.res.casa | 0} kg, suelo ${M.res.u?.toFixed(2)} H ${M.H.toFixed(2)} ${M.rem ? `tot ${M.rem.tot | 0} pct ${(M.rem.pct * 100).toFixed(1)} ejes ${M.rem.uEjes.toFixed(2)} z ${M.rem.z.toFixed(2)} x ${M.rem.x.toFixed(3)} alto ${M.rem.alto.toFixed(2)} ancho ${M.rem.ancho.toFixed(2)} vuelco ${M.rem.vuelco.toFixed(2)}` : ''}\n${M.av.map((a: any) => '     ' + a.n + ': ' + a.t).join('\n')}`;
+describe('modelos', () => {
+  for (const g of ['cabana', 'tiny', 'arbol', 'palafito', 'troncos'] as const) for (const m of MODELOS[g]) it(`${g} ${m.id}`, () => {
+    const s = S(m.s), M = modelo(s), mt = materiales(s, M), c = corrige(s), N = modelo(c); sal.push(lin(`${g} ${m.id}`, M), lin('  corregida', N) + '\n     ' + Object.keys(c).filter(k => JSON.stringify((c as any)[k]) != JSON.stringify((s as any)[k])).map(k => `${k} ${JSON.stringify((s as any)[k])}→${JSON.stringify((c as any)[k])}`).join('; ').slice(0, 600));
+    expect(M.av.map(a => a.t)).toEqual([]); expect(N.av.filter(a => a.n == 'error')).toEqual([]); expect(Math.max(...N.rev.map(r => r.u), uLat(N.lat))).toBeLessThanOrEqual(1);
+    mt.forEach(g => g.i.forEach(i => { expect(Number.isFinite(i.c)).toBe(true); expect(i.nom + i.det).not.toMatch(/undefined|NaN|Infinity/) })); const ids = mt.flatMap(g => g.i.map(i => i.id)), noms = mt.flatMap(g => g.i.map(i => i.nom + i.u)); expect(new Set(ids).size).toBe(ids.length); expect(new Set(noms).size).toBe(noms.length);
+  });
+});
+it('las piezas suman lo mismo en la lista, en el dibujo y en la compra', () => {
+  for (const m of [...MODELOS.cabana, ...MODELOS.tiny, ...MODELOS.arbol, ...MODELOS.palafito, ...MODELOS.troncos]) { const M = modelo(S(m.s)), dib = M.palos.reduce((a, p) => a + p.l * p.n, 0), lis = M.piezas.reduce((a, p) => a + p.l * p.n, 0), com = Object.values(M.compra).reduce((a, c) => a + c.util, 0); expect(Math.abs(lis - dib)).toBeLessThan(.001 * M.palos.length * 3); expect(com).toBeCloseTo(lis, 1); expect(M.items.reduce((a, x) => a + x[1], 0)).toBeCloseTo(M.res.casa, 6) }
+});
+it('ninguna pieza sale de la casa ni atraviesa una abertura', () => {
+  for (const m of [...MODELOS.cabana, ...MODELOS.tiny, ...MODELOS.arbol, ...MODELOS.palafito, ...MODELOS.troncos]) { const s = S(m.s), M = modelo(s); M.palos.forEach(p => { for (const q of [p.p0, p.p1]) { if (!/Travesaño/.test(p.nom)) expect(Math.abs(q[0])).toBeLessThanOrEqual(M.xa + .06); expect(q[2]).toBeLessThanOrEqual(M.H + .01) } });
+    s.vanos.forEach(v => M.palos.filter(p => p.m == v.c && Math.abs(p.p0[2] - p.p1[2]) > .3 && !/Solera|deslizante/.test(p.nom)).forEach(p => { const u = v.c == 'I' || v.c == 'D' ? p.p0[1] : p.p0[0] + s.W / 2; if (u > v.x - v.w / 2 + .001 && u < v.x + v.w / 2 - .001) expect(Math.min(p.p1[2], v.z + v.h) - Math.max(p.p0[2], v.z), `${m.id} ${p.nom}`).toBeLessThanOrEqual(.001) })) }
+});
+it('momentos del remolque: mover los ejes atrás carga más la lanza, y el equilibrio cierra', () => {
+  const s = S(MODELOS.tiny[0].s), a = modelo({ ...s, posEje: 3 }).rem!, b = modelo({ ...s, posEje: 3.8 }).rem!; expect(b.pct).toBeGreaterThan(a.pct); expect(b.lanza * (3.8 + s.lanza)).toBeCloseTo(b.tot * (3.8 - b.y), 3); expect(b.enEjes + b.lanza).toBeCloseTo(b.tot, 6);
+});
+it('corregir deja circulable una casa muy ancha y alta', () => { const c = corrige(S({ ...MODELOS.tiny[0].s, W: 2.6, pend: 35, al: .3 })), R = modelo(c).rem!; expect(R.ancho).toBeLessThanOrEqual(RUTA.ancho + 1e-6); expect(R.alto).toBeLessThanOrEqual(RUTA.alto + 1e-6); expect(R.pct).toBeGreaterThan(.1); expect(R.pct).toBeLessThan(.15) });
+it('barrido: corregir resuelve vigas, muros y apoyos', () => {
+  for (const W of [3, 4.5, 6]) for (const techo of ['una', 'dos']) for (const cielo of ['inclinado', 'plano']) for (const nieve of [.5, 2]) for (const apoyo of ['pilotes', 'losa']) for (const sec of ['2x4', 'A4']) { const c = corrige(S({ W, cielo, techo, nieve, apoyo, secMuro: sec, pend: techo == 'una' ? 12 : 35, vanos: [{ c: 'F', t: 'puerta', w: .9, h: 2.05, z: 0, x: 1 }, { c: 'I', t: 'ventana', w: 1.5, h: 1.1, z: .9, x: 2 }] })), M = modelo(c), mal = [...M.rev, ...M.lat.rev].filter(r => r.u > 1).map(r => `${W} ${cielo} ${techo} ${nieve} ${apoyo} ${sec}: ${r.nom} ${r.u.toFixed(2)}`); sal.push(...mal); if (!(W == 6 && techo == 'una')) expect(mal).toEqual([]) }
+}, 60000);
+it('corregir libera aberturas mal puestas, incluso apiladas', () => {
+  const s = S({ ...MODELOS.cabana[3].s }); s.vanos[0].x = 1.2; s.vanos[2].x = 3.9; const t = performance.now(), c = corrige(s); sal.push(`choques ${(performance.now() - t) | 0} ms`); expect(modelo(s).av.some(a => a.n == 'error')).toBe(true); expect(modelo(c).av.filter(a => a.n == 'error')).toEqual([]);
+});
+it('árbol: las filas suman la carga, el hoyo queda libre y corregir resuelve combinaciones', () => {
+  for (const m of MODELOS.arbol) { const s = S(m.s), M = modelo(s); if (s.arb != '4') M.palos.filter(p => p.et == 3 && Math.abs(p.p0[1] + s.T / 2) < s.dArb / 2 && Math.abs(p.p1[1] + s.T / 2) < s.dArb / 2).forEach(p => expect(Math.min(Math.abs(p.p0[0]), Math.abs(p.p1[0]))).toBeGreaterThan(s.dArb / 2)) }
+  for (const arb of ['0', '1', '2', '4']) for (const W of [2.4, 3.2]) for (const L of [2.4, 4]) for (const nieve of [.5, 2]) for (const hPil of [1.2, 3]) { const c = corrige(S({ ...MODELOS.arbol[0].s, arb, W, L, nieve, hPil, vanos: [{ c: 'F', t: 'puerta', w: .75, h: 1.95, z: 0, x: 1.7 }] })), M = modelo(c), mal = [...M.av.filter(a => a.n == 'error').map(a => a.t), ...[...M.rev, ...M.lat.rev].filter(r => r.u > 1).map(r => r.nom + ' ' + r.u.toFixed(2))]; if (mal.length) sal.push(`arb ${arb} ${W}x${L} n${nieve} h${hPil}: ${mal.join('; ')}`); expect(mal.filter(x => !/^Tronco/.test(x))).toEqual([]) }
+}, 60000);
+it('ver', () => { if (process.env.VER) (globalThis as any).process.getBuiltinModule('fs').writeFileSync(process.env.VER, sal.join('\n')) });
+it('pendiente: sin desnivel nada cambia y con desnivel el pilote corto manda si no hay tensores', () => {
+  const p = MODELOS.cabana[1].s, a = modelo(S(p)), b = modelo(S({ ...p, desn: 0, bajaA: 'D' })); expect(b.res).toEqual(a.res); expect(b.piezas).toEqual(a.piezas);
+  for (const bajaA of ['F', 'P', 'I', 'D'] as const) { const M = modelo(S({ ...p, desn: 1.2, bajaA, arr: 'si' })), hs = M.hPils.map(x => x.h); expect(Math.min(...hs)).toBeGreaterThanOrEqual(.5); expect(Math.max(...hs)).toBeLessThanOrEqual(1.7); expect(M.fondo(0, bajaA == 'P' ? 7.2 : bajaA == 'F' ? -1.8 : 3) - M.fondo(0, bajaA == 'P' ? -1.8 : bajaA == 'F' ? 7.2 : 3)).toBeCloseTo(/[FP]/.test(bajaA) ? 1.2 : 0, 6); const m = materiales(S({ ...p, desn: 1.2, bajaA, arr: 'si', tipoPil: 'madera' }), modelo(S({ ...p, desn: 1.2, bajaA, arr: 'si', tipoPil: 'madera' }))).flatMap(g => g.i).filter(i => /^pil/.test(i.id)); expect(m.reduce((s, i) => s + i.c, 0)).toBe(M.npil); expect(m.length).toBeGreaterThan(1) }
+  const sin = modelo(S({ ...p, desn: 1.2, arr: 'no' })), pla = modelo(S({ ...p, desn: 0, arr: 'no' })); expect(uLat(sin.lat, /^Apoyos/)).toBeGreaterThan(uLat(pla.lat, /^Apoyos/));
+});
+it('palafito: el agua empuja, socava y pide altura; corregir lo resuelve', () => {
+  const p = MODELOS.palafito[0].s, a = modelo(S({ ...p, agua: 2.4, ola: .8 })); expect(a.av.some(x => /cresta del agua/.test(x.t))).toBe(true); expect(a.empAgua).toBeCloseTo(.5 * 1.75 * 10.05 * .25 * .64, 6); expect(a.socav).toBeCloseTo(.5, 6);
+  for (const agua of [0, 1.5, 3]) for (const corr of [0, 1.5]) for (const desn of [0, 1.5]) for (const tipoPil of ['madera', 'concreto', 'dado']) { const c = corrige(S({ ...p, agua, corr, ola: .5, desn, tipoPil, hPil: 1.2, ePil: .8, arr: 'no' })), M = modelo(c); expect(M.av.map(x => x.t), `${agua} ${corr} ${desn} ${tipoPil}`).toEqual([]) }
+}, 60000);
+it('troncos: hiladas completas, asentamiento de 6 % y corrección', () => {
+  for (const m of MODELOS.troncos) { const s = S(m.s), M = modelo(s); expect(M.hil * Math.round(s.hm / M.hil)).toBeCloseTo(s.hm, 6); expect(M.baja).toBeCloseTo(s.hm * .06, 6); const vol = M.palos.filter(p => p.s == 'TR').reduce((a, p) => a + p.l * M.hil, 0); expect(Math.abs(vol - M.aTro) / M.aTro).toBeLessThan(.12) }
+  for (const W of [4, 5.4]) for (const L of [5, 8]) for (const tro of ['redondo', 'cuadrado']) for (const dTro of [.15, .25]) for (const nieve of [.5, 2]) { const c = corrige(S({ ...MODELOS.troncos[0].s, W, L, tro, dTro, nieve })), M = modelo(c), mal = [...M.rev, ...M.lat.rev].filter(r => r.u > 1).map(r => `${W} ${L} ${tro} ${dTro} ${nieve} ${r.nom} ${r.u.toFixed(2)}`); expect(mal).toEqual([]) }
+}, 60000);

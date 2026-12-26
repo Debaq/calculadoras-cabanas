@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Clima y confort: aislación, humedad, sol y ventilación</title>
+<meta name="description" content="Revisa aislación, condensación, orientación, luz natural, ventilación y norma térmica de tu casa.">
+<meta name="theme-color" content="#25294a">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icono-180.png">
+</head>
+<body class="confort">
+<header>
+  <a class="volver" href="./" aria-label="Todas las calculadoras">‹</a>
+  <svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true"><circle cx="17" cy="15" r="6" fill="none" stroke="#f2b84b" stroke-width="3"/><path d="M17 2v3M17 25v3M4 15h3M27 15h3M8 6l2 2M24 22l2 2M26 6l-2 2M10 22l-2 2" stroke="#f2b84b" stroke-width="3" stroke-linecap="round"/></svg>
+  <h1>Clima y confort</h1>
+</header>
+<section class="panel activo" id="medidas">
+  <details open><summary>Tu casa <small id="casares"></small></summary><div class="cuerpo" id="fcasa"></div></details>
+  <details open><summary>Lugar <small id="lugres"></small></summary><div class="cuerpo" id="flugar"></div></details>
+  <div class="resumen" id="resumen"></div>
+  <ul class="avisos" id="avisos"></ul>
+  <details><summary>Uso y ventanas <small id="usores"></small></summary><div class="cuerpo" id="fuso"></div></details>
+  <p class="nota">Los datos se guardan en este dispositivo.</p>
+</section>
+<nav role="tablist" aria-label="Secciones"><button role="tab" data-t="medidas" aria-selected="true">Casa</button><button role="tab" data-t="capas" aria-selected="false">Capas</button><button role="tab" data-t="sol" aria-selected="false">Sol</button><button role="tab" data-t="aire" aria-selected="false">Aire</button><button role="tab" data-t="norma" aria-selected="false">Norma</button></nav>
+<div class="der">
+  <section class="panel" id="capas"><h2>Capas de la envolvente</h2><p class="nota">Ordena las capas de adentro hacia afuera. Revisa que aíslen lo que pide la norma y que no junten agua por dentro.</p><div class="seg" id="segel"></div><div id="capasc"></div></section>
+  <section class="panel" id="sol"><h2>Sol y orientación</h2><p class="nota">Arrastra la casa para girarla. El norte está arriba. Las horas son solares.</p><div id="solc"></div></section>
+  <section class="panel" id="aire"><h2>Aire, humedad y calor</h2><div id="airec"></div></section>
+  <section class="panel" id="norma"><h2>Revisión según norma</h2><div id="normac"></div><div class="botones"><button class="boton fuerte" id="imprimir">Imprimir o guardar en PDF</button></div></section>
+</div>
+<div id="toast" role="status"></div>
+<script type="module" src="/src/confort/ui.ts"></script>
+</body>
+</html>

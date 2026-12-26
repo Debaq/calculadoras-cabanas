@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Casa container: planos y materiales</title>
+<meta name="description" content="Calcula refuerzos, planos, materiales, costos y armado de una casa con containers.">
+<meta name="theme-color" content="#1c2b33">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icono-180.png">
+</head>
+<body>
+<header>
+  <a class="volver" href="./" aria-label="Todas las calculadoras">‹</a>
+  <svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true"><path d="M2 7h30v19H2zM9 11v11M15 11v11M21 11v11M27 11v11" fill="none" stroke="#e9a840" stroke-width="3"/></svg>
+  <input id="nombre" aria-label="Nombre del proyecto" maxlength="60">
+</header>
+
+<section class="panel activo" id="medidas">
+  <div id="v3d">
+    <canvas id="lienzo" aria-label="Vista en tres dimensiones de la casa. Desliza hacia los lados para girarla."></canvas>
+<div class="mandos"><div class="seg" id="capas3d"></div><button class="cotas" data-cotas="cotas" aria-pressed="true">Cotas</button></div>
+  </div>
+  <details open id="dmods"><summary>Elegir una configuración <small>Después puedes cambiarla completa</small></summary><div class="cuerpo" id="modelos" role="group" aria-label="Configuraciones"></div></details>
+  <details open id="deditor"><summary>Armar con el dedo <small>Arrastra los containers. Se pegan solos a los demás</small></summary><div class="cuerpo">
+    <svg id="editor" role="img" aria-label="Plano para mover los containers"></svg>
+    <div class="edpie"><span>Atrás</span><span id="edsel"></span></div>
+    <div class="edbot"><button type="button" class="boton" data-ed="gira">Girar</button><button type="button" class="boton" data-ed="sube" id="edsube">Subir piso</button><button type="button" class="boton" data-ed="baja" id="edbaja">Bajar piso</button><button type="button" class="boton" data-ed="quita" id="edquita">Quitar</button></div>
+    <p class="nota" style="margin:12px 0 4px">Agregar otro container</p>
+    <div class="edmas"><button type="button" class="boton fuerte" data-ed="lado">Pegado al lado</button><button type="button" class="boton fuerte" data-ed="techo">Con techo al medio</button><button type="button" class="boton fuerte" data-ed="encima">Encima</button><button type="button" class="boton fuerte" data-ed="cruza">Encima, cruzado</button></div>
+  </div></details>
+  <div id="cambios" role="status"></div>
+  <div class="resumen" id="resumen"></div>
+  <div class="corrige" id="zcorrige" hidden><button class="boton fuerte" data-corrige>Corregir por mí</button><span class="nota">Ajusta tamaño, aberturas y bases. Puedes deshacerlo.</span></div>
+  <ul class="avisos" id="avisos"></ul>
+  <div id="form"></div>
+  <details><summary>Refuerzo de cada abertura <small id="refres"></small></summary><div class="cuerpo" id="refuer"></div></details>
+  <details><summary>Viento y sismo <small id="latres"></small></summary><div class="cuerpo" id="lateral"></div></details>
+  <details id="dpeso"><summary>Peso, grúa, suelo y aislamiento <small id="pesores"></small></summary><div class="cuerpo" id="peso"></div></details>
+  <details id="dterreno"><summary>Mi terreno <small id="terrenores"></small></summary><div class="cuerpo" id="terreno"></div></details>
+  <div class="botones"><button class="boton" id="reiniciar">Volver a los valores iniciales</button></div>
+  <p class="nota">Los datos se guardan en este dispositivo cuando el navegador lo permite.</p>
+</section>
+
+<!-- paneles casa="casa" propio="" -->
+<script type="module" src="/src/container/ui.js"></script>
+</body>
+</html>

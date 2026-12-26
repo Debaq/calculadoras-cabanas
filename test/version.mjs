@@ -1,0 +1,17 @@
+// Uso: node test/version.mjs carpeta — publica una copia de dist, la cambia y comprueba el aviso de versión nueva.
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { chromium } from 'playwright-core';
+const dir = process.argv[2], R = mkdtempSync((dir || tmpdir()) + '/version-'), T = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', webmanifest: 'application/manifest+json' }; cpSync('dist', R, { recursive: true });
+const s = createServer((q, r) => { const f = new URL(q.url, 'http://x').pathname.slice(1) || 'index.html'; try { const b = readFileSync(`${R}/${f}`); r.writeHead(200, { 'content-type': T[f.split('.').pop()] ?? 'text/plain' }); r.end(b) } catch { r.writeHead(404); r.end() } }); await new Promise(o => s.listen(0, '127.0.0.1', o)); const U = `http://localhost:${s.address().port}`;
+let mal = 0; const ok = (c, t) => { if (!c) mal++; console.log(c ? 'ok   ' : 'FALLA', t) }, b = await chromium.launch({ executablePath: '/usr/bin/chromium' });
+const publica = n => { for (const f of readdirSync(R).filter(f => f.endsWith('.html'))) writeFileSync(`${R}/${f}`, readFileSync(`${R}/${f}`, 'utf8').replace(/<title>(v\d )?/, `<title>v${n} `)); writeFileSync(`${R}/sw.js`, readFileSync(`${R}/sw.js`, 'utf8').replace(/(url:"[^"]+\.html",revision:")[^"]*/g, `$1v${n}`) + `\n//v${n}`) };
+try {
+  const c = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => ok(false, e.message)); const hay = () => p.locator('#version').count(), vuelve = () => p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await p.goto(U + '/cabana.html'); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(800); ok(!await hay(), 'primera visita sin aviso'); await p.reload(); await p.waitForTimeout(500); ok(!await hay(), 'sin cambios no avisa'); await p.fill('#nombre', 'Mi refugio'); await p.waitForTimeout(400);
+  publica(2); await vuelve(); await p.waitForSelector('#version'); ok(!(await p.title()).startsWith('v2'), 'avisa sin recargar sola'); if (dir) await p.screenshot({ path: `${dir}/version.png` });
+  await p.click('#version .luego'); ok(!await hay(), 'Después lo cierra'); await p.goto(U + '/domo.html'); await p.waitForSelector('#version'); ok(true, 'vuelve a avisar en otra página'); await p.goto(U + '/cabana.html'); await p.waitForSelector('#version');
+  await Promise.all([p.waitForEvent('load'), p.click('#version .si')]); await p.waitForTimeout(500); ok((await p.title()).startsWith('v2'), 'Actualizar carga la versión nueva'); ok(!await hay(), 'el aviso no se repite'); ok(await p.inputValue('#nombre') == 'Mi refugio', 'el proyecto se conserva');
+  publica(3); await vuelve(); await p.waitForSelector('#version'); await p.close(); await new Promise(o => setTimeout(o, 800)); const q = await c.newPage(); await q.goto(U + '/cabana.html'); ok((await q.title()).startsWith('v3'), 'cerrar y abrir también actualiza'); await q.waitForTimeout(400); await c.setOffline(true); await q.goto(U + '/yurta.html'); ok((await q.title()).startsWith('v3'), 'sin internet abre la versión nueva');
+} catch (e) { ok(false, e.message.slice(0, 300)) } finally { await b.close(); s.close(); rmSync(R, { recursive: true }) } process.exit(mal ? 1 : 0);

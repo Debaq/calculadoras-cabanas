@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Domo geodésico: planos y materiales</title>
+<meta name="description" content="Calcula barras, cortes, planos, materiales, costos y armado de un domo geodésico.">
+<meta name="theme-color" content="#25294a">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icono-180.png">
+</head>
+<body>
+<header>
+  <a class="volver" href="./" aria-label="Todas las calculadoras">‹</a>
+  <svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true"><path d="M3 28a14 14 0 0 1 28 0ZM3 28l8-10 6 10 6-10 8 10M11 18l6-13 6 13Z" fill="none" stroke="#c3d36a" stroke-width="2.6" stroke-linejoin="round"/></svg>
+  <input id="nombre" aria-label="Nombre del proyecto" maxlength="60">
+</header>
+
+<section class="panel activo" id="medidas">
+  <div id="v3d">
+    <canvas id="lienzo" aria-label="Vista en tres dimensiones del domo. Desliza hacia los lados para girarla."></canvas>
+    <div class="mandos"><div class="seg" id="capas3d">
+      <button data-c="terminada" aria-pressed="true">Terminado</button>
+      <button data-c="tipos" aria-pressed="false">Barras</button>
+      <button data-c="esfuerzo" aria-pressed="false">Esfuerzo</button>
+    </div><button class="cotas" data-cotas="cotas" aria-pressed="true">Cotas</button></div>
+  </div>
+  <p class="nota" id="leyenda"></p>
+  <div class="modelos" id="modelos" role="group" aria-label="Modelos de domo"></div>
+  <div id="cambios" role="status"></div>
+  <div class="resumen" id="resumen"></div>
+  <div class="corrige" id="zcorrige" hidden><button class="boton fuerte" data-corrige>Corregir por mí</button><span class="nota">Ajusta barras, vigas, bases y puerta. Puedes deshacerlo.</span></div>
+  <ul class="avisos" id="avisos"></ul>
+  <div id="form"></div>
+  <details open id="dvent"><summary>Ventanas <small id="ventres"></small></summary><div class="cuerpo"><p class="nota">Toca un triángulo para poner o quitar una ventana. Es el domo visto desde arriba, con el frente abajo.</p><svg id="edvent" role="group" aria-label="Triángulos del domo"></svg><div class="botones"><button class="boton" data-ac="cima">Abrir la cima</button><button class="boton" data-ac="sinvent">Quitar todas</button></div></div></details>
+  <details><summary>Revisión preliminar de resistencia <small id="revres"></small></summary><div class="cuerpo" id="revision"></div></details>
+  <details><summary>Viento y sismo <small id="latres"></small></summary><div class="cuerpo" id="lateral"></div></details>
+  <details><summary>Peso, fundación y suelo <small id="pesores"></small></summary><div class="cuerpo" id="peso"></div></details>
+  <details><summary>Calefacción <small id="calres"></small></summary><div class="cuerpo" id="calorc"></div></details>
+  <details id="dterreno"><summary>Mi terreno <small id="terrenores"></small></summary><div class="cuerpo" id="terreno"></div></details>
+  <div class="botones"><button class="boton" id="reiniciar">Volver a los valores iniciales</button></div>
+  <p class="nota">Los datos se guardan en este dispositivo cuando el navegador lo permite.</p>
+</section>
+
+<!-- paneles casa="domo" propio="" -->
+<script type="module" src="/src/domo/ui.ts"></script>
+</body>
+</html>

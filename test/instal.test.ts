@@ -1,0 +1,21 @@
+import { expect, it } from 'vitest';
+import { DEF, Est, Obra, PERM, calcula, circuito, materiales, qmp, roce, vel } from '../src/instal/calculo';
+const K: Obra = { piso: 36, alto: 4, dorm: 1, banos: 1, inc: 35, redondo: false, calor: 3200, lat: -39.3 }, c = (o: Partial<Est> = {}, k: Partial<Obra> = {}) => calcula({ ...structuredClone(DEF), ...o }, { ...K, ...k });
+it('gasto máximo probable del RIDAA', () => { expect(qmp(100)).toBeCloseTo(41.55, 1); expect(qmp(0)).toBe(0); const D = c(); expect(D.QI).toBe(10 + 8 + 10 + 12 + 15 + 20); expect(D.ueh).toBe(3 + 1 + 2 + 3 + 3) });
+it('velocidad y roce a mano', () => { expect(vel(30, 20.4)).toBeCloseTo(.0005 / (Math.PI * .0102 ** 2), 6); expect(roce(30, 20.4)).toBeCloseTo(.1319, 2) });
+it('tubos: respetan velocidad y presión, o avisan', () => { for (const ab of ['red', 'bomba', 'altura']) for (const lext of [5, 60, 300]) for (const pres of [8, 14, 30]) { const D = c({ ab, lext, pres, cae: pres }); expect(vel(D.Q, D.dExt[1])).toBeLessThanOrEqual(2.5); expect(vel(D.Q, D.dInt[1])).toBeLessThanOrEqual(2); expect(D.final >= D.min - 1e-9 || D.av.some(a => /presión/.test(a.t))).toBe(true) } });
+it('desagüe del DS 236', () => {
+  const D = c({ pers: 4 }); expect(D.fosa).toBe(2000); expect(D.fosa).toBeGreaterThanOrEqual(4 * 150 + 400); PERM.forEach(p => { const m = c({ pers: 4, perm: p[0] }).dren / 4; expect(m).toBeGreaterThanOrEqual(5); expect(m).toBeLessThanOrEqual(25) });
+  const p = c({ pers: 10, des: 'pozo', perm: '0', dPozo: .8 }); expect(p.aAbs).toBeCloseTo(3); expect(p.hAbs).toBeGreaterThanOrEqual(1.5); expect(Math.PI * .8 * p.hAbs).toBeGreaterThanOrEqual(3 - 1e-9); expect(c({ des: 'pozo', perm: '3' }).av.length).toBe(1); expect(c({ pozo: 15 }).av[0].n).toBe('error'); expect(c({ pozo: 25 }).av.length).toBe(0);
+  const s = c({ des: 'seco' }); expect(s.fosa).toBe(0); expect(s.arts.some(a => a.k == 'ino')).toBe(false);
+});
+it('circuitos del RIC 10 y demanda del RIC 03', () => {
+  for (const piso of [15, 36, 90]) for (const ac of ['calefon', 'termo']) for (const enci of [0, 1]) { const S = { ...structuredClone(DEF), ac }; S.eq.enci[0] = enci; const D = calcula(S, { ...K, piso }); expect(D.circ.length).toBeGreaterThanOrEqual(piso < 30 ? 2 : 3); D.circ.forEach(x => { expect(x.aut).toBeGreaterThanOrEqual(x.i); expect(({ 1.5: 14, 2.5: 18, 4: 28, 6: 36, 10: 50, 16: 68 } as any)[x.s]).toBeGreaterThanOrEqual(x.aut) }); expect(D.gen).toBeGreaterThanOrEqual(25); expect(D.sA).toBeGreaterThanOrEqual(4); expect(D.cai).toBeLessThanOrEqual(.03); expect(D.circ.find(x => /^Cocina/.test(x.n))!.aut).toBeGreaterThanOrEqual(16) }
+  const x = circuito('a', 3000); expect(2 * .018 * x.lmax * x.aut / x.s / 220).toBeCloseTo(.02);
+});
+it('solar cubre el consumo del peor mes', () => { for (const lat of [-20, -33, -45]) for (const nub of [30, 60]) { const D = c({ src: 'solar', nub }, { lat }); expect(D.wp * D.hsp * .7).toBeGreaterThanOrEqual(D.Wh); expect(D.bat * 1000 * .8 * .92).toBeGreaterThanOrEqual(D.Wh * 2 - 1e-6) } });
+it('cañón: 60 cm sobre lo más alto, 4 m de tiro y avisos', () => {
+  for (const alto of [2.6, 4, 6]) for (const dcum of [0, 1]) { const D = c({ dcum }, { alto }); expect(D.gorro).toBeGreaterThanOrEqual(alto + .6 - 1e-9); expect(D.largo).toBeGreaterThanOrEqual(4 - 1e-9); expect(D.sobre).toBeGreaterThanOrEqual(.6 - 1e-9) }
+  expect(c({ dlat: .2 }).av[0].n).toBe('error'); expect(c({ kwe: 3 }).av.some(a => /más grande/.test(a.t))).toBe(true); expect(c({ kwe: 12 }).av.some(a => /ahogada/.test(a.t))).toBe(true); expect(c().av).toEqual([]);
+});
+it('compras: cantidades válidas y sin identificadores repetidos', () => { for (const ab of ['red', 'bomba', 'altura']) for (const des of ['red', 'dren', 'pozo', 'seco']) for (const src of ['red', 'solar']) for (const est of ['lena', 'pellet', 'no']) for (const ac of ['calefon', 'termo', 'no']) { const S = { ...structuredClone(DEF), ab, des, src, est, ac, perm: '0' }, D = calcula(S, K), i = materiales(S, K, D).flatMap(g => g.i); expect(new Set(i.map(x => x.id)).size).toBe(i.length); expect(new Set(i.map(x => x.nom + x.u)).size).toBe(i.length); i.forEach(x => { expect(x.c > 0 && isFinite(x.c)).toBe(true); expect(x.nom + x.det).not.toMatch(/NaN|undefined/) }) } });

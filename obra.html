@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Organizar la obra: calendario, compras y trámites</title>
+<meta name="description" content="Tareas, horas, calendario, compras, fletes, trámites y herramientas para construir tu casa.">
+<meta name="theme-color" content="#25294a">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icono-180.png">
+</head>
+<body class="confort">
+<header>
+  <a class="volver" href="./" aria-label="Todas las calculadoras">‹</a>
+  <svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true"><path d="M3 5h28v23H3zM3 11h28" fill="none" stroke="#c9d3ee" stroke-width="2.6" stroke-linejoin="round"/><path d="M8 16h9M13 20h10M19 24h8" stroke="#f0b27a" stroke-width="2.6" stroke-linecap="round"/></svg>
+  <h1>Organizar la obra</h1>
+</header>
+<section class="panel activo" id="medidas">
+  <details open><summary>Proyecto <small id="casares"></small></summary><div class="cuerpo" id="fcasa"></div></details>
+  <div class="resumen" id="resumen"></div>
+  <ul class="avisos" id="avisos"></ul>
+  <details open><summary>Equipo y fechas <small id="equres"></small></summary><div class="cuerpo" id="fequ"></div></details>
+  <details><summary>Compras y fletes <small id="flres"></small></summary><div class="cuerpo" id="ffle"></div></details>
+  <p class="nota">Las horas por tarea son supuestos para gente con práctica básica. Cámbialas en Tareas con tu propia experiencia. Los datos se guardan en este dispositivo.</p>
+</section>
+<nav role="tablist" aria-label="Secciones"><button role="tab" data-t="medidas" aria-selected="true">Proyecto</button><button role="tab" data-t="plan" aria-selected="false">Calendario</button><button role="tab" data-t="tareas" aria-selected="false">Tareas</button><button role="tab" data-t="compras" aria-selected="false">Compras</button><button role="tab" data-t="papeles" aria-selected="false">Listas</button></nav>
+<div class="der">
+  <section class="panel" id="plan"><h2>Calendario</h2><div id="planc"></div><div class="botones"><button class="boton fuerte" id="ics">Pasar a mi calendario (.ics)</button><button class="boton" id="imprimir">Imprimir o guardar en PDF</button></div></section>
+  <section class="panel" id="tareas"><h2>Tareas</h2><p class="nota">Marca lo terminado, quita lo que no harás y corrige las horas.</p><div id="tareasc"></div><div class="botones"><button class="boton fuerte" id="pasa">Pasar la mano de obra al costo de la casa</button><button class="boton" id="csv">Descargar tareas (CSV)</button><button class="boton" id="reini">Volver a las horas iniciales</button></div></section>
+  <section class="panel" id="compras"><h2>Compras y fletes</h2><div id="comprasc"></div></section>
+  <section class="panel" id="papeles"><h2>Trámites y herramientas</h2><div id="papelesc"></div></section>
+</div>
+<div id="toast" role="status"></div>
+<script type="module" src="/src/obra/ui.ts"></script>
+</body>
+</html>
