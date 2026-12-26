@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { Datos, Est, aDia, aFecha, aISO, feriado, herramientas, ics, pascua, programa, tareas, tramites } from '../src/obra/calculo';
-const S0: Est = { casa: '', man: [], ini: '2027-01-04', gente: 3, hora: 8, dias: 'lv', lluvia: 20, plazo: 7, valor: 5000, camion: 'tres', r: {}, no: [], hecho: [], listo: [] };
+const S0: Est = { casa: '', man: [], ini: '2027-01-04', gente: 3, hora: 8, dias: 'lv', lluvia: 20, plazo: 7, valor: 5000, camion: 'tres', r: {}, no: [], hecho: [], listo: [], hue: true };
 const D0: Datos = { k: 'R', n: 'X', tipo: 'Cabaña rectangular', piso: 40, muro: 70, techo: 50, vanos: 10, banos: 1, dorm: 2, apoyos: 12, losa: 0, kg: 8000, kgF: 6000 };
 const TIPOS = ['Cabaña rectangular', 'Casa en A', 'Container', 'Domo', 'Tiny house', 'Tiny house con ruedas', 'Casa en el árbol', 'Palafito', 'Casa de troncos', 'Yurta', 'Escalera o terraza'];
 const D = (t: string, losa = 0): Datos => ({ ...D0, tipo: t, losa, apoyos: losa ? 0 : 12, ...(/Escalera/.test(t) ? { ter: 14, pel: 6, bar: 12 } : {}) });
@@ -15,4 +15,9 @@ it.each(TIPOS)('%s: orden, gente y espera del hormigón', t => {
 });
 it('más gente no atrasa la obra, y el calendario exportado calza', () => {
   const f = [1, 2, 4, 8].map(g => programa({ ...S0, gente: g }, D0).fin); expect([...f].sort((a, b) => b - a)).toEqual(f); const P = programa({ ...S0, hecho: ['faena'] }, D0), t = ics(D0, P); expect(P.avance).toBeCloseTo(24 / P.hh, 6); expect(t.match(/BEGIN:VEVENT/g)!.length).toBe(P.T.length + P.compras.length); expect(t).not.toMatch(/NaN|undefined/); expect(programa({ ...S0, r: { muro: 2.2 } }, D0).hh - P.hh).toBeCloseTo(70 * 1.1, 6);
+});
+it('la huerta suma tareas sin atrasar la casa', () => {
+  const hu = { llu: 1, hue: 54, inv: 6, gal: 1.8, mal: 21, com: 2, fru: 4, len: 5 }, a = programa(S0, D0), d = { ...D0, hu }, b = programa(S0, d); expect(b.T.length - a.T.length).toBe(8); for (const x of a.T) expect(b.T.find(y => y.id == x.id)).toMatchObject({ a: x.a, b: x.b });
+  expect(b.hh - a.hh).toBeCloseTo(16 + 54 * 1.2 + 6 * 4 + 1.8 * 9 + 21 * .8 + 8 + 4 + 20, 6); const g = (id: string) => b.T.find(x => x.id == id)!; expect(g('gllu').a).toBeGreaterThanOrEqual(g('techo').b); expect(g('gmal').a).toBeGreaterThanOrEqual(g('ggal').b); expect(b.compras.length - a.compras.length).toBe(8);
+  expect(tareas({ ...D0, hu: { llu: 0, hue: 0, inv: 0, gal: 0, mal: 0, com: 0, fru: 0, len: 0 } }).length).toBe(tareas(D0).length); for (const gente of [1, 2, 8]) { const P = programa({ ...S0, gente }, d), u: number[] = []; for (const x of P.T) for (let i = x.a; i < x.b; i++) u[i] = (u[i] ?? 0) + x.per; expect(Math.max(...u.filter(Boolean))).toBeLessThanOrEqual(gente) }
 });

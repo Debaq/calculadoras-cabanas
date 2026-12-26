@@ -25,14 +25,14 @@
   <details><summary>Invernadero <small id="invres"></small></summary><div class="cuerpo" id="finv"></div></details>
   <details><summary>Gallinero <small id="galres"></small></summary><div class="cuerpo" id="fgal"></div></details>
   <details><summary>Frutales y leña <small id="otrores"></small></summary><div class="cuerpo" id="fotro"></div></details>
-  <p class="nota">Ubícalos en <a href="./lugar.html">Mi terreno</a>, en Equipos. Los datos se guardan en este dispositivo.</p>
+  <p class="nota">Ubícalos en <a href="./lugar.html">Mi terreno</a>, en Equipos. Los datos se guardan en este dispositivo: <a href="./#respaldo">haz un respaldo</a>. Las tareas aparecen en <a href="./obra.html">Organizar la obra</a>.</p>
 </section>
 <nav role="tablist" aria-label="Secciones"><button role="tab" data-t="medidas" aria-selected="true">Datos</button><button role="tab" data-t="lluvia" aria-selected="false">Lluvia</button><button role="tab" data-t="huerta" aria-selected="false">Huerta</button><button role="tab" data-t="corral" aria-selected="false">Corral</button><button role="tab" data-t="compras" aria-selected="false">Compras</button></nav>
 <div class="der">
   <section class="panel" id="lluvia"><h2>Agua de lluvia</h2><div id="lluviac"></div></section>
   <section class="panel" id="huerta"><h2>Huerta e invernadero</h2><div id="huertac"></div></section>
   <section class="panel" id="corral"><h2>Gallinero, compost y leña</h2><div id="corralc"></div></section>
-  <section class="panel" id="compras"><h2>Compras</h2><p class="nota">Los precios quedan guardados y sirven en todas las calculadoras.</p><div id="lista"></div><div class="total"><span id="faltan">Total</span><span id="total"></span></div><div class="botones"><button class="boton fuerte" id="csv">Descargar lista (CSV)</button><button class="boton" id="imprimir">Imprimir o guardar en PDF</button></div></section>
+  <section class="panel" id="compras"><h2>Compras</h2><p class="nota">Los precios quedan guardados y sirven en todas las calculadoras.</p><div id="lista"></div><div class="total"><span id="faltan">Total</span><span id="total"></span></div><p class="nota" id="encasa"></p><div class="botones"><button class="boton fuerte" id="pasa">Sumar al costo de la casa</button><button class="boton" id="csv">Descargar lista (CSV)</button><button class="boton" id="imprimir">Imprimir o guardar en PDF</button></div></section>
 </div>
 <div id="toast" role="status"></div>
 <script type="module" src="/src/huerta/ui.ts"></script>

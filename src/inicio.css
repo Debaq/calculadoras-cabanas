@@ -1,7 +1,7 @@
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:#e7e9f1;color:#25294a;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{background:#25294a;color:#fff;padding:calc(14px + env(safe-area-inset-top)) 14px 14px}
-header>*,main,footer,#terreno{max-width:1000px;margin-inline:auto}
+header>*,main,footer,.caja{max-width:1000px;margin-inline:auto}
 h1{font-size:21px;line-height:1.2;margin-block:0 2px}header p{margin-block:0;color:#d5d8e8;font-size:14px}
 main{padding:4px 12px 0}.tit{font-size:15px;line-height:1.3;margin:12px 0 8px;color:#5b607c}
 .casas{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
@@ -13,7 +13,7 @@ main{padding:4px 12px 0}.tit{font-size:15px;line-height:1.3;margin:12px 0 8px;co
 .tarjeta:hover h3{text-decoration:underline}.tarjeta:active{background:#f1f3f9}.tarjeta:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid #1b57c4;outline-offset:-2px}
 .oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .sigue{position:relative;display:block;margin-top:2px;font-weight:600;font-size:12px;line-height:1.3;color:#1b57c4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#terreno{padding:12px 12px 4px}#terreno summary{background:#fff;border:1px solid #c8ccdc;border-radius:10px;padding:10px 12px;font-weight:700;font-size:15px;cursor:pointer}#terreno small{display:block;font-weight:400;font-size:13px;color:#5b607c}#terreno p{margin:10px 0;color:#5b607c;font-size:14px}
+.caja{padding:12px 12px 4px}.caja summary{background:#fff;border:1px solid #c8ccdc;border-radius:10px;padding:10px 12px;font-weight:700;font-size:15px;cursor:pointer}.caja small{display:block;font-weight:400;font-size:13px;color:#5b607c}.caja p{margin:10px 0;color:#5b607c;font-size:14px}
 footer{padding:8px 12px 24px;color:#5b607c;font-size:13px}footer p{margin:4px 0}
 #instalar{min-height:44px;padding:0 16px;border:0;border-radius:6px;background:#25294a;color:#fff;font:600 15px system-ui,sans-serif;margin-bottom:8px;cursor:pointer}
 #fterreno{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:#fff;border:1px solid #c8ccdc;border-radius:10px;padding:12px;margin-bottom:8px}
@@ -23,3 +23,5 @@ footer{padding:8px 12px 24px;color:#5b607c;font-size:13px}footer p{margin:4px 0}
 @media(min-width:760px){#fterreno{grid-template-columns:repeat(3,1fr)}#fterreno .ancho:first-child{grid-column:1/3}#fterreno .ancho{grid-column:auto}}
 
 @media(min-width:760px){header{padding-block:24px}h1{font-size:30px}header p{font-size:16px}.tit{font-size:18px;margin:20px 0 10px}.casas{grid-template-columns:repeat(3,1fr);gap:12px}.casas .tarjeta{flex-direction:row;text-align:left;gap:14px;padding:14px}.casas svg{width:72px;height:60px;flex:none}.casas p{display:block}.tarjeta h3{font-size:17px}.tarjeta p{font-size:14px}.utiles{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#dfe2ec}.utiles .tarjeta{background:#fff}.utiles .tarjeta+.tarjeta{border:0}.utiles .tarjeta:first-child{grid-column:1/-1}}
+.caja .bot{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.caja button{min-height:44px;padding:0 16px;border:1px solid #25294a;border-radius:6px;background:#fff;color:#25294a;font:600 15px system-ui,sans-serif;cursor:pointer}.caja button.fuerte{background:#25294a;color:#fff}.caja button:disabled{opacity:.5}
+#rev:not(:empty){background:#fff;border:1px solid #c8ccdc;border-radius:10px;padding:4px 12px 2px;margin-bottom:8px}#rev ul{margin:0 0 10px;padding-left:20px;font-size:14px}#rev li{overflow-wrap:anywhere}#rev p{color:#25294a}

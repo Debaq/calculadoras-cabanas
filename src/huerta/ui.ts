@@ -1,27 +1,16 @@
 import '../comun/estilo.css';
 import '../confort/confort.css';
 import './huerta.css';
-import { $, $$, baja, clon, esc, f, fp, graba, lee, num, suma, toast } from '../comun/util';
+import { $, $$, baja, esc, f, fp, graba, lee, num, suma, toast } from '../comun/util';
 import { linea, opciones } from '../comun/app';
 import { Item, ponPrecio, precio, relee } from '../comun/precios';
-import { terreno } from '../comun/terreno';
-import { CLAVE, Casa as CasaG, guardadas, manual } from '../confort/casas';
-import { CUL, Casa, Clima, DEF, Est, GAL, INV, LIM, MOD, Mod, Res, TECHO, avisos, calcula, corre, enMes, materiales, tam } from './calculo';
+import { CLAVE } from '../confort/casas';
+import { CUL, GAL, INV, LIM, MOD, Mod, Res, TECHO, avisos, calcula, corre, enMes, materiales, tam } from './calculo';
+import { G, casaDe, sano } from './datos';
 import { bajaClima, busca } from './clima';
-const MES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'], G = guardadas(), nu = (v: unknown, [a, b]: number[], d: number) => typeof v == 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d;
-const esClima = (c: any): c is Clima => !!c && Array.isArray(c.ll) && c.ll.length >= 365 && c.ll.length < 4000 && Array.isArray(c.et) && c.et.length == c.ll.length && [...c.ll, ...c.et].every((x: unknown) => typeof x == 'number' && isFinite(x)) && Array.isArray(c.hel) && c.hel.length == 12 && c.hel.every((x: unknown) => typeof x == 'number') && c.ano > 1900 && c.ano < 2200 && typeof c.lat == 'number';
-function sano(g: any): Est {
-  const o = clon(DEF), T = terreno(), I = lee('instal'); o.casa = Object.keys(G)[0] ?? 'M'; if (T) { o.nieve = T.nieve; o.viento = T.viento; o.lugar = T.lugar } if (I?.pers > 0) o.pers = Math.min(20, Math.round(I.pers)); if (!g || typeof g != 'object') return o;
-  for (const k in LIM) (o as any)[k] = nu(g[k], LIM[k], (o as any)[k]); o.pers = Math.round(o.pers); o.gal = Math.round(o.gal); o.frut = Math.round(o.frut); if (g.casa == 'M' || G[g.casa]) o.casa = g.casa; if (Array.isArray(g.man) && g.man.length == 3) o.man = g.man.map((x: unknown, i: number) => nu(x, [1.5, 40], DEF.man[i])); if (typeof g.lugar == 'string') o.lugar = g.lugar.slice(0, 80); if (g.techo in TECHO) o.techo = g.techo; if (g.cub == 'alv') o.cub = 'alv'; if (g.par == 'quila') o.par = 'quila';
-  if (Array.isArray(g.cul)) o.cul = g.cul.filter((x: unknown) => typeof x == 'string' && x in CUL); for (const k in MOD) if (typeof g.hace?.[k] == 'boolean') o.hace[k as Mod] = g.hace[k]; if (esClima(g.clima)) o.clima = { ...g.clima, n: String(g.clima.n ?? '').slice(0, 80) }; return o;
-}
+const MES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 let S = sano(lee('huerta')), R: Res, bajando = false;
-/** Techo que junta agua, visto desde arriba, y leña al año de Agua, luz y estufa. */
-function casa(): Casa {
-  const K: CasaG = S.casa == 'M' ? manual(S.man[0], S.man[1], S.man[2], [3, 3, 2, 1]) : G[S.casa], s = S.casa == 'M' ? null : lee(CLAVE[S.casa])?.S, cub = s?.cub, a = suma(K.sup.filter(x => x.inc < 85), x => x.area * Math.cos(x.inc * Math.PI / 180));
-  const I = lee('instal'), lena = I?.casa == S.casa && typeof I.m3 == 'number' ? Math.max(0, I.m3) : 8;
-  return { n: K.n, aTecho: Math.round(a), techo: cub == 'paja' ? 'paja' : cub == 'teja' || cub == 'madera' || cub == 'asfalto' ? 'teja' : 'liso', lena };
-}
+const casa = () => casaDe(S);
 const n0 = (k: string, t: string, extra = '') => `<div class="campo${extra}"><label for="n-${k}">${t}</label><input id="n-${k}" type="number" inputmode="decimal" step="any" data-n="${k}" value="${(S as any)[k]}"></div>`, sel = (k: string, t: string, o: [string, string][], v = (S as any)[k]) => `<div class="campo ancho"><label for="s-${k}">${t}</label><select id="s-${k}" data-s="${k}">${opciones(o, v)}</select></div>`;
 function armaForm() {
   const K = casa(); $('#fcasa').innerHTML = sel('casa', 'Casa', [...Object.entries(G).map(([k, x]) => [k, esc(`${x.tipo}: ${x.n}`)] as [string, string]), ['M', 'Otra, con medidas a mano']]) + (S.casa == 'M' ? ['Largo (m)', 'Ancho (m)', 'Altura (m)'].map((t, i) => `<div class="campo"><label for="m${i}">${t}</label><input id="m${i}" type="number" inputmode="decimal" step="any" data-m="${i}" value="${S.man[i]}"></div>`).join('') : '') + n0('pers', 'Personas');
@@ -66,7 +55,10 @@ function corralHTML() {
 }
 let Mat: ReturnType<typeof materiales> = []; const todos = () => Mat.flatMap(g => g.i), cant = (x: Item) => `${f(x.c, Number.isInteger(x.c) ? 0 : 1)} ${x.c == 1 ? x.u.replace(/^(rollo|juego)s/, '$1') : x.u}`;
 function comprasHTML() { $('#lista').innerHTML = Mat.map(g => `<div class="grupo"><h3>${g.t}<span data-sub="${g.t}"></span></h3>${g.i.map(x => `<div class="item"><div>${x.nom}${x.det ? `<div class="det">${x.det}</div>` : ''}</div><div class="cant">${cant(x)}</div><div class="precio"><label for="p-${x.id}">Precio unitario</label><input id="p-${x.id}" type="number" inputmode="decimal" min="0" step="any" data-precio="${x.id}" placeholder="Precio" value="${precio(x, {}) || ''}"><output data-imp="${x.id}"></output></div></div>`).join('')}</div>`).join('') || '<p>Activa algo en Datos.</p>'; total() }
-function total() { for (const x of todos()) { const e = $(`[data-imp="${x.id}"]`), v = x.c * precio(x, {}); if (e) e.textContent = v ? `$ ${fp(v)}` : '' } for (const g of Mat) { const e = $(`[data-sub="${g.t}"]`), v = suma(g.i, x => x.c * precio(x, {})); if (e) e.textContent = v ? `$ ${fp(v)}` : '' } const n = todos().filter(x => !precio(x, {})).length; $('#total').textContent = `$ ${fp(suma(todos(), x => x.c * precio(x, {})))}`; $('#faltan').textContent = n ? `Total parcial, faltan ${n} precios` : 'Total' }
+function total() { for (const x of todos()) { const e = $(`[data-imp="${x.id}"]`), v = x.c * precio(x, {}); if (e) e.textContent = v ? `$ ${fp(v)}` : '' } for (const g of Mat) { const e = $(`[data-sub="${g.t}"]`), v = suma(g.i, x => x.c * precio(x, {})); if (e) e.textContent = v ? `$ ${fp(v)}` : '' } const n = todos().filter(x => !precio(x, {})).length; $('#total').textContent = `$ ${fp(suma(todos(), x => x.c * precio(x, {})))}`; $('#faltan').textContent = n ? `Total parcial, faltan ${n} precios` : 'Total' ; enCasa() }
+const tot = () => Math.round(suma(todos(), x => x.c * precio(x, {})));
+/** Lo que la casa ya tiene anotado por la huerta, para notar si cambió. */
+function enCasa() { const g = S.casa == 'M' ? null : lee(CLAVE[S.casa]), v = +g?.B?.hue || 0; $<HTMLButtonElement>('#pasa').hidden = !g?.S; $('#encasa').textContent = !g?.S ? 'Elige en Datos una casa guardada para sumarle este costo.' : !v ? '' : v == tot() ? `Sumado al presupuesto de ${G[S.casa].n}.` : `El presupuesto de ${G[S.casa].n} tiene $ ${fp(v)}. Pásalo otra vez para actualizarlo.` }
 
 const visible = () => $$('.der .panel').find(p => p.classList.contains('activo'))?.id;
 function render(todo = false) {
@@ -90,6 +82,7 @@ document.addEventListener('click', e => {
   const b = (e.target as Element).closest<HTMLElement>('button'); if (!b) return;
   if (b.dataset.t) { $$('nav button').forEach(x => x.setAttribute('aria-selected', String(x == b))); $$('.panel').forEach(p => p.classList.toggle('activo', p.id == b.dataset.t)); render(); scrollTo(0, 0); $('.der').scrollTop = 0 }
   else if (b.id == 'clima') clima(); else if (b.id == 'imprimir') print();
+  else if (b.id == 'pasa') { const k = CLAVE[S.casa], g = lee(k), v = tot(), n = todos().filter(x => !precio(x, {})).length; if (!g?.S) return; if (!v && !g.B?.hue) { toast('Escribe algún precio primero'); return } toast(graba(k, { ...g, B: { ...g.B, hue: v } }) ? n ? `Pasado, faltan ${n} precios` : 'Costo pasado a la casa' : 'No se pudo guardar'); enCasa() }
   else if (b.id == 'csv') { const q = (v: string) => `"${v.replace(/"/g, '""')}"`, n = (v: number) => String(+v.toFixed(2)).replace('.', ','); baja('compras-huerta.csv', '\ufeff' + ['Grupo;Material;Cantidad;Unidad;Precio unitario;Total', ...Mat.flatMap(g => g.i.map(x => [q(g.t), q(x.nom), n(x.c), q(x.u), n(precio(x, {})), n(x.c * precio(x, {}))].join(';')))].join('\r\n'), 'text/csv') }
 });
 addEventListener('beforeprint', () => render(true)); addEventListener('afterprint', () => render()); addEventListener('storage', e => { if (e.key == 'precios') { relee(); if (visible() == 'compras') comprasHTML() } });

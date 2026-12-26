@@ -1,5 +1,6 @@
 import './inicio.css';
-import { $, esc } from './comun/util';
+import { $, baja, esc, graba, lee } from './comun/util';
+import { CLAVES, Copia, abre, cuenta, escribe, funde, junta, MAX, texto } from './comun/respaldo';
 import { SUELOS } from './comun/suelo';
 import { LIMT, ponTerreno, terreno } from './comun/terreno';
 import { TSIS, ZSIS } from './comun/lateral';
@@ -25,3 +26,19 @@ $('#fterreno').addEventListener('change', e => {
 });
 const b = $<HTMLButtonElement>('#instalar'); let ev: (Event & { prompt(): Promise<void> }) | null = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e as typeof ev; b.hidden = false }); b.onclick = async () => { await ev?.prompt(); b.hidden = true }; addEventListener('appinstalled', () => b.hidden = true);
+// respaldo: un archivo con todo
+const rev = $('#rev'), fecha = (t: string) => new Date(t + 'T12:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' }), lista = (d: Copia) => `<ul>${cuenta(d).map(x => `<li>${esc(x)}</li>`).join('')}</ul>`; let leido: Copia | null = null;
+const ultimo = () => { const u = lee('respaldo'), n = cuenta(junta()).length; $('#ulti').textContent = typeof u == 'string' && /^\d{4}-\d\d-\d\d$/.test(u) ? `Último: ${fecha(u)}` : n ? 'Todavía no haces ninguno' : 'Descargar o cargar todos tus datos'; $<HTMLButtonElement>('#baja').disabled = !n }; ultimo();
+$('#baja').onclick = () => { const h = new Date(), f = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`; baja(`respaldo-cabanas-${f}.json`, texto(f), 'application/json'); graba('respaldo', f); ultimo() };
+$('#sube').onclick = () => $('#arch').click();
+$('#arch').onchange = async e => {
+  const i = e.target as HTMLInputElement, a = i.files?.[0]; if (!a) return; const r = a.size > MAX ? 'Ese archivo es demasiado grande.' : abre(await a.text()); i.value = ''; leido = typeof r == 'string' ? null : r.d;
+  rev.innerHTML = typeof r == 'string' ? `<p>${r}</p>` : `<p><b>Respaldo${r.f ? ` del ${fecha(r.f)}` : ''}</b></p>${lista(r.d)}<p>Reemplaza lo que tengas en este equipo de esa lista. Tus versiones guardadas y los demás precios se conservan.</p><div class="bot"><button id="si" class="fuerte">Cargar</button><button id="no">Cancelar</button></div>`;
+};
+rev.addEventListener('click', e => {
+  const id = (e.target as Element).id; if (id == 'no') { rev.innerHTML = ''; leido = null }
+  else if (id == 'si' && leido) { const hay = junta(); if (!escribe(funde(hay, leido))) { rev.innerHTML = '<p>No cabe en este navegador. No se cambió nada.</p>'; return } try { sessionStorage.setItem('antes', JSON.stringify(hay)) } catch { sessionStorage.setItem('antes', '') } location.hash = 'respaldo'; location.reload() }
+  else if (id == 'atras') { const a = JSON.parse(sessionStorage.getItem('antes') || 'null'); if (a && escribe(a, CLAVES)) { sessionStorage.removeItem('antes'); location.reload() } }
+});
+try { const a = sessionStorage.getItem('antes'); if (a !== null) rev.innerHTML = `<p>Respaldo cargado.</p>${a ? '<div class="bot"><button id="atras">Deshacer</button></div>' : ''}` } catch { /* sin almacenamiento */ }
+if (location.hash == '#respaldo') { const d = $<HTMLDetailsElement>('#respaldo'); d.open = true; d.scrollIntoView() }

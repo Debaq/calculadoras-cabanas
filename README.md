@@ -77,6 +77,12 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 - Invernadero: poste empotrado con 0,8 de la presión del viento, y cabio con nieve; flexión admisible de 7 MPa más 15 %.
 - En «Mi terreno»: gallinero y compostera a 20 m del pozo, gallinero a 8 m de la casa y huerta a 5 m de la fosa (supuestos).
 
+## Respaldo, calendario y costo de la huerta
+
+- `src/comun/respaldo.ts`: un archivo con todo lo guardado. Al cargar se aceptan solo claves conocidas y texto sin signos de HTML; manda el archivo, y se conservan las versiones y precios que solo están en el equipo. Se puede deshacer. Pruebas: `test/respaldo.test.ts` y `node test/respaldo.mjs URL carpeta`.
+- La huerta pertenece a una casa (`huerta.casa`). «Organizar la obra» suma sus tareas solo a esa casa (`src/huerta/datos.ts`). Las horas por tarea son supuestos editables.
+- «Sumar al costo de la casa» escribe `B.hue` en el presupuesto de la casa. Los fletes no incluyen la huerta.
+
 ## Terreno en pendiente y palafito
 
 - La pendiente vale para cabaña, tiny house fija, palafito y casa de troncos. Casa en A, container, domo, árbol y yurta suponen terreno plano.

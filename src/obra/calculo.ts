@@ -1,8 +1,10 @@
 /** Organización de la obra: tareas con sus horas, orden, calendario, compras y fletes. No depende de la pantalla.
  *  Los rendimientos son supuestos propios, editables: horas de una persona (HH) por unidad, con práctica básica. */
 import { suma } from '../comun/util';
-export interface Datos { k: string; n: string; tipo: string; piso: number; muro: number; techo: number; vanos: number; banos: number; dorm: number; apoyos: number; losa: number; kg: number; kgF: number; /** m² de terraza, contrahuellas y metros de baranda */ ter?: number; pel?: number; bar?: number; cont?: number }
-export interface Est { casa: string; man: number[]; ini: string; gente: number; hora: number; dias: string; lluvia: number; plazo: number; valor: number; camion: string; r: Record<string, number>; no: string[]; hecho: string[]; listo: string[] }
+export interface Datos { k: string; n: string; tipo: string; piso: number; muro: number; techo: number; vanos: number; banos: number; dorm: number; apoyos: number; losa: number; kg: number; kgF: number; /** m² de terraza, contrahuellas y metros de baranda */ ter?: number; pel?: number; bar?: number; cont?: number; hu?: Hu }
+/** Huerta y animales: estanque, m² de bancales y de invernadero, m² de caseta, m de malla, cajones, frutales y m de leñera */
+export type Hu = Record<'llu' | 'hue' | 'inv' | 'gal' | 'mal' | 'com' | 'fru' | 'len', number>;
+export interface Est { casa: string; man: number[]; ini: string; gente: number; hora: number; dias: string; lluvia: number; plazo: number; valor: number; camion: string; r: Record<string, number>; no: string[]; hecho: string[]; listo: string[]; /** suma la huerta */ hue: boolean }
 export interface Tarea { id: string; n: string; u: string; q: number; r: number; /** personas que caben a la vez */ max: number; /** se detiene con lluvia */ ext: boolean; dep: string[]; /** días corridos de espera al terminar */ cura: number; compra: string }
 export interface Prog extends Tarea { hh: number; per: number; a: number; b: number; ini: number; fin: number }
 export const LIM: Record<string, [number, number]> = { gente: [1, 12], hora: [2, 12], lluvia: [0, 70], plazo: [0, 60], valor: [0, 1e6] };
@@ -31,6 +33,8 @@ export function tareas(D: Datos): Tarea[] {
   o.push(t('luz', 'Electricidad', 'm²', D.piso, .9, 2, false, [cer, ...E], 'Cables, tablero y artefactos'), t('agua', 'Agua, desagüe y fosa', 'baño', B, 45, 2, true, [base, cer], 'Tuberías, fosa y drenes'));
   if (!yu) o.push(t('ais', 'Aislamiento y barrera de vapor', 'm²', (tr ? 0 : D.muro) + D.techo, .3, 4, false, ['van', 'luz', 'agua'], 'Aislamiento, barrera y cinta'), t('forro', 'Forro interior y tabiques', 'm²', (tr ? D.techo : env) + D.dorm * 8, .8, 4, false, ['ais'], 'Tableros o tablas interiores'));
   o.push(t('bano', 'Baño y cocina', 'baño', B, 50, 2, false, [yu ? 'van' : 'forro', 'agua'], 'Artefactos, cerámica y muebles'), t('pint', 'Piso terminado, pintura y remates', 'm²', D.piso, 1.8, 3, false, [yu ? 'van' : 'forro', 'bano', 'ext'], 'Piso, pintura y molduras'), t('est2', 'Estufa, pruebas y limpieza', 'obra', 1, 20, 2, false, ['pint', 'luz'], 'Estufa, cañón y detectores'));
+  const H = D.hu; if (H) o.push(t('glen', 'Leñera', 'm', H.len, 4, 2, true, ['faena'], 'Postes, madera y zinc de la leñera'), t('ghue', 'Huerta: bancales, tierra y riego', 'm²', H.hue, 1.2, 3, true, ['faena'], 'Tablas, compost y riego por goteo'), t('ginv', 'Invernadero', 'm²', H.inv, 4, 3, true, ['faena'], 'Postes, madera y cubierta del invernadero'), t('gcom', 'Compostera', 'cajón', H.com, 4, 2, true, ['faena'], 'Tablas y malla fina'),
+    t('ggal', 'Gallinero: caseta', 'm²', H.gal, 9, 2, true, ['faena'], 'Madera, zinc y nidos'), t('gmal', 'Gallinero: patio cerrado', 'm', H.mal, .8, 3, true, ['ggal'], 'Malla y postes del gallinero'), t('gllu', 'Agua de lluvia: canaletas y estanque', 'obra', H.llu, 16, 2, true, ['techo'], 'Estanque, canaletas y tubos'), t('gfru', 'Plantar frutales', 'un', H.fru, 1, 3, true, ['faena'], 'Frutales, tutores y compost'));
   return lista(o);
 }
 

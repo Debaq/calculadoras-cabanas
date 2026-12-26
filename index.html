@@ -34,7 +34,8 @@
 <a class="tarjeta" href="./obra.html" data-k="obra"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M16 18h88v68H16z" fill="#fff" stroke="#25294a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M16 34h88" stroke="#25294a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M28 48h28M44 60h32M62 72h30" stroke="#5c7a99" stroke-width="7" stroke-linecap="round"/></svg><div><h3>Organizar la obra</h3><p>Tareas, calendario, compras y trámites.</p></div></a>
 </div>
 </main>
-<details id="terreno"><summary>Datos de tu zona<small id="zonat" role="status"></small></summary><p>Comuna, suelo, viento y nieve. Se escriben una vez: los proyectos nuevos parten con ellos y a los que ya tienes se los aplicas con un botón.</p><div id="fterreno"></div></details>
+<details class="caja" id="terreno"><summary>Datos de tu zona<small id="zonat" role="status"></small></summary><p>Comuna, suelo, viento y nieve. Se escriben una vez: los proyectos nuevos parten con ellos y a los que ya tienes se los aplicas con un botón.</p><div id="fterreno"></div></details>
+<details class="caja" id="respaldo"><summary>Respaldo<small id="ulti" role="status"></small></summary><p>Un solo archivo con todas tus casas y versiones, el terreno, la huerta, la obra y los precios. Guárdalo fuera de este equipo o úsalo para pasar todo a otro.</p><div class="bot"><button id="baja" class="fuerte">Descargar todo</button><button id="sube">Cargar respaldo</button><input type="file" id="arch" accept=".json,application/json" hidden></div><div id="rev" role="status"></div></details>
 <footer><button id="instalar" hidden>Instalar en este equipo</button><p>Funciona sin internet después de la primera visita. Los proyectos quedan solo en este dispositivo.</p><p>Los resultados son de anteproyecto: la estructura definitiva la calcula un profesional.</p></footer>
 <script type="module" src="/src/inicio.ts"></script>
 </body>
