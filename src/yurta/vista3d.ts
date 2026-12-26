@@ -30,7 +30,7 @@ export function escena(S: Estado, M: Modelo, modo: string | number): Cara[] {
   /* lona */
   const aber = (a: number, w: number, z0: number, z1: number, col: RGB, ni: number, dr = .02, x: object = {}) => { const q = (s: number, z: number) => pol(R + dr, a + s * w / 2 / R, z); cara([q(-1, z0), q(0, z0), q(1, z0), q(1, z1), q(0, z1), q(-1, z1)], col, ni, pol(1, a, 0), { fino: true, ...x }) };
   if (tela) {
-    banda(R + .01, -.05, R + .01, S.hm, LONA, 2, {}); banda(R + VUELO * M.cos, S.hm - VUELO * M.sin, r0, zAro + .03, [226, 220, 204], 3, {}); banda(r0 + .04, zAro + .03, r0 + .04, zAro + .16, [186, 150, 100], 3.1, {}); for (let i = 0; i < N; i++) cara([pol(r0 + .04, i / N * 2 * Math.PI, zAro + .16), pol(r0 + .04, (i + 1) / N * 2 * Math.PI, zAro + .16), [0, 0, zAro + .16 + r0 * .4]], [188, 214, 224], 3.2, [...pat((i + .5) / N * 2 * Math.PI), 1] as V3, { fino: true });
+    banda(R + .01, -.05, R + .01, S.hm, S.cub == 'cuero' ? [168, 116, 72] : LONA, 2, {}); banda(R + VUELO * M.cos, S.hm - VUELO * M.sin, r0, zAro + .03, S.cub == 'cuero' ? [150, 100, 62] : [226, 220, 204], 3, {}); banda(r0 + .04, zAro + .03, r0 + .04, zAro + .16, [186, 150, 100], 3.1, {}); for (let i = 0; i < N; i++) cara([pol(r0 + .04, i / N * 2 * Math.PI, zAro + .16), pol(r0 + .04, (i + 1) / N * 2 * Math.PI, zAro + .16), [0, 0, zAro + .16 + r0 * .4]], [188, 214, 224], 3.2, [...pat((i + .5) / N * 2 * Math.PI), 1] as V3, { fino: true });
     aber(0, S.pw + .12, 0, S.ph + .06, [206, 170, 110], 2.2, .02); aber(0, S.pw, 0, S.ph, [150, 98, 56], 2.21, .03); if (!num || et >= 8) M.ven.forEach(a => { aber(a, VEN.w + .1, VEN.z - .05, VEN.z + VEN.h + .05, [244, 238, 226], 2.2, .02); aber(a, VEN.w, VEN.z, VEN.z + VEN.h, [128, 182, 208], 2.21, .03) });
   }
   return out;

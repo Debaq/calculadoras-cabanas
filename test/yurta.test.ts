@@ -11,3 +11,8 @@ it('equilibrio: el cable toma lo mismo que comprime la corona y crece al bajar l
   const x = modelo(S({ dAro: .01, pend: 45, D: 6, nieve: 2 })); expect(x.empuje * x.n * x.sube / (x.q * Math.PI * 27 / 3)).toBeCloseTo(1, 2); // sin corona, el empuje de un cono es q·π·R³/3 dividido por su alto
 });
 it('barrido: corregir resuelve', () => { for (const D of [4, 6, 8, 10]) for (const nieve of [.5, 1.5, 3]) for (const viento of [.7, 1.5]) for (const tipoPil of ['concreto', 'dado', 'madera']) { const M = modelo(corrige(S({ D, nieve, viento, tipoPil, col: 0, secCab: '2x4' }))), mal = [...M.rev, ...M.lat.rev].filter(r => r.u > 1).map(r => `${D} ${nieve} ${viento} ${tipoPil} ${r.nom} ${r.u.toFixed(2)}`); expect([...mal, ...M.av.filter(a => a.n == 'error').map(a => a.t)]).toEqual([]) } }, 60000);
+it('reja de colihue y cubierta de cuero', () => {
+  const s = S({ rej: 'colihue', cub: 'cuero' }), a = modelo(S({})), b = modelo(s), u = (M: typeof a) => M.rev.find(r => r.id == 'reja')!.u, n = materiales(s, b).flatMap(g => g.i.map(i => i.nom)).join('|');
+  expect(n).toMatch(/Vara de colihue o quila de 28 mm/); expect(n).toMatch(/Cuero curtido/); expect(n).not.toMatch(/Listón de/); expect(b.res.casa).toBeGreaterThan(a.res.casa);
+  expect(u(modelo(S({ rej: 'colihue', dCan: 36 })))).toBeLessThan(u(modelo(S({ rej: 'colihue', dCan: 24 })))); expect(modelo(corrige(S({ rej: 'colihue', dCan: 18, nieve: 1.5 }))).rev.every(r => r.u <= 1)).toBe(true);
+});

@@ -46,10 +46,10 @@ export function arma3D(modo){
   et=6;if(ver(6,1,0)&&!cerrada)for(const [c,y] of [['F',0],['P',L-m.h(S.secPan)]])m.entr[c].forEach(p=>caja(p.x-m.b/2,p.x+m.b/2,y,y+m.h(S.secPan),p.z0,p.z1,cF));
   // techo: caras exteriores siempre delante, interiores siempre detrás de los marcos
   et=7;if(ver(7,0,1)){
-    const n=S.cub=='metal'?Math.ceil(m.LR/S.anchoPanel):8,ex=.09,Ya=-S.af,Yb=L+S.at;
+    const n=S.cub=='metal'?Math.ceil(m.LR/S.anchoPanel):8,ex=.09,paja=S.cub=='paja',c1=paja?[204,176,110]:[66,92,86],c2=paja?[192,162,96]:[58,82,77],Ya=-S.af,Yb=L+S.at;
     for(const s of [-1,1]){const o0=[s*(W/2+ex/m.sin),0],o1=[0,H+ex/m.cos],i0=[s*W/2,0],i1=[0,H],q=(a,b,y0,y1)=>[[a[0],y0,a[1]],[a[0],y1,a[1]],[b[0],y1,b[1]],[b[0],y0,b[1]]],fue=[s*m.sin,0,m.cos];
-      for(let i=0;i<n;i++){const y0=Ya+m.LR*i/n,y1=Ya+m.LR*(i+1)/n;nivel=5;cara(q(o0,o1,y0,y1),i%2?[66,92,86]:[58,82,77],fue);nivel=2.8;cara(q(i0,i1,y0,y1),[120,104,78],fue.map(x=>-x));cara(q(o0,i0,y0,y1),[58,82,77],[0,0,-1])}
-      nivel=4.5;for(const [y,d] of [[Ya,-1],[Yb,1]])cara([[...o0],[...o1],[...i1],[...i0]].map(p=>[p[0],y,p[1]]),[66,92,86],[0,d,0]);
+      for(let i=0;i<n;i++){const y0=Ya+m.LR*i/n,y1=Ya+m.LR*(i+1)/n;nivel=5;cara(q(o0,o1,y0,y1),i%2?c1:c2,fue);nivel=2.8;cara(q(i0,i1,y0,y1),[120,104,78],fue.map(x=>-x));cara(q(o0,i0,y0,y1),c2,[0,0,-1])}
+      nivel=4.5;for(const [y,d] of [[Ya,-1],[Yb,1]])cara([[...o0],[...o1],[...i1],[...i0]].map(p=>[p[0],y,p[1]]),c1,[0,d,0]);
       nivel=6;m.clar.filter(c=>(c.lado=='D'?1:-1)==s).forEach(c=>{for(const [e,h,col] of [[.06,ex+.05,[240,242,240]],[0,ex+.06,[126,170,190]]]){
         const P=(u,y)=>[s*(W/2-u*m.cos+h*m.sin),y,u*m.sin+h*m.cos];cara([P(c.u0-e,c.y-c.w/2-e),P(c.u0-e,c.y+c.w/2+e),P(c.u1+e,c.y+c.w/2+e),P(c.u1+e,c.y-c.w/2-e)],col,fue).enc=e?0:1}});
     }

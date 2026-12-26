@@ -52,7 +52,7 @@ export function cargas(S,m){
   const piso=['Viga maestra (doble)','Viga de piso','Borde lateral de piso','Bloqueo entre vigas de piso','Zanca de escalera','Peldaño'],fach=['Solera inferior','Solera inclinada','Pie derecho','Jamba de vano','Dintel de vano (doble)','Alféizar','Pie derecho de tabique','Solera de tabique'];
   const mad=suma(m.piezas,p=>p.n*p.l*m.kgm(p.s)),mp=vol(piso),mf=vol(fach),mt=mad-mp-mf;
   const aT=m.aTecho-m.aClar,aV=suma(S.vanos,v=>v.w*v.h),aF=Math.max(0,S.W*S.H-aV),aFi=Math.max(0,m.Wi*m.Hi-aV),aTi=Math.max(0,m.Wi/m.cos*S.L-m.aClar),A=S.W*S.L;
-  const lis=aT/(S.cub=='metal'?.6:.4)*m.b*m.b*MAD,cub=aT*({metal:6,teja:12,madera:18}[S.cub]+.3)+lis,inst=m.aPiso*15;
+  const lis=aT/(S.cub=='metal'?.6:S.cub=='paja'?.3:.4)*m.b*m.b*MAD,cub=aT*({metal:6,teja:12,madera:18,paja:40}[S.cub]+.3)+lis,inst=m.aPiso*15;
   // kg por zona: techo, altillo, piso y fachadas
   const techo=mt*1.03+aT*7.2+cub+aTi*11+m.aClar*35,alt=m.aAlt*20,suelo=mp*1.03+A*(11.7+3)+m.aPiso*8+S.W*S.T*14,fac=mf*1.03+aF*(7.2+11)+aV*30+aFi*11+m.tabArea*16+inst;
   const items=[['Estructura de madera y acero',mad*1.03],['Tableros de techo, fachadas y pisos',aT*7.2+aF*7.2+A*11.7+m.aAlt*11.7],['Cubierta y listones',cub],['Aislamiento y revestimiento interior',(aTi+aFi)*11+A*3+m.tabArea*16],['Fachadas, puertas y ventanas',aF*11+aV*30+m.aClar*35],['Piso terminado y terraza',(m.aPiso+m.aAlt)*8+S.W*S.T*14+m.aAlt*.3],['Cocina, baño e instalaciones',inst]];
@@ -222,6 +222,7 @@ export function modelo(S,rapido){
    m.lat.lin.push(['Empuje en la base de cada marco',`${f(Math.max(Q,Wt)/n/2,1)} kN por lado`]);av.push(...avisosLat(m.lat))}
   // otros avisos
   if(Hi<2.2)error('La altura interior es insuficiente para habitar la planta baja.');
+  if(S.cub=='paja'&&grados<45)aviso('Un techo de paja necesita al menos 45° para botar el agua.');
   if(grados<45)aviso(`El techo tiene ${f(grados,0)}° de inclinación. Una casa en A suele estar entre 50° y 65°.`);
   if(grados>70)aviso(`El techo tiene ${f(grados,0)}° de inclinación. Tan empinado, se pierde mucho espacio interior.`);
   if(La){
@@ -242,7 +243,7 @@ export function materiales(S,M){
     for(const l of cs){const q=c.bs.filter(q=>q.cap==l&&!q.own).length,o=c.bs.filter(q=>q.cap==l&&q.own).length;
       a(`m${s}-${l}`,`${nom} de ${largo(l)} m`,q,'un',det);if(o)g[g.length-1].i.push({id:`o${s}-${l}`,nom:`${nom} de ${largo(l)} m`,c:o,u:'un',det:'Ya lo tienes, no se compra',own:true})}}
   const l2=M.lens('2x2').slice(-1)[0];
-  a('lis2-'+l2,'Listón 2x2 de '+largo(l2)+' m',M.aTecho/(S.cub=='metal'?.6:.4)*k/l2,'un',S.cub=='metal'?'Apoyo de cubierta cada 60 cm':'Ventilación bajo cubierta cada 40 cm');
+  a('lis2-'+l2,'Listón 2x2 de '+largo(l2)+' m',M.aTecho/(S.cub=='metal'?.6:S.cub=='paja'?.3:.4)*k/l2,'un',S.cub=='metal'?'Apoyo de cubierta cada 60 cm':S.cub=='paja'?'Amarre de la paja cada 30 cm':'Ventilación bajo cubierta cada 40 cm');
   const aV=suma(S.vanos,v=>v.w*v.h),aF=Math.max(0,S.W*S.H-aV),aFi=Math.max(0,M.Wi*M.Hi-aV);
   a=G('Tableros');
   a('osbt','Tablero estructural 11 mm (1,22 × 2,44 m), techo',aT*k/TABLERO,'un',`${f(aT,1)} m² de techo`);
@@ -253,8 +254,9 @@ export function materiales(S,M){
   const lc=S.W/2/M.cos;
   if(S.cub=='metal'){a('pan','Panel metálico',2*Math.ceil(M.LR/S.anchoPanel-1e-6),'un',`Largo ${f(lc+.05)} m, ancho útil ${f(S.anchoPanel)} m`);a('tor','Tornillo autoperforante con arandela',M.aTecho*8*k,'un','8 por m²')}
   else if(S.cub=='teja'){a('tej','Teja asfáltica',aT*k/S.caja,'paquetes',`${f(aT,1)} m² más pérdidas. Revisa el límite de pendiente del fabricante.`);a('cla','Clavo para teja',M.aTecho*.15,'kg','Con pendiente fuerte se usan 6 clavos por teja')}
+  else if(S.cub=='paja'){a('paj','Paja, junquillo, totora u hojas en atados',aT*k,'m²','Capa de 30 cm, seca. Separa el cañón de la estufa según su fabricante');a('ama','Alambre o cordel para amarrar los atados',aT*12,'m','Amarre a cada listón, cada 30 cm')}
   else{a('tejm','Tejuela de madera',aT*k,'m²','Superficie a cubrir más pérdidas');a('clm','Clavo inoxidable para tejuela',M.aTecho*.12,'kg')}
-  a('cum','Remate de cumbrera',M.LR*1.1,'m');a('rem','Remate lateral de techo',4*lc*1.1,'m');a('got','Cortagotera inferior',2*M.LR*1.1,'m');
+  a('cum',S.cub=='paja'?'Caballete de paja o tapa de cumbrera':'Remate de cumbrera',M.LR*1.1,'m');if(S.cub!='paja')a('rem','Remate lateral de techo',4*lc*1.1,'m');a('got','Cortagotera inferior',2*M.LR*1.1,'m');
   a=G('Fachadas y aberturas');a('sid','Revestimiento exterior',aF*k,'m²','Fachadas frontal y posterior');
   const cu={};S.vanos.forEach(v=>{const id=`${v.t}-${v.w}-${v.h}`;(cu[id]=cu[id]||{v,n:0}).n++});
   Object.entries(cu).forEach(([id,{v,n}])=>a(id,`${v.t=='puerta'?'Puerta exterior':'Ventana'} de ${f(v.w)} × ${f(v.h)} m`,n,'un'));

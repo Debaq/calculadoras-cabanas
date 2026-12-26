@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi terreno: dónde construir, sol y equipos</title>
+<meta name="description" content="Dibuja el deslinde, busca el mejor lugar, pon tu casa en el cerro, mira el sol mes a mes y ubica paneles, generador, turbinas y fosa.">
+<meta name="theme-color" content="#25294a">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icono-180.png">
+</head>
+<body class="confort lugar">
+<header>
+  <a class="volver" href="./" aria-label="Todas las calculadoras">‹</a>
+  <svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true"><path d="M2 28 12 12l6 8 5-7 9 15Z" fill="none" stroke="#c3d36a" stroke-width="2.6" stroke-linejoin="round"/><circle cx="25" cy="6" r="3.4" fill="none" stroke="#f0b27a" stroke-width="2.6"/></svg>
+  <h1>Mi terreno</h1>
+</header>
+<section class="panel activo" id="medidas">
+  <div id="cajamapa"><div id="mapa" aria-label="Mapa del terreno"></div><div class="mandos" id="capamapa"><div class="seg"><button data-capa="sat" aria-pressed="true">Satélite</button><button data-capa="osm" aria-pressed="false">Calles</button></div><button class="boton" id="centra">Ver todo</button></div></div>
+  <h2>Deslinde</h2>
+  <p id="guia" role="status"></p>
+  <div class="botones" id="bdes"></div>
+  <details id="dir"><summary>Ir a un lugar <small>GPS o coordenadas</small></summary><div class="cuerpo"><div class="botones"><button class="boton" id="gps">Usar mi ubicación</button></div><div class="campo ancho"><label for="coord">Latitud y longitud, como las copia Google Maps</label><input id="coord" placeholder="-39.3012, -71.9034" autocomplete="off"></div></div></details>
+  <div class="resumen" id="resumen"></div>
+  <p class="nota">El deslinde y tu casa quedan solo en este dispositivo. Para mostrar el mapa y las alturas se consulta esa zona en servicios externos.</p>
+</section>
+<nav role="tablist" aria-label="Secciones"><button role="tab" data-t="medidas" aria-selected="true">Terreno</button><button role="tab" data-t="casa" aria-selected="false">Casa</button><button role="tab" data-t="sol" aria-selected="false">Sol</button><button role="tab" data-t="equipos" aria-selected="false">Equipos</button><button role="tab" data-t="final" aria-selected="false">Resumen</button></nav>
+<div class="der">
+  <section class="panel" id="casa"><div data-mapa></div><h2>Dónde construir</h2><div id="fcasa"></div><div class="botones"><button class="boton fuerte" id="busca">Buscar el mejor lugar</button></div><div id="lugares"></div><div id="gira"></div><div id="bajo"></div></section>
+  <section class="panel" id="sol"><div id="v3"><canvas id="cerro" aria-label="El terreno con la casa en tres dimensiones. Desliza hacia los lados para girarlo."></canvas><div class="mandos"><div class="seg" id="zoom"><button data-z="cerca" aria-pressed="true">Casa</button><button data-z="todo" aria-pressed="false">Terreno</button></div><button class="boton" id="anda">Ver el día</button></div></div><div class="grupo reloj"><div class="campo"><label for="mes">Mes</label><output id="mest"></output><input type="range" id="mes" min="0" max="11" step="1"></div><div class="campo"><label for="hora">Hora solar</label><output id="horat"></output><input type="range" id="hora" min="4" max="21" step="0.25"></div><p id="ahora" role="status"></p></div><div id="solc"></div></section>
+  <section class="panel" id="equipos"><div data-mapa></div><h2>Equipos en el terreno</h2><p class="nota">Arrástralos en el mapa. «Ubicar» propone un punto; el acceso, el pozo y el agua los pones tú donde están.</p><div id="feq"></div><ul class="avisos" id="avisos"></ul></section>
+  <section class="panel" id="final"><h2>Resumen</h2><div id="finalc"></div></section>
+</div>
+<div id="toast" role="status"></div>
+<script type="module" src="/src/lugar/ui.ts"></script>
+</body>
+</html>

@@ -46,3 +46,8 @@ it('troncos: hiladas completas, asentamiento de 6 % y corrección', () => {
   for (const m of MODELOS.troncos) { const s = S(m.s), M = modelo(s); expect(M.hil * Math.round(s.hm / M.hil)).toBeCloseTo(s.hm, 6); expect(M.baja).toBeCloseTo(s.hm * .06, 6); const vol = M.palos.filter(p => p.s == 'TR').reduce((a, p) => a + p.l * M.hil, 0); expect(Math.abs(vol - M.aTro) / M.aTro).toBeLessThan(.12) }
   for (const W of [4, 5.4]) for (const L of [5, 8]) for (const tro of ['redondo', 'cuadrado']) for (const dTro of [.15, .25]) for (const nieve of [.5, 2]) { const c = corrige(S({ ...MODELOS.troncos[0].s, W, L, tro, dTro, nieve })), M = modelo(c), mal = [...M.rev, ...M.lat.rev].filter(r => r.u > 1).map(r => `${W} ${L} ${tro} ${dTro} ${nieve} ${r.nom} ${r.u.toFixed(2)}`); expect(mal).toEqual([]) }
 }, 60000);
+it('techo de paja y muros de colihue', () => {
+  const s = S({ cub: 'paja', ext: 'colihue', pend: 45 }), M = modelo(s), N = modelo(S({ pend: 45 })), i = materiales(s, M).flatMap(g => g.i), id = i.map(x => x.id);
+  expect(id).toEqual(expect.arrayContaining(['paj', 'ama', 'colv', 'cola'])); expect(id).not.toContain('sid'); expect(id).not.toContain('tejm'); expect(M.res.casa - N.res.casa).toBeGreaterThan(M.aTecho * 30);
+  expect(M.av.some(a => /más pendiente/.test(a.t))).toBe(false); expect(modelo(S({ cub: 'paja', pend: 30 })).av.some(a => /más pendiente/.test(a.t))).toBe(true); expect(i.find(x => x.id == 'colv')!.c).toBeGreaterThan(M.aMuros / .025);
+});

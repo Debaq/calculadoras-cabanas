@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { DEF, Est, Obra, PERM, calcula, circuito, materiales, qmp, roce, vel } from '../src/instal/calculo';
+import { DEF, Est, Obra, PERM, cableTur, calcula, circuito, eolica, hidro, materiales, qmp, roce, vel } from '../src/instal/calculo';
 const K: Obra = { piso: 36, alto: 4, dorm: 1, banos: 1, inc: 35, redondo: false, calor: 3200, lat: -39.3 }, c = (o: Partial<Est> = {}, k: Partial<Obra> = {}) => calcula({ ...structuredClone(DEF), ...o }, { ...K, ...k });
 it('gasto máximo probable del RIDAA', () => { expect(qmp(100)).toBeCloseTo(41.55, 1); expect(qmp(0)).toBe(0); const D = c(); expect(D.QI).toBe(10 + 8 + 10 + 12 + 15 + 20); expect(D.ueh).toBe(3 + 1 + 2 + 3 + 3) });
 it('velocidad y roce a mano', () => { expect(vel(30, 20.4)).toBeCloseTo(.0005 / (Math.PI * .0102 ** 2), 6); expect(roce(30, 20.4)).toBeCloseTo(.1319, 2) });
@@ -19,3 +19,13 @@ it('cañón: 60 cm sobre lo más alto, 4 m de tiro y avisos', () => {
   expect(c({ dlat: .2 }).av[0].n).toBe('error'); expect(c({ kwe: 3 }).av.some(a => /más grande/.test(a.t))).toBe(true); expect(c({ kwe: 12 }).av.some(a => /ahogada/.test(a.t))).toBe(true); expect(c().av).toEqual([]);
 });
 it('compras: cantidades válidas y sin identificadores repetidos', () => { for (const ab of ['red', 'bomba', 'altura']) for (const des of ['red', 'dren', 'pozo', 'seco']) for (const src of ['red', 'solar']) for (const est of ['lena', 'pellet', 'no']) for (const ac of ['calefon', 'termo', 'no']) { const S = { ...structuredClone(DEF), ab, des, src, est, ac, perm: '0' }, D = calcula(S, K), i = materiales(S, K, D).flatMap(g => g.i); expect(new Set(i.map(x => x.id)).size).toBe(i.length); expect(new Set(i.map(x => x.nom + x.u)).size).toBe(i.length); i.forEach(x => { expect(x.c > 0 && isFinite(x.c)).toBe(true); expect(x.nom + x.det).not.toMatch(/NaN|undefined/) }) } });
+it('turbina de agua y de viento a mano', () => {
+  const h = hidro(3, 12, 80); expect(h.w).toBeCloseTo(9.81 * 3 * (12 - 80 * roce(180, h.t[1])) * .5, 6); expect(h.hf).toBeLessThanOrEqual(1.2); const w = eolica(5, 10, 2); expect(w.w).toBeCloseTo(.5 * 1.225 * Math.PI * 1.91 * 125 * .2, 6); expect(eolica(12, 30, 2).w).toBeLessThanOrEqual(.4 * w.nom + 1e-9);
+  const k = cableTur(300, 20, 24); expect(2 * .018 * 20 * 300 / k.v / k.s / k.v).toBeLessThanOrEqual(.05); expect(cableTur(1500, 300, 48).v).toBe(220);
+});
+it('fuentes propias combinadas', () => {
+  for (const fsol of ['si', 'no']) for (const fhid of ['si', 'no']) for (const feol of ['si', 'no']) for (const fgen of ['si', 'no']) { const o = { src: 'solar', fsol, fhid, feol, fgen }, D = c(o), i = materiales({ ...structuredClone(DEF), ...o }, K, D).flatMap(g => g.i), id = i.map(x => x.id);
+    expect(D.ePan + D.eHid + D.eEol + D.falta).toBeGreaterThanOrEqual(D.Wh - 1e-6); if (fsol == 'si') expect(D.falta).toBe(0); else if (D.falta > 1) expect(D.av.some(a => a.p == 'luz')).toBe(true); expect(new Set(id).size).toBe(id.length); i.forEach(x => { expect(Number.isFinite(x.c)).toBe(true); expect(x.nom + x.det).not.toMatch(/undefined|NaN|Infinity/) });
+    expect(id.includes('in-tur')).toBe(fhid == 'si'); expect(id.includes('in-aer')).toBe(feol == 'si'); expect(id.includes('in-gru')).toBe(fgen == 'si') }
+  expect(c({ src: 'solar', feol: 'si' }).npan).toBeLessThanOrEqual(c({ src: 'solar' }).npan); expect(c({ src: 'red', fhid: 'si' }).hid).toBeNull();
+});

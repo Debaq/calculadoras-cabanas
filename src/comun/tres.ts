@@ -2,11 +2,11 @@
 export type V3 = [number, number, number];
 /** `ni`: capa de dibujo; `enc`: adelanta la cara; `frente`: pasa atrás cuando se mira desde el fondo. */
 export type Cara = { ni: number; enc?: number; frente?: boolean; /** sentido en que la pieza queda fuera de la casa: pasa atrás si mira al lado contrario de la cámara */ fuera?: [number, number]; tenue?: boolean } & ({ p: V3[]; col: number[]; n: number[]; dim?: boolean; fino?: boolean } | { a: V3; b: V3; col: number[]; w: number; corta?: boolean });
-export interface Cota3 { a: V3; b: V3; t: string; ref?: [V3, V3][] }
+export interface Cota3 { a: V3; b: V3; t: string; ref?: [V3, V3][]; /** solo el texto, sin línea */ solo?: boolean }
 export interface Camara { yaw: number; pitch: number }
 export interface Escena {
   cen: V3; D: number; /** puntos que deben caber */ pts: V3[]; sombra: V3[]; piso: string; cot: Cota3[]; margen: [number, number];
-  luz?: [number, number]; borde?: string; bordeFino?: string; grueso?: number; velo?: number[]; radio?: number; redondo?: boolean;
+  luz?: [number, number]; borde?: string; bordeFino?: string; grueso?: number; velo?: number[]; radio?: number; redondo?: boolean; /** hacia dónde está la luz */ li?: V3;
 }
 export function pinta(cv: HTMLCanvasElement, caras: Cara[], cam: Camara, e: Escena) {
   const r = cv.getBoundingClientRect(); if (!r.width) return;
@@ -18,7 +18,7 @@ export function pinta(cv: HTMLCanvasElement, caras: Cara[], cam: Camara, e: Esce
   c.scale(dpr, dpr); c.clearRect(0, 0, r.width, r.height);
   const pt = (q: V3): [number, number] => [ox + q[0] * k, oy - q[1] * k], traza = (q: V3[]) => { c.beginPath(); q.forEach((a, i) => i ? c.lineTo(...pt(a)) : c.moveTo(...pt(a))) };
   c.fillStyle = e.piso; traza(e.sombra.map(proy)); c.fill();
-  const li = [-.45, -.62, .64], [l0, l1] = e.luz ?? [.72, .34], borde = e.borde ?? 'rgba(20,48,43,.38)', fino = e.bordeFino ?? 'rgba(20,48,43,.2)', velo = e.velo ?? [214, 223, 219], atras = cy < 0, out: { f: Cara; q: V3[]; z: number; ni: number }[] = [];
+  const li = e.li ?? [-.45, -.62, .64], [l0, l1] = e.luz ?? [.72, .34], borde = e.borde ?? 'rgba(20,48,43,.38)', fino = e.bordeFino ?? 'rgba(20,48,43,.2)', velo = e.velo ?? [214, 223, 219], atras = cy < 0, out: { f: Cara; q: V3[]; z: number; ni: number }[] = [];
   for (const f of caras) {
     const q = 'p' in f ? f.p.map(proy) : [proy(f.a), proy(f.b)];
     if ('p' in f) { let ar = 0; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; ar += a[0] * b[1] - b[0] * a[1] } if (ar <= 0) continue }
@@ -31,12 +31,12 @@ export function pinta(cv: HTMLCanvasElement, caras: Cara[], cam: Camara, e: Esce
   }
   const azul = '#1b57c4', puestas: number[][] = [], P2 = (p: V3) => pt(proy(p)), L2 = (a: number[], b: number[], w: number, da: number[] = []) => { c.setLineDash(da); c.lineWidth = w; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke() };
   c.strokeStyle = azul; c.lineCap = 'butt';
-  e.cot.forEach(q => { const a = P2(q.a), b = P2(q.b); (q.ref || []).forEach(([m, n]) => L2(P2(m), P2(n), .8, [3, 3])); L2(a, b, 1.5); const an = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 4, dx = Math.cos(an) * 5, dy = Math.sin(an) * 5; for (const x of [a, b]) L2([x[0] - dx, x[1] - dy], [x[0] + dx, x[1] + dy], 2) });
+  e.cot.forEach(q => { if (q.solo) return; const a = P2(q.a), b = P2(q.b); (q.ref || []).forEach(([m, n]) => L2(P2(m), P2(n), .8, [3, 3])); L2(a, b, 1.5); const an = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 4, dx = Math.cos(an) * 5, dy = Math.sin(an) * 5; for (const x of [a, b]) L2([x[0] - dx, x[1] - dy], [x[0] + dx, x[1] + dy], 2) });
   c.setLineDash([]); c.font = '700 12.5px system-ui,-apple-system,Roboto,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
   e.cot.forEach(q => {
-    const a = P2(q.a), b = P2(q.b); if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 14) return; const w = c.measureText(q.t).width / 2 + 3;
-    for (const t of [.5, .35, .65, .22, .78]) { // busca un lugar libre a lo largo de la cota
-      const x = Math.max(w, Math.min(r.width - w, a[0] + (b[0] - a[0]) * t)), y = Math.max(8, Math.min(r.height - 8, a[1] + (b[1] - a[1]) * t));
+    const a = P2(q.a), b = P2(q.b); if (!q.solo && Math.hypot(a[0] - b[0], a[1] - b[1]) < 14) return; const w = c.measureText(q.t).width / 2 + 3;
+    for (const t of q.solo ? [0, -16, 16, -32, 32, -48] : [.5, .35, .65, .22, .78]) { // busca un lugar libre a lo largo de la cota
+      const x = Math.max(w, Math.min(r.width - w, a[0] + (b[0] - a[0]) * t)), y = Math.max(8, Math.min(r.height - 8, q.solo ? a[1] + t : a[1] + (b[1] - a[1]) * t));
       if (puestas.some(o => Math.abs(o[0] - x) < o[2] + w && Math.abs(o[1] - y) < 15)) continue;
       puestas.push([x, y, w]); c.strokeStyle = '#fff'; c.lineWidth = 5; c.strokeText(q.t, x, y); c.fillStyle = azul; c.fillText(q.t, x, y); break;
     }

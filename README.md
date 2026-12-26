@@ -2,7 +2,7 @@
 
 **Abrir la app: https://debaq.github.io/calculadoras-cabanas/**
 
-PWA con trece calculadoras. Nueve casas: cabaña rectangular, tiny house con o sin ruedas, casa en el árbol, casa en A, container, domo, casa de troncos, palafito y yurta. Y cuatro comunes: escaleras y terrazas, clima y confort, agua, luz y estufa, y organización de la obra.
+PWA con trece calculadoras y una página para planear el terreno. Nueve casas: cabaña rectangular, tiny house con o sin ruedas, casa en el árbol, casa en A, container, domo, casa de troncos, palafito y yurta. Y cuatro comunes: escaleras y terrazas, clima y confort, agua, luz y estufa, y organización de la obra.
 
 ```sh
 npm install
@@ -33,6 +33,12 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 - Apoyos: poste enterrado del IBC 1807.3.2.1 o base que no vuelca, el mayor.
 - Viento: la presión la escribe quien usa la app. NCh432:2025 trae zonas de velocidad; faltan en la app.
 
+## Materiales naturales
+
+- Techo de paja, junquillo, totora u hojas (cabañas y casa en A): 40 kg/m² con 30 cm de espesor, listones cada 30 cm y 45° como mínimo.
+- Colihue o quila: varas de 25 mm en muros, 13 kg/m² (supuesto). En la reja de la yurta, rigidez de 6.600 MPa (Universidad de Concepción, 2009), 650 kg/m³ (supuesto) y la compresión admisible escrita para la madera.
+- Cuero de 3 mm en la yurta: 3 kg/m² (supuesto).
+
 ## Tiny house con ruedas
 
 - Ancho máximo 2,60 m y alto máximo 4,20 m: Resolución 1 de 1995 del MTT, según el manual de Vialidad de 2018. El largo máximo de un remolque no está confirmado; sobre 11 m la app pide revisarlo.
@@ -52,6 +58,7 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 - `src/instal/calculo.ts` calcula sin DOM; `ui.ts` toma la casa guardada y el calor de Clima y confort (`src/confort/base.ts`). Pruebas: `test/instal.test.ts` y `node test/instal.mjs URL carpeta`.
 - Agua y desagüe: RIDAA (DS MOP 50), artículos 52, 88 y 97, anexos 3, 5 y 6-B. Fosa, drenes y pozo absorbente: DS 236 de 1926, artículos 8, 9, 25, 59 y 60.
 - Electricidad: RIC 03 (caída de 3 % y 5 %, factor 0,35 sobre 3 kW) y RIC 10 (circuitos, puntos mínimos, diferencial de 30 mA).
+- Energía propia: sol, agua, viento y generador se combinan; los paneles cubren lo que falte. Agua: 50 % de rendimiento total y hasta 10 % de roce en la tubería. Viento: distribución de Rayleigh, 20 % de rendimiento total y exponente 0,2 con la altura. Batería e inversor: 15 % de pérdida. Generador: 0,45 L por kWh. Son supuestos.
 - Estufa: distancias y cañón del manual Línea Patagonia de Alcázar.
 - Supuestos propios: 100 L de lodo por persona en dos años, fosa mínima de 2.000 L, metros de dren según terreno dentro de los 5 a 25 por persona del reglamento, 40 L de agua a 38 °C por persona, 20 % extra de roce por piezas, rendimiento solar de 70 %, leña con 4 kWh/kg y estufa al 70 %.
 
@@ -61,6 +68,14 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 - Cada pilote tiene su alto. El empuje de costado se reparte según la rigidez: sin tensores, los más cortos toman casi todo.
 - Oleaje y corriente: FEMA CCM, con coeficiente 1,75 en pilotes redondos y 2,25 en cuadrados, y ola rota de 0,78 de la profundidad.
 - Supuesto propio: el agua socava dos veces el diámetro del pilote. No incluye tsunami, hielo ni choque de objetos.
+
+## Mi terreno
+
+- `src/lugar`: `calculo.ts` (sin DOM), `alturas.ts` (mapa de alturas), `casa.ts` (trae la casa guardada), `vista.ts` (3D) y `ui.ts`. Pruebas: `test/lugar.test.ts` y `node test/lugar.mjs URL carpeta`, que necesita internet.
+- Mapa: Leaflet con imágenes de Esri o calles de OpenStreetMap. Alturas: Terrain Tiles de AWS, con un dato cada 30 m aproximadamente; quedan guardadas para usar sin internet. Las alturas medidas en las esquinas reemplazan a las del mapa.
+- Mejor lugar: pendiente 40 %, sol del día más corto 35 %, que no sea un bajo 15 % y cercanía al acceso 10 %. Los pesos son un supuesto.
+- Sol: hora solar y cielo despejado. Cuenta cerros hasta 7 km, lomas cercanas y, si se indican, árboles en el deslinde. No cuenta aleros ni tabiques.
+- Distancias supuestas: generador a 6 m de la casa, torre de viento a su propia altura de la casa y del deslinde, fosa a 20 m del pozo.
 
 ## Casa de troncos
 

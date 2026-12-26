@@ -1,0 +1,33 @@
+import { expect, it } from 'vitest';
+import { Malla, P, aBorde, aLocal, aMapa, altura, area, buscar, caida, dentro, ejes, esquinas, gradiente, horasSol, horizonte, horizonteLejano, mancha, mejorFrente, perimetro, rayo, revisa, rumbo, separados, solCasa, ubica } from '../src/lugar/calculo';
+import { largoDia, radiacion, sol } from '../src/confort/calculo';
+const Q: P[] = [[0, 0], [100, 0], [100, 80], [0, 80]], cero = Array(72).fill(0), nada = () => 0, malla = (z: (x: number, y: number) => number): Malla => { const n = 61, paso = 6, x0 = -130, y0 = -140; return { n, paso, x0, y0, z: Array.from({ length: n * n }, (_, k) => z(x0 + k % n * paso, y0 + Math.floor(k / n) * paso)) } };
+it('deslinde a mano', () => {
+  expect(area(Q)).toBe(8000); expect(perimetro(Q)).toBe(360); expect(dentro(Q, [50, 40])).toBe(true); expect(dentro(Q, [150, 40])).toBe(false); expect(aBorde(Q, [50, 30])).toBe(30); expect(rayo(Q, [50, 30], 0)).toBeCloseTo(50); expect(rayo(Q, [50, 30], 90)).toBeCloseTo(50); expect(rayo(Q, [50, 30], 180)).toBeCloseTo(30);
+  const o = { lat: -39.3, lon: -71.9 }, p = aMapa(o, [120, -45]), q = aLocal(o, p[0], p[1]); expect(q[0]).toBeCloseTo(120, 6); expect(q[1]).toBeCloseTo(-45, 6); expect(rumbo([0, 0], [1, 0])).toBeCloseTo(90);
+});
+it('pendiente bajo la casa', () => {
+  const m = malla((x, y) => 100 + .1 * y); expect(altura(m, [7, 13])).toBeCloseTo(101.3); const g = gradiente(m, [50, 40]); expect(g[0]).toBeCloseTo(0); expect(g[1]).toBeCloseTo(.1);
+  expect(caida(g, 180, 5, 8)).toMatchObject({ baja: 'F' }); expect(caida(g, 180, 5, 8).desn).toBeCloseTo(.8); expect(caida(g, 0, 5, 8).baja).toBe('P');
+  // frente al este: mirando la casa desde el este, la derecha queda al norte, cerro arriba
+  expect(ejes(90).d[1]).toBeCloseTo(1); expect(caida(g, 90, 5, 8).baja).toBe('I'); expect(caida(g, 90, 5, 8).desn).toBeCloseTo(.5); const e = esquinas([50, 40], 90, 5, 8); expect(Math.max(...e.map(p => p[0]))).toBeCloseTo(54); expect(Math.max(...e.map(p => p[1]))).toBeCloseTo(42.5);
+});
+it('horizonte y horas de sol', () => {
+  expect(horasSol(-39.3, 172, nada).horas).toBeCloseTo(largoDia(-39.3, 172), 0); const h = horizonteLejano((_, y) => y > 1000 ? 600 : 0); expect(h[0]).toBeGreaterThan(29); expect(h[36]).toBe(0);
+  const arb = horizonte(malla(() => 100), cero, Q, [50, 40], 15); expect(arb(0)).toBeCloseTo(Math.atan2(13.5, 40) * 180 / Math.PI, 1); expect(horasSol(-39.3, 172, arb).horas).toBeLessThan(horasSol(-39.3, 172, nada).horas);
+  expect(radiacion(-39.3, 172, 0, 54, () => 90).E).toBeLessThan(radiacion(-39.3, 172, 0, 54).E * .3); expect(radiacion(-39.3, 172, 0, 54, nada).E).toBeCloseTo(radiacion(-39.3, 172, 0, 54).E, 9);
+});
+it('mejor lugar: evita la ladera y respeta el retiro', () => {
+  const m = malla(x => 100 + (x > 50 ? .4 * (x - 50) : 0)), l = buscar(m, cero, Q, -39.3, { w: 5, l: 8, retiro: 5, arb: 0, acc: null }); expect(l[0].p[0]).toBeLessThan(40); expect(l[0].pend).toBeLessThan(.02); l.forEach(x => expect(aBorde(Q, x.p)).toBeGreaterThanOrEqual(5 + Math.hypot(5, 8) / 2)); const s = separados(l, 15); expect(s.length).toBe(3); expect(Math.hypot(s[0].p[0] - s[1].p[0], s[0].p[1] - s[1].p[1])).toBeGreaterThanOrEqual(15);
+  expect(buscar(m, cero, [[0, 0], [8, 0], [8, 8], [0, 8]], -39.3, { w: 5, l: 8, retiro: 5, arb: 0, acc: null })).toEqual([]);
+});
+it('frente al sol: norte en el sur, sur en el norte', () => { const s = [{ t: 'muro' as const, az: 0, inc: 90, area: 12, vid: 4, pta: 0 }]; expect(mejorFrente(s, -39.3, [0, 0], 5, 8, nada)).toBe(0); expect(mejorFrente(s, 42, [0, 0], 5, 8, nada)).toBe(180) });
+it('la luz entra por la ventana que mira al sol', () => {
+  const v = sol(-39.3, 172, 12).v, n = solCasa(v, 0), w = { x: 0, y: 0, n: [0, -1] as P, w: 1, z: 1, h: 1 }, q = mancha(w, n, [-3, 3, 0, 8]), alt = Math.asin(v[2]); expect(n[1]).toBeLessThan(0);
+  expect(Math.min(...q.map(p => p[1]))).toBeCloseTo(1 / Math.tan(alt), 1); expect(Math.max(...q.map(p => p[1]))).toBeCloseTo(2 / Math.tan(alt), 1); expect(mancha(w, solCasa(v, 180), [-3, 3, 0, 8])).toEqual([]);
+});
+it('equipos: respeta distancias y avisa', () => {
+  const m = malla((_, y) => 100 + .08 * y), k = { c: [50, 40] as P, az: 0, w: 5, l: 8, alto: 5 }, o = { arb: 0, torre: 10 }, e: any = { poz: [50, 70] }; for (const q of ['pan', 'gen', 'fos', 'eol'] as const) { e[q] = ubica(q, m, cero, Q, -39.3, k, e, o); expect(e[q]).not.toBeNull(); expect(dentro(Q, e[q])).toBe(true) }
+  expect(e.fos[1]).toBeLessThan(40); expect(e.gen[1]).toBeLessThan(40); expect(revisa(Q, m, k, e, { retiro: 5, torre: 10 }).filter(r => !r.ok)).toEqual([]);
+  expect(revisa(Q, m, k, { fos: [50, 60], poz: [55, 65], gen: [54, 40], tom: [10, 10], tur: [10, 60] }, { retiro: 5, torre: 10 }).filter(r => !r.ok).length).toBe(4);
+});

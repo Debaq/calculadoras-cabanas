@@ -57,6 +57,6 @@ function lona(S: Estado, M: Modelo, cw: number) {
 }
 export const laminas = (S: Estado, M: Modelo): Lamina[] => [
   { t: 'Planta', nota: `${f(M.aPiso, 1)} m² interiores`, d: w => planta(S, M, w) }, { t: 'Corte', nota: 'La figura mide 1,70 m', d: w => alzado(S, M, w, true) }, { t: 'Fachada frontal', nota: 'Alturas desde el terreno', d: w => alzado(S, M, w, false) },
-  { t: 'Reja del muro', nota: `${M.nLis} listones de ${S.eList} × ${S.bList} mm y ${f(M.lLis + .08)} m, perforados cada ${f(M.lk * 100, 1)} cm`, d: w => reja(S, M, w) }, { t: 'Cabio', nota: `${M.n} iguales, de ${S.secCab}`, d: w => cabio(S, M, w) }, { t: 'Corona', nota: `Anillo laminado de ${S.bAro} × ${S.hAro} mm`, d: w => corona(S, M, w) },
+  { t: 'Reja del muro', nota: `${M.nLis} ${S.rej == 'colihue' ? `varas de colihue de ${S.dCan} mm` : `listones de ${S.eList} × ${S.bList} mm`} y ${f(M.lLis + .08)} m, perforados cada ${f(M.lk * 100, 1)} cm`, d: w => reja(S, M, w) }, { t: 'Cabio', nota: `${M.n} iguales, de ${S.secCab}`, d: w => cabio(S, M, w) }, { t: 'Corona', nota: `Anillo laminado de ${S.bAro} × ${S.hAro} mm`, d: w => corona(S, M, w) },
   { t: 'Plataforma', nota: `${M.npil} pilotes, vigas maestras ${S.secMae} dobles y vigas de piso ${S.secPiso} cada ${f(M.sj)} m`, d: w => plataforma(S, M, w) }, { t: 'Lona del techo, extendida', nota: 'Suma 3 cm por lado en cada costura y 10 cm de dobladillo', d: w => lona(S, M, w) }
 ];

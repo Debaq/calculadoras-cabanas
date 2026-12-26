@@ -86,7 +86,8 @@ summary small{display:block;font:400 13.5px/1.3 var(--txt);color:var(--tinta2);m
 .moneda{display:grid;grid-template-columns:1fr 132px;gap:6px 12px;align-items:center;padding:6px 0}
 .moneda input,.moneda select,.nuevo input{width:100%;min-height:44px;border:1px solid var(--tinta2);border-radius:6px;background:#fff;padding:6px 10px;font-size:16px}
 .linea{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--linea);font-variant-numeric:tabular-nums}
-.linea span:last-child,.uso .val{white-space:nowrap;text-align:right}
+.linea span:first-child,.uso .cab span:first-child{min-width:0}
+.linea span:last-child,.uso .val{flex:none;max-width:65%;overflow-wrap:anywhere;text-align:right}
 .linea.fuerte{font:700 19px var(--tit);border-top:2px solid var(--tinta)}
 .nuevo{display:grid;grid-template-columns:1fr auto;gap:8px;margin:10px 0}
 .proy{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:12px 0;border-top:1px solid var(--linea);align-items:start}
@@ -176,6 +177,21 @@ td.n,th.n{text-align:right}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* celular */
+@media (max-width:999px){
+  #nombre{min-height:44px}
+  #v3d canvas{height:clamp(170px,30svh,240px)}
+  #v3d:has(~ #form input[type=number]:focus){position:static}
+  .dfila b{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+  .pasos{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
+}
+@media (max-width:480px){
+  .mandos .seg{flex:1;min-width:0}
+  .mandos .seg button{flex:1 1 auto;padding:0 4px;font-size:13.5px}
+  .mandos .cotas{flex:none;padding:0 9px 0 8px;gap:6px}
+  #modelos:has(> button){display:flex;overflow-x:auto;scroll-snap-type:x proximity;margin-inline:-12px;padding:2px 12px 6px;scroll-padding-inline:12px}
+  #modelos>button{flex:0 0 124px;scroll-snap-align:start}
+}
 .volver{color:#fff;text-decoration:none;font:400 30px/1 var(--txt);width:44px;height:44px;display:grid;place-items:center;margin:-6px -10px;flex:none}
 .volver:focus-visible{outline-color:#fff}
 @media print{.volver{display:none}}

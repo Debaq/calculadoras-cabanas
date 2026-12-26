@@ -1,0 +1,134 @@
+/** Terreno: deslinde, alturas, horizonte, sol y dónde conviene construir. Sin DOM.
+ *  Metros locales: x al este, y al norte, desde el origen del sitio. Rumbos en grados desde el norte, a favor del reloj. */
+import { DIAS, largoDia, radiacion, sol } from '../confort/calculo';
+import type { Sup } from '../confort/calculo';
+export type P = [number, number];
+export type V3 = [number, number, number];
+export interface Malla { n: number; paso: number; x0: number; y0: number; z: number[] }
+const R = Math.PI / 180, lim = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+export const NH = 72;
+/** Día 15 de cada mes. */
+export const DIA = [15, 46, 74, 105, 135, 166, 196, 227, 258, 288, 319, 349];
+export const MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+export const aLocal = (o: { lat: number; lon: number }, lat: number, lon: number): P => [(lon - o.lon) * 111320 * Math.cos(o.lat * R), (lat - o.lat) * 110574];
+export const aMapa = (o: { lat: number; lon: number }, [x, y]: P): P => [o.lat + y / 110574, o.lon + x / (111320 * Math.cos(o.lat * R))];
+export const dist = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+export const rumbo = (a: P, b: P) => (Math.atan2(b[0] - a[0], b[1] - a[1]) / R + 360) % 360;
+
+/* ========== DESLINDE ========== */
+export const area = (d: P[]) => Math.abs(d.reduce((s, a, i) => { const b = d[(i + 1) % d.length]; return s + a[0] * b[1] - b[0] * a[1] }, 0)) / 2;
+export const perimetro = (d: P[]) => d.reduce((s, a, i) => s + dist(a, d[(i + 1) % d.length]), 0);
+export function dentro(d: P[], [x, y]: P) { let r = false; d.forEach((a, i) => { const b = d[(i + 1) % d.length]; if (a[1] > y != b[1] > y && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) r = !r }); return r }
+export const aBorde = (d: P[], p: P) => Math.min(...d.map((a, i) => { const b = d[(i + 1) % d.length], l = dist(a, b) ** 2, t = l ? lim(((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / l) : 0; return dist(p, [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]) }));
+/** Distancia al deslinde mirando hacia un rumbo. */
+export function rayo(d: P[], p: P, az: number) {
+  const u = Math.sin(az * R), v = Math.cos(az * R); let m = Infinity;
+  d.forEach((a, i) => { const b = d[(i + 1) % d.length], ex = b[0] - a[0], ey = b[1] - a[1], k = u * ey - v * ex; if (Math.abs(k) < 1e-9) return; const wx = a[0] - p[0], wy = a[1] - p[1], t = (wx * ey - wy * ex) / k, s = (wx * v - wy * u) / k; if (t > 0 && s >= 0 && s <= 1) m = Math.min(m, t) }); return m;
+}
+
+/* ========== ALTURAS ========== */
+export function altura(m: Malla, [x, y]: P) {
+  const u = lim((x - m.x0) / m.paso, 0, m.n - 1.0001), v = lim((y - m.y0) / m.paso, 0, m.n - 1.0001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, z = (i: number, j: number) => m.z[j * m.n + i];
+  return z(i, j) * (1 - a) * (1 - b) + z(i + 1, j) * a * (1 - b) + z(i, j + 1) * (1 - a) * b + z(i + 1, j + 1) * a * b;
+}
+/** Cuánto sube el terreno por metro hacia el este y hacia el norte, promediado en `r` metros a cada lado. */
+export const gradiente = (m: Malla, [x, y]: P, r = 15): P => [(altura(m, [x + r, y]) - altura(m, [x - r, y])) / 2 / r, (altura(m, [x, y + r]) - altura(m, [x, y - r])) / 2 / r];
+/** Ángulo del horizonte en 72 rumbos por cerros lejanos, con la curvatura de la Tierra. */
+export function horizonteLejano(z: (x: number, y: number) => number, desde = 150, hasta = 7000) {
+  const z0 = z(0, 0); return Array.from({ length: NH }, (_, i) => { const a = i * 360 / NH * R; let m = 0; for (let d = desde; d <= hasta; d *= 1.05) m = Math.max(m, Math.atan2(z(d * Math.sin(a), d * Math.cos(a)) - d * d / 14.65e6 - z0, d) / R); return +m.toFixed(2) });
+}
+export type Tapa = (az: number) => number;
+/** Horizonte visto desde un punto: cerros lejanos, lomas cercanas y árboles de altura `arb` en el deslinde. */
+export function horizonte(m: Malla, lejos: number[], des: P[], p: P, arb = 0): Tapa {
+  const z0 = altura(m, p) + 1.5, fin = m.paso * (m.n - 1), h = Array.from({ length: NH }, (_, i) => {
+    const az = i * 360 / NH, s = Math.sin(az * R), c = Math.cos(az * R); let a = lejos[i] ?? 0;
+    for (let d = 2 * m.paso; d < fin; d += m.paso * 1.5) { const x = p[0] + d * s, y = p[1] + d * c; if (x < m.x0 || y < m.y0 || x > m.x0 + fin || y > m.y0 + fin) break; a = Math.max(a, Math.atan2(altura(m, [x, y]) - z0, d) / R) }
+    if (arb > 1.5) { const d = rayo(des, p, az); if (isFinite(d)) a = Math.max(a, Math.atan2(altura(m, [p[0] + d * s, p[1] + d * c]) + arb - z0, Math.max(1, d)) / R) } return a;
+  });
+  return az => { const u = ((az % 360) + 360) % 360 / 360 * NH, i = Math.floor(u) % NH, k = u - Math.floor(u); return h[i] * (1 - k) + h[(i + 1) % NH] * k };
+}
+/** Horas de sol directo en un día y entre qué horas (hora solar). */
+export function horasSol(lat: number, dia: number, tapa: Tapa) {
+  let n = 0, a = 0, b = 0; for (let h = .125; h < 24; h += .25) { const s = sol(lat, dia, h); if (s.alt > .5 && s.alt > tapa(s.az)) { if (!n) a = h - .125; b = h + .125; n++ } } return { horas: n / 4, desde: a, hasta: b };
+}
+export const invierno = (lat: number) => lat < 0 ? DIAS.invierno : DIAS.verano;
+
+/* ========== CASA EN EL TERRENO ========== */
+/** Hacia dónde apuntan el frente y el costado derecho (mirando la casa desde el frente). */
+export const ejes = (az: number): { f: P; d: P } => ({ f: [Math.sin(az * R), Math.cos(az * R)], d: [-Math.cos(az * R), Math.sin(az * R)] });
+export const esquinas = (c: P, az: number, w: number, l: number): P[] => { const { f, d } = ejes(az); return [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([i, j]) => [c[0] + d[0] * i * w / 2 + f[0] * j * l / 2, c[1] + d[1] * i * w / 2 + f[1] * j * l / 2]) };
+export type Lado = 'F' | 'P' | 'I' | 'D';
+export interface Caida { frente: number; derecha: number; baja: Lado; desn: number; otro: number }
+/** Cuánto baja el terreno bajo la casa. Positivo: hacia el frente y hacia la derecha. */
+export function caida(g: P, az: number, w: number, l: number): Caida { const { f, d } = ejes(az); return deCaida(-(g[0] * f[0] + g[1] * f[1]) * l, -(g[0] * d[0] + g[1] * d[1]) * w) }
+export const deCaida = (frente: number, derecha: number): Caida => { const a = Math.abs(frente), b = Math.abs(derecha); return { frente, derecha, baja: a >= b ? frente > 0 ? 'F' : 'P' : derecha > 0 ? 'D' : 'I', desn: Math.max(a, b), otro: Math.min(a, b) } };
+/** kWh al día de sol directo y difuso que entran por las ventanas. */
+export const entra = (sup: Sup[], lat: number, dia: number, az: number, tapa: Tapa, g = .75) => sup.reduce((s, x) => s + (x.vid > 0 ? x.vid * g * .8 * radiacion(lat, dia, az + x.az, x.inc, tapa).E : 0), 0);
+/** Rumbo del frente que junta más sol de invierno en las ventanas sin cruzar la pendiente. */
+export function mejorFrente(sup: Sup[], lat: number, g: P, w: number, l: number, tapa: Tapa) {
+  const n = invierno(lat), vid = sup.filter(s => s.vid > 0), c = Array.from({ length: 24 }, (_, i) => i * 15).map(az => ({ az, E: vid.length ? entra(vid, lat, n, az, tapa) : radiacion(lat, n, az, 90, tapa).E, q: caida(g, az, w, l) })), mx = Math.max(...c.map(x => x.E), 1e-9), p = lim(Math.hypot(...g) / .1);
+  return c.map(x => ({ az: x.az, nota: x.E / mx - .3 * p * x.q.otro / Math.max(.01, x.q.desn + x.q.otro) })).sort((a, b) => b.nota - a.nota)[0].az;
+}
+
+/* ========== DÓNDE CONSTRUIR ========== */
+export interface Lugar { p: P; nota: number; pend: number; sol: number; alto: number; acc: number | null }
+/** Recorre el terreno y califica: pendiente 40 %, sol de invierno 35 %, que no sea un bajo 15 % y cercanía al acceso 10 %. */
+export function buscar(m: Malla, lejos: number[], des: P[], lat: number, o: { w: number; l: number; retiro: number; arb: number; acc: P | null }): Lugar[] {
+  const xs = des.map(p => p[0]), ys = des.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), W = Math.max(...xs) - x0, H = Math.max(...ys) - y0, paso = Math.max(3, Math.sqrt(W * H / 350)), libre = o.retiro + Math.hypot(o.w, o.l) / 2, n = invierno(lat), dia = largoDia(lat, n), out: Lugar[] = [];
+  for (let x = x0 + paso / 2; x < x0 + W; x += paso) for (let y = y0 + paso / 2; y < y0 + H; y += paso) {
+    const p: P = [x, y]; if (!dentro(des, p) || aBorde(des, p) < libre) continue;
+    const pend = Math.hypot(...gradiente(m, p)), s = horasSol(lat, n, horizonte(m, lejos, des, p, o.arb)).horas, r = 40, alto = altura(m, p) - [0, 45, 90, 135, 180, 225, 270, 315].reduce((t, a) => t + altura(m, [x + r * Math.sin(a * R), y + r * Math.cos(a * R)]), 0) / 8, acc = o.acc ? dist(p, o.acc) : null;
+    out.push({ p, pend, sol: s, alto, acc, nota: .4 * lim(1 - pend / .35) + .35 * lim(s / dia) + .15 * lim(.5 + alto / 4) + .1 * (acc === null ? .5 : lim(1 - acc / 200)) });
+  }
+  return out.sort((a, b) => b.nota - a.nota);
+}
+/** Los mejores que no quedan uno al lado del otro. */
+export const separados = (a: Lugar[], d: number, n = 3) => a.reduce<Lugar[]>((s, x) => s.length < n && s.every(y => dist(x.p, y.p) >= d) ? [...s, x] : s, []);
+
+/* ========== LUZ ADENTRO ========== */
+export interface Vano { /** centro de la ventana en ejes de la casa */ x: number; y: number; /** hacia afuera */ n: P; w: number; z: number; h: number }
+/** Sol en ejes de la casa: x a la derecha, y hacia atrás. */
+export const solCasa = (v: V3, az: number): V3 => { const { f, d } = ejes(az); return [v[0] * d[0] + v[1] * d[1], -(v[0] * f[0] + v[1] * f[1]), v[2]] };
+function recorta(q: P[], c: [number, number, number, number]) {
+  const [x0, x1, y0, y1] = c; for (const [k, val, sg] of [[0, x0, 1], [0, x1, -1], [1, y0, 1], [1, y1, -1]] as [0 | 1, number, number][]) {
+    const o: P[] = []; q.forEach((a, i) => { const b = q[(i + 1) % q.length], da = (a[k] - val) * sg, db = (b[k] - val) * sg; if (da >= 0) o.push(a); if (da * db < 0) { const t = da / (da - db); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]) } }); q = o; if (!q.length) break } return q;
+}
+/** Mancha de sol en el piso por una ventana. No cuenta aleros ni tabiques. */
+export function mancha(v: Vano, s: V3, caja: [number, number, number, number]): P[] {
+  if (s[2] <= .02 || s[0] * v.n[0] + s[1] * v.n[1] <= .01) return []; const t: P = [-v.n[1], v.n[0]], q = (k: number, z: number): P => [v.x + t[0] * k * v.w / 2 - s[0] * z / s[2], v.y + t[1] * k * v.w / 2 - s[1] * z / s[2]];
+  return recorta([q(-1, v.z), q(1, v.z), q(1, v.z + v.h), q(-1, v.z + v.h)], caja);
+}
+
+/* ========== EQUIPOS ========== */
+export type Eq = 'acc' | 'emp' | 'pan' | 'gen' | 'eol' | 'tom' | 'tur' | 'poz' | 'fos';
+export type Equipos = Partial<Record<Eq, P>>;
+export interface Puesta { c: P; az: number; w: number; l: number; alto: number }
+/** Suma al horizonte la sombra de la casa, como un cilindro que la contiene. */
+export function conCasa(t: Tapa, p: P, k: Puesta, dz = 0): Tapa { const d = dist(p, k.c), r = Math.hypot(k.w, k.l) / 2, az = rumbo(p, k.c), m = Math.asin(lim(r / Math.max(d, r + .01))) / R, h = Math.atan2(k.alto + dz - 1, Math.max(1, d - r)) / R; return a => { const q = Math.abs(((a - az + 540) % 360) - 180); return q < m ? Math.max(t(a), h) : t(a) } }
+export const inclinacion = (lat: number) => Math.min(70, Math.abs(lat) + 15);
+export const alSol = (lat: number) => lat < 0 ? 0 : 180;
+/** Busca un punto para un equipo. Devuelve null si nada cumple. */
+export function ubica(q: 'pan' | 'gen' | 'eol' | 'fos', m: Malla, lejos: number[], des: P[], lat: number, k: Puesta, e: Equipos, o: { arb: number; torre: number }): P | null {
+  const r = Math.hypot(k.w, k.l) / 2, z0 = altura(m, k.c), { f } = ejes(k.az), n = invierno(lat); let mejor: P | null = null, nota = -Infinity;
+  const [a, b] = q == 'pan' ? [r + 4, r + 50] : q == 'gen' ? [r + 8, r + 25] : q == 'fos' ? [r + 5, r + 30] : [r + o.torre, r + 120];
+  for (let d = a; d <= b; d += q == 'eol' ? 8 : 4) for (let az = 0; az < 360; az += 15) {
+    const p: P = [k.c[0] + d * Math.sin(az * R), k.c[1] + d * Math.cos(az * R)]; if (!dentro(des, p) || aBorde(des, p) < (q == 'eol' ? o.torre : 3)) continue;
+    if (Object.entries(e).some(([i, x]) => i != q && x && dist(p, x) < (q == 'fos' && i == 'poz' ? 20 : 4))) continue; const dz = altura(m, p) - z0;
+    const v = q == 'pan' ? radiacion(lat, n, alSol(lat), inclinacion(lat), conCasa(horizonte(m, lejos, des, p, o.arb), p, k, -dz)).E * (1 - .004 * d)
+      : q == 'gen' ? -((p[0] - k.c[0]) * f[0] + (p[1] - k.c[1]) * f[1]) / d - .02 * d : q == 'fos' ? -Math.abs(dz + .03 * d) - .02 * d - (dz > 0 ? 5 : 0) : dz - .02 * d;
+    if (v > nota) { nota = v; mejor = p }
+  } return mejor;
+}
+export interface Rev { ok: boolean; t: string }
+export function revisa(des: P[], m: Malla, k: Puesta, e: Equipos, o: { retiro: number; torre: number }): Rev[] {
+  const r: Rev[] = [], pon = (ok: boolean, t: string) => r.push({ ok, t }), n1 = (x: number) => x.toLocaleString('es', { maximumFractionDigits: x < 10 ? 1 : 0 }), dc = (p: P) => Math.max(0, dist(p, k.c) - Math.hypot(k.w, k.l) / 2), q = esquinas(k.c, k.az, k.w, k.l), b = Math.min(...q.map(p => dentro(des, p) ? aBorde(des, p) : -1));
+  pon(b >= o.retiro - .05, b < 0 ? 'La casa se sale del deslinde.' : `La casa queda a ${n1(b)} m del deslinde${b < o.retiro - .05 ? `, menos que los ${n1(o.retiro)} m que pediste` : ''}.`);
+  const N: Record<Eq, string> = { acc: 'El acceso', emp: 'El empalme', pan: 'Los paneles', gen: 'El generador', eol: 'La torre de viento', tom: 'La toma de agua', tur: 'La turbina', poz: 'El pozo', fos: 'La fosa' };
+  for (const i of ['pan', 'gen', 'eol', 'fos', 'poz'] as Eq[]) if (e[i] && !dentro(des, e[i]!)) pon(false, `${N[i]} queda fuera del deslinde.`);
+  if (e.gen) { const d = dc(e.gen); pon(d >= 6, `El generador queda a ${n1(d)} m de la casa${d < 6 ? '. Déjalo a 6 m o más, por el ruido y el monóxido' : ''}.`) }
+  if (e.eol) { const d = Math.min(dc(e.eol), aBorde(des, e.eol)); pon(d >= o.torre, d >= o.torre ? 'Si la torre cae, no alcanza la casa ni al vecino.' : `La torre mide ${n1(o.torre)} m y tiene solo ${n1(d)} m libres hasta la casa o el deslinde.`) }
+  if (e.fos) { const d = altura(m, k.c) - altura(m, e.fos), h = dc(e.fos); pon(d >= .02 * h, d >= .02 * h ? 'La fosa queda más abajo que la casa: el agua corre sola.' : 'La fosa queda casi al nivel de la casa o más arriba. Muévela cerro abajo o suma una bomba.') }
+  if (e.fos && e.poz) { const d = dist(e.fos, e.poz); pon(d >= 20, `Entre la fosa y el pozo hay ${n1(d)} m${d < 20 ? '. El mínimo es 20 m' : ''}.`) }
+  if (e.tom && e.tur) { const h = altura(m, e.tom) - altura(m, e.tur); pon(h >= 1, h >= 1 ? `Entre la toma y la turbina hay ${n1(h)} m de desnivel según el mapa. Mídelo antes de comprar.` : 'La toma tiene que quedar más arriba que la turbina.') } else if (e.tom || e.tur) pon(false, 'Para la turbina de agua ubica la toma y la turbina.');
+  return r;
+}
