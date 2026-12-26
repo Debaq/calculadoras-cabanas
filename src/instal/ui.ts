@@ -106,7 +106,7 @@ function estufaHTML() {
 let Mat = materiales(S, { piso: 1, alto: 1, dorm: 0, banos: 0, inc: 0, redondo: false, calor: 0, lat: -39 }, calcula(S, { piso: 20, alto: 3, dorm: 1, banos: 1, inc: 0, redondo: false, calor: 1, lat: -39 }));
 const cant = (x: Item) => `${f(x.c, Number.isInteger(x.c) ? 0 : 1)} ${x.c == 1 ? x.u.replace(/^(tira|rollo)s/, '$1') : x.u}`, tot = () => suma(Mat.flatMap(g => g.i), x => x.c * precio(x, {})), falta = () => Mat.flatMap(g => g.i).filter(x => !precio(x, {})).length;
 function comprasHTML() {
-  $('#lista').innerHTML = Mat.map(g => `<div class="grupo"><h3>${g.t}</h3>${g.i.map(x => `<div class="item"><div>${x.nom}${x.det ? `<div class="det">${x.det}</div>` : ''}</div><div class="cant">${cant(x)}</div><div class="precio"><label for="p-${x.id}">Precio unitario</label><input id="p-${x.id}" type="number" inputmode="decimal" min="0" step="any" data-precio="${x.id}" value="${precio(x, {}) || ''}"><output data-imp="${x.id}"></output></div></div>`).join('')}</div>`).join(''); total();
+  $('#lista').innerHTML = Mat.map(g => `<div class="grupo"><h3>${g.t}</h3>${g.i.map(x => `<div class="item"><div>${x.nom}${x.det ? `<div class="det">${x.det}</div>` : ''}</div><div class="cant">${cant(x)}</div><div class="precio"><label for="p-${x.id}">Precio unitario</label><input id="p-${x.id}" type="number" inputmode="decimal" min="0" step="any" data-precio="${x.id}" placeholder="Precio" value="${precio(x, {}) || ''}"><output data-imp="${x.id}"></output></div></div>`).join('')}</div>`).join(''); total();
 }
 function total() { for (const x of Mat.flatMap(g => g.i)) { const e = $(`[data-imp="${x.id}"]`), v = x.c * precio(x, {}); if (e) e.textContent = v ? `$ ${fp(v)}` : '' } const n = falta(); $('#total').textContent = `$ ${fp(tot())}`; $('#faltan').textContent = n ? `Total parcial, faltan ${n} precios` : 'Total'; $<HTMLButtonElement>('#pasa').hidden = S.casa == 'M' }
 
@@ -136,4 +136,4 @@ document.addEventListener('click', e => {
   else if (b.id == 'pasa') { const k = CLAVE[S.casa], g = lee(k); if (!g?.S) return; const v = Math.round(tot()); if (!v) { toast('Escribe algún precio primero'); return } toast(graba(k, { ...g, B: { ...g.B, ins: v } }) ? 'Costo pasado a la casa' : 'No se pudo guardar') }
 });
 addEventListener('beforeprint', () => { imprime = true; render(true) }); addEventListener('afterprint', () => { imprime = false; render() }); addEventListener('resize', () => render()); addEventListener('storage', e => { if (e.key == 'precios') { relee(); if (visible() == 'compras') comprasHTML() } });
-if (nuevo) { ajusta(); estufa() } render(); armaForm();
+if (nuevo) { ajusta(); estufa() } render(); armaForm(); if (matchMedia('(min-width:1000px)').matches) $('nav [data-t=agua]').click();

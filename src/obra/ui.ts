@@ -29,7 +29,7 @@ function planHTML() {
   <p class="nota">Descuenta los feriados de fecha fija y Semana Santa. El hormigón espera 7 días antes de cargarlo.${h >= P.ini && h <= P.fin ? ' La línea oscura es hoy.' : ''}</p>`;
 }
 function tareasHTML() {
-  $('#tareasc').innerHTML = `<div class="grupo">${tareas(D).map(t => { const p = P.T.find(x => x.id == t.id), no = !p; return `<div class="tarea${no ? ' no' : ''}"><input type="checkbox" id="h-${t.id}" data-h="${t.id}" ${S.hecho.includes(t.id) ? 'checked' : ''} ${no ? 'disabled' : ''} aria-label="Terminada: ${t.n}"><label for="r-${t.id}">${t.n}</label><input type="number" inputmode="decimal" step="any" min="0" id="r-${t.id}" data-r="${t.id}" value="${+(S.r[t.id] ?? t.r).toFixed(2)}" ${no ? 'disabled' : ''}><div class="nota"><span>${f(t.q, Number.isInteger(t.q) ? 0 : 1)} ${t.u}${p ? `, ${fp(p.hh)} horas, ${rango(p.ini, p.fin)}` : ', no se hará'}</span><span class="hh">h por ${t.u}</span></div><div class="nota"><span>${t.max < S.gente && p ? `Trabajan ${p.per} a la vez` : ''}</span><button data-no="${t.id}">${no ? 'Incluir' : 'Quitar'}</button></div></div>` }).join('')}</div>`;
+  $('#tareasc').innerHTML = `<div class="grupo">${tareas(D).map(t => { const p = P.T.find(x => x.id == t.id), no = !p; return `<div class="tarea${no ? ' no' : ''}"><input type="checkbox" id="h-${t.id}" data-h="${t.id}" ${S.hecho.includes(t.id) ? 'checked' : ''} ${no ? 'disabled' : ''} aria-label="Terminada: ${t.n}"><label for="r-${t.id}">${t.n}</label><input type="number" inputmode="decimal" step="any" min="0" id="r-${t.id}" data-r="${t.id}" value="${+(S.r[t.id] ?? t.r).toFixed(2)}" ${no ? 'disabled' : ''}><div class="nota"><span>${f(t.q, Number.isInteger(t.q) ? 0 : 1)} ${t.u}${p ? `, ${fp(p.hh)} horas, ${rango(p.ini, p.fin)}` : ', no se hará'}</span><span class="hh">h por ${t.u}</span></div><div class="nota"><span>${t.max < S.gente && p ? `Trabajan ${p.per} a la vez` : ''}</span></div><button data-no="${t.id}" aria-label="${no ? 'Incluir' : 'Quitar'}: ${t.n}">${no ? 'Incluir' : 'Quitar'}</button></div>` }).join('')}</div>`;
 }
 function comprasHTML() {
   const c = CAM[S.camion]; $('#comprasc').innerHTML = `<div class="grupo"><h3>Cuándo comprar</h3>${P.compras.map(x => linea(x.t, `${fe(x.pide)}`) + `<p class="nota">Para ${x.para.toLowerCase()}, desde el ${fe(x.usa)}</p>`).join('')}</div>
@@ -63,4 +63,4 @@ document.addEventListener('click', e => {
   else if (b.id == 'pasa') { if (!S.valor) { toast('Escribe primero el valor de la hora'); return } const k = S.casa == 'E' ? 'escala' : CLAVE[S.casa], g = lee(k); if (g?.S) toast(graba(k, { ...g, B: { ...g.B, mt: 'fijo', mo: Math.round(P.costo) } }) ? 'Mano de obra pasada a la casa' : 'No se pudo guardar') }
 });
 addEventListener('beforeprint', () => render(true)); addEventListener('afterprint', () => render());
-armaForm(); render();
+armaForm(); if (matchMedia('(min-width:1000px)').matches) $('nav [data-t=plan]').click(); render();

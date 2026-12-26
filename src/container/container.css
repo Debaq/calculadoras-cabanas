@@ -4,13 +4,13 @@
 }
 .modelos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
 .modelos button svg{display:block;width:100%;height:76px;margin-bottom:4px}
-#modelos .modelos{margin:10px 0 0}.fams{width:100%}.fams button{flex:1;padding:0 6px;line-height:1.2}
+#modelos .modelos{margin:10px 0 0}.fams{width:100%}@media(max-width:480px){#modelos .modelos{display:flex;overflow-x:auto;scroll-snap-type:x proximity;margin-inline:-14px;padding:2px 14px 6px}#modelos .modelos button{flex:0 0 104px;scroll-snap-align:start}.modelos button svg{height:52px}#editor{height:240px}}.fams button{flex:1;padding:0 6px;line-height:1.2}
 #editor{display:block;width:100%;height:300px;background:#f4f7f8;border:1px solid var(--linea);border-radius:6px;touch-action:pan-y}#editor [data-i]{touch-action:none}
 .edpie{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;margin:6px 0;color:var(--tinta2)}.edpie span:first-child{display:none}
 .edbot{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.edbot .boton{padding:0 4px;font-size:14px}.edmas{display:grid;grid-template-columns:1fr 1fr;gap:6px}.boton:disabled{opacity:.4;cursor:default}
 .dos .ancho2{grid-column:1/-1}
 .modu{border-top:2px solid var(--tinta);padding:10px 0 14px}.modu:first-child{border-top:0;padding-top:0}
-.mcab{display:flex;justify-content:space-between;align-items:center;font:700 18px var(--tit);min-height:44px}
+.mcab{display:flex;justify-content:space-between;align-items:center;font:700 16px var(--tit);min-height:44px}
 .modu .quitar{border:1px solid var(--linea);background:none;border-radius:6px;font-size:20px;width:44px;height:44px}
 .dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .dos label{font-size:12.5px;color:var(--tinta2);min-width:0}

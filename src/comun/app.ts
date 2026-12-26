@@ -68,6 +68,14 @@ export function largosHTML(k: string, t: string, v: number[], base: number[], an
 export const cambiaLargo = (disp: Record<string, number[]>, k: string, l: number) => { const a = disp[k] || []; disp[k] = a.includes(l) ? a.filter(x => x != l) : [...a, l].sort((x, y) => x - y) };
 export const agregaLargo = (disp: Record<string, number[]>, k: string, txt: string) => { const n = num(txt, [1, 15]); if (n === null) return false; const l = Math.round(n * 100) / 100, a = disp[k] || []; if (!a.includes(l)) disp[k] = [...a, l].sort((x, y) => x - y); return true };
 
+
+/** Abre un plano a pantalla completa, más grande que la pantalla, para recorrerlo con el dedo. */
+function amplia(dib: Element) {
+  const d = document.createElement('dialog'), cerrar = () => d.close(); d.className = 'visor'; d.setAttribute('aria-label', 'Plano ampliado'); d.innerHTML = `<div class="mandos"><button class="boton" data-v="-1" aria-label="Alejar">−</button><button class="boton" data-v="1" aria-label="Acercar">+</button><button class="boton fuerte" data-v="0">Cerrar</button></div><div class="hoja">${dib.innerHTML}</div>`; document.body.append(d);
+  const h = d.querySelector<HTMLElement>('.hoja')!, g = h.querySelector('svg')!, vb = g.viewBox.baseVal; let k = 1; g.removeAttribute('style');
+  const pon = (n: number) => { const cx = (h.scrollLeft + h.clientWidth / 2) / h.scrollWidth, cy = (h.scrollTop + h.clientHeight / 2) / h.scrollHeight; k = Math.min(6, Math.max(1, n)); g.style.width = `${Math.min(h.clientWidth, h.clientHeight * vb.width / vb.height) * k}px`; h.scrollLeft = cx * h.scrollWidth - h.clientWidth / 2; h.scrollTop = cy * h.scrollHeight - h.clientHeight / 2 };
+  d.onclick = e => { const v = (e.target as Element).closest<HTMLElement>('[data-v]')?.dataset.v; if (v == '0') cerrar(); else if (v) pon(v == '1' ? k * 1.4 : k / 1.4) }; d.onclose = () => d.remove(); d.showModal(); pon(1); pon(innerWidth < 1000 ? 2 : 1.4);
+}
 export function calculadora<E extends Base, M>(o: Casa<E, M>) {
   let P: Record<string, number> = {}, B: Costos = { ...BDEF }, Pr: Proy<E>[] = [], Mat: Grupo[] = [], G: Etapa[] = [], etapa = 1, caras: Cara[] = [], carasG: Cara[] = [], previo: E | null = null, imprimiendo = false, pend = false;
   const guardar = () => graba(o.clave, { S: o.S(), P, B }), guardaProy = () => graba(o.clave + '-proy', Pr), din = (v: number) => `${esc(B.mon)} ${fp(v)}`.trim(), visible = () => $$('.der .panel').find(p => p.classList.contains('activo'))?.id;
@@ -79,7 +87,7 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
   /* ---- materiales y costos ---- */
   function listaMat() {
     Mat = o.materiales(o.S(), o.M()); adopta(Mat, P);
-    $('#lista').innerHTML = Mat.map((g, i) => `<div class="grupo"><h3>${g.t}<span data-sub="${i}"></span></h3>${g.i.map(x => `<div class="item"><div>${x.nom}${x.det ? `<div class="det">${x.det}</div>` : ''}</div><div class="cant">${cant(x)}</div>${x.own ? '' : `<div class="precio"><label for="p-${x.id}">Precio por ${UNI[x.u] || x.u}</label><input id="p-${x.id}" type="number" inputmode="decimal" min="0" step="any" data-precio="${x.id}" placeholder=" " value="${precio(x, P) || ''}"><output data-imp="${x.id}"></output></div>`}</div>`).join('')}</div>`).join('');
+    $('#lista').innerHTML = Mat.map((g, i) => `<div class="grupo"><h3>${g.t}<span data-sub="${i}"></span></h3>${g.i.map(x => `<div class="item"><div>${x.nom}${x.det ? `<div class="det">${x.det}</div>` : ''}</div><div class="cant">${cant(x)}</div>${x.own ? '' : `<div class="precio"><label for="p-${x.id}">Precio por ${UNI[x.u] || x.u}</label><input id="p-${x.id}" type="number" inputmode="decimal" min="0" step="any" data-precio="${x.id}" placeholder="$ por ${UNI[x.u] || x.u}" value="${precio(x, P) || ''}"><output data-imp="${x.id}"></output></div>`}</div>`).join('')}</div>`).join('');
     totales();
   }
   function presupuesto(mat: Grupo[], m: M): Presupuesto {
@@ -178,7 +186,7 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
     $('#segmat').onclick = e => { const b = boton(e); if (!b) return; $$('#segmat button').forEach(x => { x.setAttribute('aria-pressed', String(x == b)); $('#' + x.dataset.m).hidden = x != b }) };
     const ir = (n: number) => { etapa = n; guiaHTML() };
     $('#pasos').onclick = e => { const b = boton(e); if (b) ir(+b.dataset.et!) }; $('#ant').onclick = () => ir(etapa - 1); $('#sig').onclick = () => { ir(etapa + 1); window.scrollTo(0, 0); $('.der').scrollTop = 0 };
-    $('#laminas').addEventListener('click', e => { const b = (e.target as Element).closest<HTMLElement>('[data-svg]'); if (b) baja(b.dataset.svg!.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ /g, '-') + '.svg', b.closest('.lamina')!.querySelector('svg')!.outerHTML, 'image/svg+xml') });
+    $('#laminas').addEventListener('click', e => { const dib = (e.target as Element).closest('.dib'); if (dib) { amplia(dib); return } const b = (e.target as Element).closest<HTMLElement>('[data-svg]'); if (b) baja(b.dataset.svg!.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ /g, '-') + '.svg', b.closest('.lamina')!.querySelector('svg')!.outerHTML, 'image/svg+xml') });
     $('#copiar').onclick = async () => {
       const t = `${o.titulo()}\n` + Mat.map(g => `\n${g.t.toUpperCase()}\n` + g.i.map(x => `- ${cant(x)} ${x.nom}`).join('\n')).join('\n'); let ok = false;
       try { await navigator.clipboard.writeText(t); ok = true } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); try { ok = document.execCommand('copy') } catch { /* no disponible */ } a.remove() }

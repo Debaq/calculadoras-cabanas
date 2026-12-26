@@ -6,9 +6,9 @@
 .fila{padding:4px 0;min-height:40px}.fila b{font-weight:500;font-size:14px;line-height:1.2}.fila small{display:block;font-weight:400;font-size:12.5px;color:var(--tinta2);font-variant-numeric:tabular-nums}
 .pista{min-height:32px;background:repeating-linear-gradient(transparent 0 100%)}.pista u{position:absolute;top:0;bottom:0;width:1px;background:var(--linea)}
 .pista s{position:absolute;top:8px;height:16px;min-width:5px;border-radius:4px;background:#3f6ea8}.fila.hecha .pista s{background:#9fb0c6}.pista .hoy{background:var(--tinta);width:2px}
-.tarea{display:grid;grid-template-columns:auto 1fr 92px;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--linea)}.tarea:first-child{border-top:0}
+.tarea{display:grid;grid-template-columns:auto 1fr 78px;gap:2px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--linea)}.tarea:first-child{border-top:0}
 .tarea input[type=checkbox],.lista input{width:22px;height:22px;accent-color:var(--tiza)}.tarea input[type=number]{width:100%;min-height:44px;border:1px solid var(--tinta2);border-radius:6px;background:#fff;padding:4px 8px;font-size:16px;text-align:right}
-.tarea .nota{grid-column:2/-1;margin:0;display:flex;justify-content:space-between;gap:10px;align-items:center}.tarea .nota button{min-height:36px;border:1px solid var(--linea);background:none;border-radius:6px;padding:0 10px;font:inherit;color:var(--tinta)}
+.tarea .nota{grid-column:2;font-size:13px;line-height:1.3;margin:0;display:flex;justify-content:space-between;gap:10px;align-items:center}.tarea>button{grid-column:3;grid-row:2/4;min-height:40px;font-size:13.5px;border:1px solid var(--linea);background:none;border-radius:6px;padding:0 10px;color:var(--tinta)}
 .tarea.no{opacity:.6}.tarea label{font-weight:600;font-size:15px}.tarea .hh{font-size:12.5px;font-weight:400;color:var(--tinta2);display:block;text-align:right}
 .lista label{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:9px 0;align-items:start;font-size:15px}.lista .det{display:block;font-size:13.5px;color:var(--tinta2)}
 @media print{#plan,#tareas,#compras,#papeles{display:block!important}#tareas,#compras,#papeles{break-before:page}.fila,.tarea,.grupo{break-inside:avoid}.tarea button{display:none}.pista s{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
