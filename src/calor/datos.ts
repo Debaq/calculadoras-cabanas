@@ -4,6 +4,8 @@ import { terreno } from '../comun/terreno';
 import { VENT } from '../confort/base';
 import { Casa, guardadas, manual } from '../confort/casas';
 import { termica } from '../confort/termica';
+import type { Dentro } from '../comun/calor3d';
+import type { Fijo } from '../comun/muebles';
 import { horizonte } from '../lugar/calculo';
 import { Amb, Clima, DEF, Est, LIM, MASA, NOM, OTR, Otr, Res, Sis, TIE, calcula } from './calculo';
 export const G = guardadas(), ENTERO = ['pers', 'frente'];
@@ -23,6 +25,12 @@ export function sano(g: any): Est {
 export interface Tam { casa: string; cam?: [number, number]; toa?: [number, number]; muro: [string, number, number, number][] }
 export function tam(S: Est, r: Res): Tam {
   const o: Tam = { casa: S.casa, muro: [] }, d = r.dim, m1 = (x: number) => Math.round(x * 10) / 10; for (const s of r.sis) { if (s == 'geo') { const a = Math.sqrt(d.geo.area * 1.5); o.cam = [m1(a), m1(d.geo.area / a)] } else if (s == 'tubos') o.toa = [1, 1]; else if (s == 'trombe') o.muro.push([s, m1(d.trombe.l), d.trombe.h, d.trombe.e + .15]); else if (s == 'agua') o.muro.push([s, m1(d.agua.l), d.agua.h, .1]); else if (s == 'aire') o.muro.push([s, m1(d.aire.w), d.aire.h, d.aire.p + .05]); else if (s == 'inver') o.muro.push([s, m1(d.inver.l), d.inver.h0, d.inver.p]) } return o;
+}
+/** Lo que va adentro de la casa, con las medidas calculadas, para el 3D y la planta de su calculadora. */
+export function dentro(S: Est, r: Res): Dentro {
+  const d = r.dim, p: Fijo[] = [], q = (s: Sis, m: [number, number][], h: number) => { if (r.sis.includes(s)) p.push({ s, n: NOM[s], h: +h.toFixed(2), m: m.map(x => x.map(v => +v.toFixed(2)) as [number, number]) }) };
+  q('cohete', [[d.cohete.largo, d.cohete.fondo], [d.cohete.largo / 2, 2 * d.cohete.fondo]], .95); q('rusa', [[d.rusa.l, d.rusa.an], [d.rusa.an, d.rusa.l]], d.rusa.h); q('campana', [[d.campana.w, d.campana.p]], d.campana.h); q('cocina', [[Math.max(.95, d.cocina.l), .98]], d.cocina.h); q('masa', [[Math.max(.7, d.masa.l), .85]], d.masa.h);
+  { const x = Math.sqrt(d.serp.est / 1000 / (Math.PI / 4 * 1.5)) + .1; q('serp', [[x, x]], 1.6) } q('bomba', [[.85, .22]], 2.15); q('geo', [[.6, .65]], 1.8); return { p, losa: r.sis.includes('losa') ? d.losa.s : 0 };
 }
 /** Tareas para el calendario: cantidad de cada sistema elegido. */
 export function obraCalor(): { casa: string; ca: Partial<Record<Sis, number>> } | null {

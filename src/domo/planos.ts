@@ -1,5 +1,9 @@
 import { f, suma } from '../comun/util';
 import { C, Hoja, hoja, lineaSuelo } from '../comun/hoja';
+import { esquinas } from '../comun/muebles';
+import { dibujaTab } from '../comun/redonda';
+import { CORTO } from '../comun/calor3d';
+import { muebles } from './muebles';
 import type { Lado } from '../comun/ladera';
 import { planchasTri } from '../comun/cortes';
 import { ESP_PISO, Estado, Modelo, NOM, SOBRE, STD, CUB, esT } from './modelo';
@@ -18,7 +22,8 @@ function planta(S: Estado, M: Modelo, cw: number) {
   const m = M.g, r = Math.max(S.D / 2, S.D / 2 + S.borde), P = m.base.map(i => [m.nodos[i].p[0], -m.nodos[i].p[1]] as P2), g = hoja(-r, r, -r, r + .1, { l: 3, r: 1, t: 1.5, b: 5 }, cw, S.cotasPl);
   if (S.fund != 'dados') g.ci(0, 0, r, '#f2e9d6', C.g, .8);
   g.pl(P, '#fff', C.t, S.muro > 0 ? 4 : 2.4);
-  if (S.hm > S.muro && S.hm < m.H) { seccion(m, S.hm + 1e-7).seg.forEach(([a, b]) => g.ln(a[0], -a[1], b[0], -b[1], C.g, 1, [5, 4])); g.tx(0, -S.D * .2, `${f(M.aUtil, 1)} m² con ${f(S.hm)} m o más`, { c: '#54597a' }) }
+  if (S.hm > S.muro && S.hm < m.H) { seccion(m, S.hm + 1e-7).seg.forEach(([a, b]) => g.ln(a[0], -a[1], b[0], -b[1], C.g, 1, [5, 4])); g.tx(0, S.D * (M.dis.tab.length ? .12 : -.2), `${f(M.aUtil, 1)} m² con ${f(S.hm)} m o más`, { c: '#54597a' }) }
+  if (S.fund != 'dados') muebles(S, M).forEach(q => { const e = esquinas(q); g.pl(e.map(([x, y]) => [x, -y] as P2), '#f7f8fb', '#b9bdcf', .8); if (q.s) g.tx((e[0][0] + e[2][0]) / 2, -(e[0][1] + e[2][1]) / 2, CORTO[q.s], { s: .75, c: '#8a4a2c' }) }); dibujaTab(M.dis, g, C.t, C.g);
   g.tx(0, 0, `${f(m.aBase, 1)} m²`, { b: 1, s: 1.5 });
   const y = m.apotema, w = S.pw; g.rc(-w / 2, y - .06, w, .12, '#fff', '#fff', 3); g.ln(-w / 2, y, -w / 2, y - w, C.t, 1.6);
   g.pl(Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI / 2; return [-w / 2 + w * Math.sin(a), y - w * Math.cos(a)] as P2 }).concat([[-w / 2, y]]), 'none', C.g, .7, [3, 3]);

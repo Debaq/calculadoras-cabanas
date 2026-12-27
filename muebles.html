@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Muebles y altillos: planos y materiales</title>
+<meta name="description" content="Camas, camarotes, mesones, mesas, estantes y altillos de madera: medidas, cortes, planos, materiales y costos.">
+<meta name="theme-color" content="#25294a">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icono-180.png">
+</head>
+<body data-casa="muebles">
+<header>
+  <a class="volver" href="./" aria-label="Todas las calculadoras">‹</a>
+  <svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true"><path d="M3 5v24M3 20h28v9M31 20v-4a4 4 0 0 0-4-4H13v8" fill="none" stroke="#f0b27a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>
+  <input id="nombre" aria-label="Nombre del proyecto" maxlength="60">
+</header>
+
+<section class="panel activo" id="medidas">
+  <div id="v3d">
+    <canvas id="lienzo" aria-label="Vista en tres dimensiones. Desliza hacia los lados para girarla."></canvas>
+    <div class="mandos"><div class="seg" id="capas3d">
+      <button data-c="terminada" aria-pressed="true">Terminado</button>
+      <button data-c="estructura" aria-pressed="false">Estructura</button>
+      <button data-c="despiece" aria-pressed="false">Despiece</button>
+    </div><button class="cotas" data-cotas="cotas" aria-pressed="true">Cotas</button></div>
+  </div>
+  <div class="modelos" id="modelos" role="group" aria-label="Tipos de mueble"></div>
+  <div id="cambios" role="status"></div>
+  <div class="resumen" id="resumen"></div>
+  <div class="corrige" id="zcorrige" hidden><button class="boton fuerte" data-corrige>Corregir por mí</button><span class="nota">Ajusta secciones, separaciones y divisiones. Puedes deshacerlo.</span></div>
+  <ul class="avisos" id="avisos"></ul>
+  <div id="form"></div>
+  <details><summary>Revisión preliminar de resistencia <small id="revres"></small></summary><div class="cuerpo" id="revision"></div></details>
+  <details hidden><summary>Viento y sismo <small id="latres"></small></summary><div class="cuerpo" id="lateral"></div></details>
+  <details><summary>Peso <small id="pesores"></small></summary><div class="cuerpo" id="peso"></div></details>
+  <details id="dterreno" hidden><summary>Mi terreno <small id="terrenores"></small></summary><div class="cuerpo" id="terreno"></div></details>
+  <div class="botones"><button class="boton" id="reiniciar">Volver a los valores iniciales</button></div>
+  <p class="nota">Los datos se guardan en este dispositivo cuando el navegador lo permite.</p>
+</section>
+
+<!-- paneles casa="mueble" propio="" -->
+<script type="module" src="/src/muebles/ui.ts"></script>
+</body>
+</html>

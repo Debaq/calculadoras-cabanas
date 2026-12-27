@@ -65,10 +65,10 @@ export interface Caida { frente: number; derecha: number; baja: Lado; desn: numb
 export function caida(g: P, az: number, w: number, l: number): Caida { const { f, d } = ejes(az); return deCaida(-(g[0] * f[0] + g[1] * f[1]) * l, -(g[0] * d[0] + g[1] * d[1]) * w) }
 export const deCaida = (frente: number, derecha: number): Caida => { const a = Math.abs(frente), b = Math.abs(derecha); return { frente, derecha, baja: a >= b ? frente > 0 ? 'F' : 'P' : derecha > 0 ? 'D' : 'I', desn: Math.max(a, b), otro: Math.min(a, b) } };
 /** kWh al día de sol directo y difuso que entran por las ventanas. */
-export const entra = (sup: Sup[], lat: number, dia: number, az: number, tapa: Tapa, g = .75) => sup.reduce((s, x) => s + (x.vid > 0 ? x.vid * g * .8 * radiacion(lat, dia, az + x.az, x.inc, tapa).E : 0), 0);
+export const entra = (sup: Sup[], lat: number, dia: number, az: number, tapa: Tapa, g = .75, som?: Luz) => sup.reduce((s, x) => s + (x.vid > 0 ? x.vid * g * .8 * radiacion(lat, dia, az + x.az, x.inc, tapa, x.t == 'muro' && som?.(x.az) ? (a, h) => som(x.az)!((a - az + 720) % 360, h) : undefined).E : 0), 0);
 /** Rumbo del frente que junta más sol de invierno en las ventanas sin cruzar la pendiente. */
-export function mejorFrente(sup: Sup[], lat: number, g: P, w: number, l: number, tapa: Tapa) {
-  const n = invierno(lat), vid = sup.filter(s => s.vid > 0), c = Array.from({ length: 24 }, (_, i) => i * 15).map(az => ({ az, E: vid.length ? entra(vid, lat, n, az, tapa) : radiacion(lat, n, az, 90, tapa).E, q: caida(g, az, w, l) })), mx = Math.max(...c.map(x => x.E), 1e-9), p = lim(Math.hypot(...g) / .1);
+export function mejorFrente(sup: Sup[], lat: number, g: P, w: number, l: number, tapa: Tapa, som?: Luz) {
+  const n = invierno(lat), vid = sup.filter(s => s.vid > 0), c = Array.from({ length: 24 }, (_, i) => i * 15).map(az => ({ az, E: vid.length ? entra(vid, lat, n, az, tapa, .75, som) : radiacion(lat, n, az, 90, tapa).E, q: caida(g, az, w, l) })), mx = Math.max(...c.map(x => x.E), 1e-9), p = lim(Math.hypot(...g) / .1);
   return c.map(x => ({ az: x.az, nota: x.E / mx - .3 * p * x.q.otro / Math.max(.01, x.q.desn + x.q.otro) })).sort((a, b) => b.nota - a.nota)[0].az;
 }
 
@@ -95,11 +95,37 @@ function recorta(q: P[], c: [number, number, number, number]) {
   const [x0, x1, y0, y1] = c; for (const [k, val, sg] of [[0, x0, 1], [0, x1, -1], [1, y0, 1], [1, y1, -1]] as [0 | 1, number, number][]) {
     const o: P[] = []; q.forEach((a, i) => { const b = q[(i + 1) % q.length], da = (a[k] - val) * sg, db = (b[k] - val) * sg; if (da >= 0) o.push(a); if (da * db < 0) { const t = da / (da - db); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]) } }); q = o; if (!q.length) break } return q;
 }
-/** Mancha de sol en el piso por una ventana. No cuenta aleros ni tabiques. */
+/** Mancha de sol en el piso por una ventana, sin nada que la tape. */
 export function mancha(v: Vano, s: V3, caja: [number, number, number, number]): P[] {
   if (s[2] <= .02 || s[0] * v.n[0] + s[1] * v.n[1] <= .01) return []; const t: P = [-v.n[1], v.n[0]], q = (k: number, z: number): P => [v.x + t[0] * k * v.w / 2 - s[0] * z / s[2], v.y + t[1] * k * v.w / 2 - s[1] * z / s[2]];
   return recorta([q(-1, v.z), q(1, v.z), q(1, v.z + v.h), q(-1, v.z + v.h)], caja);
 }
+
+/** Tabique en ejes de la casa: puntas y alto. */
+export interface Muro2 { a: P; b: P; h: number }
+/** Lo que puede tapar una ventana desde afuera: aleros, techo de la terraza o partes de la misma casa, en triángulos. */
+export function delante(v: Vano, caras: V3[][]): V3[][] { const f = (p: V3) => (p[0] - v.x) * v.n[0] + (p[1] - v.y) * v.n[1]; return caras.filter(c => c.some(p => f(p) > .1) && c.some(p => p[2] > v.z + .02)).flatMap(c => c.slice(2).map((_, i) => [c[0], c[i + 1], c[i + 2]])) }
+/** ¿El rayo que sale de `o` hacia `s` choca con el triángulo? */
+function choca(o: V3, s: V3, [a, b, c]: V3[]) {
+  const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], g = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], h = [s[1] * g[2] - s[2] * g[1], s[2] * g[0] - s[0] * g[2], s[0] * g[1] - s[1] * g[0]], d = e[0] * h[0] + e[1] * h[1] + e[2] * h[2]; if (Math.abs(d) < 1e-9) return false;
+  const q = [o[0] - a[0], o[1] - a[1], o[2] - a[2]], u = (q[0] * h[0] + q[1] * h[1] + q[2] * h[2]) / d; if (u < 0 || u > 1) return false; const r = [q[1] * e[2] - q[2] * e[1], q[2] * e[0] - q[0] * e[2], q[0] * e[1] - q[1] * e[0]], w = (s[0] * r[0] + s[1] * r[1] + s[2] * r[2]) / d; return w >= 0 && u + w <= 1 && (g[0] * r[0] + g[1] * r[1] + g[2] * r[2]) / d > 1e-4;
+}
+const LIBRE = .1, desde = (v: Vano, k: number, z: number): V3 => [v.x - v.n[1] * k * v.w / 2 + v.n[0] * LIBRE, v.y + v.n[0] * k * v.w / 2 + v.n[1] * LIBRE, z];
+/** Parte de la ventana que recibe sol directo, de 0 a 1. `t`: lo que da `delante`. */
+export function luz(v: Vano, s: V3, t: V3[][], nu = 6, nz = 6) { if (s[2] <= .02 || s[0] * v.n[0] + s[1] * v.n[1] <= .01) return 0; if (!t.length) return 1; let n = 0; for (let i = 0; i < nu; i++) for (let j = 0; j < nz; j++) { const o = desde(v, 2 * (i + .5) / nu - 1, v.z + v.h * (j + .5) / nz); if (!t.some(x => choca(o, s, x))) n++ } return n / nu / nz }
+/** Manchas de sol en el piso, descontando lo que tapan los aleros y los tabiques. */
+export function manchas(v: Vano, s: V3, caja: [number, number, number, number], t: V3[][] = [], tab: Muro2[] = []): P[][] {
+  if (!t.length && !tab.length) { const q = mancha(v, s, caja); return q.length > 2 ? [q] : [] } if (s[2] <= .02 || s[0] * v.n[0] + s[1] * v.n[1] <= .01) return [];
+  const N = Math.max(8, Math.min(40, Math.round(v.w / .06))), Z = Math.max(8, Math.min(40, Math.round(v.h / .06))), out: P[][] = [];
+  const pasa = (k: number, z: number) => { const o = desde(v, k, z); if (t.some(x => choca(o, s, x))) return false; const x0 = v.x - v.n[1] * k * v.w / 2, y0 = v.y + v.n[0] * k * v.w / 2, dx = -s[0] * z / s[2], dy = -s[1] * z / s[2]; return !tab.some(({ a, b, h }) => { const ex = b[0] - a[0], ey = b[1] - a[1], d = dx * ey - dy * ex; if (Math.abs(d) < 1e-9) return false; const u = ((a[0] - x0) * ey - (a[1] - y0) * ex) / d, w = ((a[0] - x0) * dy - (a[1] - y0) * dx) / d; return u > 0 && u < 1 && w >= 0 && w <= 1 && z * (1 - u) < h }) };
+  for (let i = 0; i < N; i++) { const k0 = 2 * i / N - 1, k1 = 2 * (i + 1) / N - 1; let ini = -1; for (let j = 0; j <= Z; j++) { const si = j < Z && pasa((k0 + k1) / 2, v.z + v.h * (j + .5) / Z); if (si && ini < 0) ini = j; if (!si && ini >= 0) { const p = (k: number, j: number): P => { const z = v.z + v.h * j / Z; return [v.x - v.n[1] * k * v.w / 2 - s[0] * z / s[2], v.y + v.n[0] * k * v.w / 2 - s[1] * z / s[2]] }, q = recorta([p(k0, ini), p(k1, ini), p(k1, j), p(k0, j)], caja); if (q.length > 2) out.push(q); ini = -1 } } } return out;
+}
+/** Luz que llega a las ventanas de un lado, con memoria cada 3° de sol: mismo formato que pide `radiacion`. */
+export function sombraLado(vanos: Vano[], caras: V3[][]) {
+  const g = new Map<number, { v: Vano; t: V3[][] }[]>(), memo = new Map<string, number>(); for (const v of vanos) { const az = (Math.round(Math.atan2(-v.n[0], -v.n[1]) / R) + 360) % 360; g.set(az, [...g.get(az) ?? [], { v, t: delante(v, caras) }]) }
+  return (az: number) => { const l = g.get(az); return l && l.some(x => x.t.length) ? (rel: number, alt: number) => { const a = Math.round(rel / 3) * 3, h = Math.max(1, Math.round(alt / 3) * 3), k = `${az},${a},${h}`; let r = memo.get(k); if (r === undefined) { const c = Math.cos(h * R), s: V3 = [-Math.sin(a * R) * c, -Math.cos(a * R) * c, Math.sin(h * R)], A = l.reduce((x, y) => x + y.v.w * y.v.h, 0); memo.set(k, r = l.reduce((x, y) => x + y.v.w * y.v.h * luz(y.v, s, y.t), 0) / A) } return r } : undefined };
+}
+export type Luz = ReturnType<typeof sombraLado>;
 
 /* ========== EQUIPOS ========== */
 export type Eq = 'acc' | 'emp' | 'pan' | 'gen' | 'eol' | 'tom' | 'tur' | 'poz' | 'fos' | 'hue' | 'inv' | 'gal' | 'com' | 'est' | 'len' | 'cam' | 'toa';

@@ -2,6 +2,10 @@ import { f } from '../comun/util';
 import { ESP_PISO, Estado, Modelo, STD, TUBOS, esT } from './modelo';
 import { V3, cruz, norma, resta } from './geometria';
 import { alturaPiso, tinte } from './planos';
+import { caras as carasM } from '../comun/muebles';
+import { carasTab } from '../comun/redonda';
+import { TUBO, calorEn, tubos } from '../comun/calor3d';
+import { muebles } from './muebles';
 import { COLOR_INT } from '../comun/interior';
 import { Cara, Cota3, pinta } from '../comun/tres';
 
@@ -14,7 +18,7 @@ export const calor = (u: number): RGB => { const a: RGB = [38, 146, 92], b: RGB 
 
 /** `modo` numérico: etapa de la guía (1 fundación, 2 piso, 3 muro, 4… filas, luego puerta, cubierta y ventanas). */
 export function escena(S: Estado, M: Modelo, modo: Modo): Cara[] {
-  const m = M.g, out: Cara[] = [], num = typeof modo == 'number', et = num ? modo as number : 99, zt = alturaPiso(S), r = S.D / 2 + S.borde, st = STD[S.std].h, k0 = 3 + (S.muro > 0 ? 1 : 0), filas = m.niveles, cerrada = modo == 'terminada' || num && et >= k0 + filas + 1, verVent = modo == 'terminada' || num && et >= k0 + filas + 2;
+  if (typeof modo == 'number' && M.dis.tab.length && modo > 3 + (S.muro > 0 ? 1 : 0) + M.g.niveles + 2) modo = 'dentro'; const m = M.g, out: Cara[] = [], num = typeof modo == 'number', et = num ? modo as number : 99, zt = alturaPiso(S), r = S.D / 2 + S.borde, st = STD[S.std].h, k0 = 3 + (S.muro > 0 ? 1 : 0), filas = m.niveles, cerrada = modo == 'terminada' || num && et >= k0 + filas + 1, verVent = modo == 'terminada' || num && et >= k0 + filas + 2;
   const cara = (p: V3[], col: RGB, ni: number, hacia?: V3, x: object = {}) => { let n = cruz(resta(p[1], p[0]), resta(p[2], p[0])); const k = norma(n) || 1; n = n.map(v => v / k) as V3; if (hacia && n[0] * hacia[0] + n[1] * hacia[1] + n[2] * hacia[2] < 0) { p = [...p].reverse(); n = n.map(v => -v) as V3 } out.push({ p, col, n, ni, ...x }) };
   const caja = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, col: RGB, ni: number, x = {}) => { const q = (a: number, b: number, c: number): V3 => [a ? x1 : x0, b ? y1 : y0, c ? z1 : z0]; ([[[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1], [0, -1, 0]], [[1, 1, 0], [0, 1, 0], [0, 1, 1], [1, 1, 1], [0, 1, 0]], [[0, 1, 0], [0, 0, 0], [0, 0, 1], [0, 1, 1], [-1, 0, 0]], [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1], [1, 0, 0]], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1], [0, 0, 1]]] as V3[][]).forEach(c => cara(c.slice(0, 4).map(v => q(...v)), col, ni, c[4], x)) };
   const disco = (r: number, z0: number, z1: number, col: RGB, ni: number) => { const n = 40, P = (i: number, z: number): V3 => [r * Math.cos(i / n * 2 * Math.PI), r * Math.sin(i / n * 2 * Math.PI), z]; for (let i = 0; i < n; i++)cara([P(i, z0), P(i + 1, z0), P(i + 1, z1), P(i, z1)], col, ni, P(i + .5, 0)); cara(Array.from({ length: n }, (_, i) => P(i, z1)), col, ni, [0, 0, 1]) };
@@ -25,18 +29,12 @@ export function escena(S: Estado, M: Modelo, modo: Modo): Cara[] {
     if (et >= 2) { M.plat.ym.forEach((y, i) => caja(-M.plat!.cm[i] / 2, M.plat!.cm[i] / 2, y - .05, y + .05, z3, z2, [186, 144, 82], .3)); if (et == 2) M.plat.xv.forEach((x, i) => caja(x - .025, x + .025, -M.plat!.cv[i] / 2, M.plat!.cv[i] / 2, z2, z1, MAD, .5)); else disco(r, z2, 0, modo == 'dentro' ? [222, 196, 150] : MAD, .6) }
   } else if (M.losa) disco(r, -zt, 0, CON, .5); else m.base.forEach(i => { const p = m.nodos[i].p, b = S.base / 2; caja(p[0] - b, p[0] + b, p[1] - b, p[1] + b, -.15, 0, CON, .5) });
   if (modo == 'dentro') { // solo las caras interiores que miran a la cámara
-    const VID: RGB = [120, 174, 200], cI: RGB = S.forro == 2 ? COLOR_INT.quila as RGB : S.forro ? COLOR_INT.tabla as RGB : S.cub == 'poli' ? [196, 220, 228] : [226, 222, 212], R = S.D / 2, y = -m.apotema + Math.max(.06, M.prof * .3), w = S.pw / 2;
+    const VID: RGB = [120, 174, 200], cI: RGB = S.forro == 2 ? COLOR_INT.quila as RGB : S.forro ? COLOR_INT.tabla as RGB : S.cub == 'poli' ? [196, 220, 228] : [226, 222, 212], y = -m.apotema + Math.max(.06, M.prof * .3), w = S.pw / 2;
     if (S.muro > 0) m.base.forEach((i, k) => { const a = m.nodos[i].p, b = m.nodos[m.base[(k + 1) % m.base.length]].p; cara([[a[0], a[1], 0], [b[0], b[1], 0], [b[0], b[1], S.muro], [a[0], a[1], S.muro]], cI, .8, [-a[0] - b[0], -a[1] - b[1], 0]) });
     m.caras.forEach((c, i) => cara(c.v.map(j => m.nodos[j].p), M.vent.has(i) ? VID : cI, .8, [-c.c[0], -c.c[1], m.zc - c.c[2]]));
     cara([[-w, y, 0], [w, y, 0], [w, y, S.ph], [-w, y, S.ph]], [142, 92, 52], .9, [0, 1, 0]); cara([[-w + .12, y + .01, 1], [w - .12, y + .01, 1], [w - .12, y + .01, S.ph - .15], [-w + .12, y + .01, S.ph - .15]], VID, .91, [0, 1, 0]);
-    // muebles de ejemplo: entran solo si caben a su altura
-    const cabe = (x: number, yy: number, z: number) => { const h = Math.max(0, z - S.muro), k = Math.max(0, 1 - (h / Math.max(.1, M.H - S.muro)) ** 2); return Math.hypot(x, yy) < (Math.min(R, m.apotema) - .15) * Math.sqrt(k) };
-    const mu = (x: number, yy: number, a: number, b: number, l: [number, number, number, number, number, number, RGB][]) => { if ([[x, yy], [x + a, yy], [x, yy + b], [x + a, yy + b]].every(p => cabe(p[0], p[1], .6))) l.forEach(([p, q, c, d, z, h, col]) => caja(x + p, x + p + c, yy + q, yy + q + d, z, h, col, 2)) };
-    const q = Math.min(R, m.apotema), BL: RGB = [236, 236, 232], AZ: RGB = [110, 132, 140], TA: RGB = [186, 150, 104];
-    mu(-.7, q * .9 - 2.1, 1.4, 1.9, [[0, 0, 1.4, 1.9, 0, .42, BL], [.1, 1.5, 1.2, .3, .42, .52, [250, 250, 250]]]);
-    mu(q * .78 - .6, -.9, .6, 1.8, [[0, 0, .6, 1.8, 0, .88, [206, 198, 184]], [0, 0, .6, 1.8, .88, .92, [60, 66, 70]]]);
-    if (R > 1.9) mu(-q * .78, -.9, .75, 1.7, [[0, 0, .22, 1.7, 0, .8, [94, 116, 124]], [.22, 0, .53, 1.7, 0, .42, AZ]]);
-    if (R > 2.6) mu(-.45, -.9, .9, .9, [[0, 0, .9, .9, .7, .74, TA], [.4, .4, .1, .1, 0, .7, TA]]);
+    { const s = S.fund != 'dados' ? calorEn('D').losa : 0, q = m.apotema; if (s) tubos({ x0: -q, x1: q, y0: -q, y1: q }, s, .01, q).forEach(t => out.push({ ...t, col: TUBO, w: .02, ni: .62 })) }
+    if (S.fund != 'dados') carasM(muebles(S, M)).forEach(q => cara(q.p, q.col, 2, q.n)); carasTab(M.dis).forEach(q => cara(q.p, q.col, 2, q.n, q.enc ? { enc: q.enc } : {}));
     return out;
   }
   const cu: Record<string, RGB> = { membrana: [240, 238, 230], poli: [196, 220, 228], teja: [112, 106, 112], tejuela: [196, 150, 96] };

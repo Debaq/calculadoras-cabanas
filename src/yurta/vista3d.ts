@@ -1,6 +1,8 @@
 import { f } from '../comun/util';
 import { Cara, Cota3, V3, pinta } from '../comun/tres';
 import { caras } from '../comun/muebles';
+import { carasTab } from '../comun/redonda';
+import { TUBO, calorEn, tubos } from '../comun/calor3d';
 import { muebles } from './muebles';
 import { ESP, Estado, Modelo, VEN, VUELO, pol } from './modelo';
 type RGB = [number, number, number];
@@ -8,7 +10,7 @@ export const camara = { yaw: -.5, pitch: .26 };
 const MAD: RGB = [226, 190, 124], OSC: RGB = [186, 144, 82], CON: RGB = [178, 182, 194], REJA: RGB = [196, 142, 84], LONA: RGB = [238, 234, 222], N = 48;
 /** `modo`: `terminada`, `estructura`, `dentro` o la etapa de la guía. */
 export function escena(S: Estado, M: Modelo, modo: string | number): Cara[] {
-  const out: Cara[] = [], num = typeof modo == 'number', et = num ? modo as number : 99, { R, r0, zt, zAro } = M, fin = modo == 'terminada', dentro = modo == 'dentro', tela = fin || num && et >= 7;
+  if (modo === 9) modo = 'dentro'; const out: Cara[] = [], num = typeof modo == 'number', et = num ? modo as number : 99, { R, r0, zt, zAro } = M, fin = modo == 'terminada', dentro = modo == 'dentro', tela = fin || num && et >= 7;
   const cara = (p: V3[], col: RGB, ni: number, hacia: V3, x: object = {}) => { const u = [0, 1, 2].map(i => p[1][i] - p[0][i]), v = [0, 1, 2].map(i => p[2][i] - p[0][i]); let n: V3 = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const k = Math.hypot(...n) || 1; n = [n[0] / k, n[1] / k, n[2] / k]; if (n[0] * hacia[0] + n[1] * hacia[1] + n[2] * hacia[2] < 0) { p = [...p].reverse(); n = [-n[0], -n[1], -n[2]] } out.push({ p, col, n, ni, ...x }) };
   const caja = (x: number, y: number, d: number, z0: number, z1: number, col: RGB, ni: number) => { for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = (s: number, z: number): V3 => [x + a * d + b * d * s, y + b * d + a * d * s, z]; cara([q(-1, z0), q(1, z0), q(1, z1), q(-1, z1)], col, ni, [a, b, 0]) } };
   const banda = (ra: number, za: number, rb: number, zb: number, col: RGB, ni: number, x: object = {}, dentroF = false, sal: (a: number) => boolean = () => false) => { const s = dentroF ? -1 : 1; for (let i = 0; i < N; i++) { const a = i / N * 2 * Math.PI, b = (i + 1) / N * 2 * Math.PI, m = (a + b) / 2; if (sal(m)) continue; cara([pol(ra, a, za), pol(ra, b, za), pol(rb, b, zb), pol(rb, a, zb)].filter((q, k, l) => !k || Math.hypot(q[0] - l[k - 1][0], q[1] - l[k - 1][1], q[2] - l[k - 1][2]) > 1e-6), col, ni, [s * Math.sin(m), -s * Math.cos(m), ra != rb ? s * .6 : 0], { fino: true, ...x }) } };
@@ -28,7 +30,7 @@ export function escena(S: Estado, M: Modelo, modo: string | number): Cara[] {
   if (S.col && !tela && et >= 5) M.palos.filter(p => p.et == 5).forEach(p => linea(p.p0, p.p1, OSC, .1, 1.4));
   if (modo == 'estructura' || num && et >= 5 && !tela) { banda(r0, zAro - .06, r0, zAro + S.hAro / 1000 - .06, [206, 160, 98], 2.4); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4; linea(pol(r0, a, zAro + S.hAro / 1000), pol(-r0, a, zAro + S.hAro / 1000), OSC, .035, 2.5) } }
   if (modo == 'estructura' || num && et == 6) { M.palos.filter(p => p.et == 6).forEach(p => linea(p.p0, p.p1, MAD, .06, 2.2)); for (let i = 0; i < N; i++) { const a = i / N * 2 * Math.PI; linea(pol(R, a, S.hm), pol(R, a + 2 * Math.PI / N, S.hm), [90, 98, 118], .02, 2.1) } }
-  if (dentro) { banda(R, 0, R, S.hm, S.forr == 'estera' ? [214, 192, 128] : [240, 232, 216], .9, {}, true); caras(muebles(S, M)).forEach(q => cara(q.p, q.col, 1.6, q.n, { fino: true })) }
+  if (dentro) { banda(R, 0, R, S.hm, S.forr == 'estera' ? [214, 192, 128] : [240, 232, 216], .9, {}, true); { const s = calorEn('Y').losa; if (s) tubos({ x0: -R, x1: R, y0: -R, y1: R }, s, .01, R).forEach(t => linea(t.a, t.b, TUBO, .02, .62)) } caras(muebles(S, M)).forEach(q => cara(q.p, q.col, 1.6, q.n, { fino: true })); carasTab(M.dis).forEach(q => cara(q.p, q.col, 1.6, q.n, { fino: true, ...(q.enc ? { enc: q.enc } : {}) })) }
   /* lona */
   const aber = (a: number, w: number, z0: number, z1: number, col: RGB, ni: number, dr = .02, x: object = {}) => { const q = (s: number, z: number) => pol(R + dr, a + s * w / 2 / R, z); cara([q(-1, z0), q(0, z0), q(1, z0), q(1, z1), q(0, z1), q(-1, z1)], col, ni, pol(1, a, 0), { fino: true, ...x }) };
   if (tela) {

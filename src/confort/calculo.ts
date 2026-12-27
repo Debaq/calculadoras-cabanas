@@ -7,7 +7,7 @@ const m = (n: string, l: number, mu: number, e: number, x: Partial<Mat> = {}): M
 // μ y Sd: biblioteca ISO 10456 del manual técnico MINVU. λ: valores habituales; el rótulo del producto manda.
 export const MATS: Record<string, Mat> = {
   lana: m('Lana mineral o de vidrio', .042, 1, 90, { ais: true }), oveja: m('Lana de oveja', .046, 1, 90, { ais: true }), celulosa: m('Celulosa proyectada', .042, 2, 90, { ais: true }), eps: m('Poliestireno expandido', .038, 60, 50, { ais: true }), xps: m('Poliestireno extruido', .034, 150, 50, { ais: true }), pur: m('Poliuretano proyectado', .028, 60, 50, { ais: true }), pir: m('Panel PIR', .024, 60, 50, { ais: true }), corcho: m('Corcho', .042, 10, 50, { ais: true }), paja: m('Fardo de paja', .06, 2, 350, { ais: true }),
-  osb: m('Tablero OSB', .13, 50, 11), tercia: m('Terciado', .13, 200, 12), pino: m('Madera de pino', .12, 50, 20), tejuela: m('Tejuela de madera', .13, 50, 20), junq: m('Techo de paja o junquillo', .07, 2, 300), yeso: m('Yeso cartón', .25, 10, 12.5), fibro: m('Fibrocemento', .23, 50, 8), barro: m('Revoque de barro', .8, 10, 30), quila: m('Varas de quila o colihue', .13, 5, 25), hormigon: m('Hormigón armado', 1.63, 130, 120), acero: m('Plancha de acero', 50, 1e6, 2), asfalto: m('Teja asfáltica', .7, 50000, 4), pvc: m('Membrana de PVC', .17, 50000, .8), poli: m('Policarbonato alveolar', .05, 5000, 8),
+  osb: m('Tablero OSB', .13, 50, 11), tercia: m('Terciado', .13, 200, 12), pino: m('Madera de pino', .12, 50, 20), tejuela: m('Tejuela de madera', .13, 50, 20), junq: m('Techo de paja o junquillo', .07, 2, 300), yeso: m('Yeso cartón', .25, 10, 12.5), fibro: m('Fibrocemento', .23, 50, 8), barro: m('Revoque de barro', .8, 10, 30), quila: m('Varas de quila o colihue', .13, 5, 25), adobe: m('Adobe', .8, 10, 300), tapial: m('Tierra apisonada', 1.1, 10, 350), piedra: m('Piedra con mortero', 2.3, 50, 400), sustrato: m('Sustrato con plantas', 1, 5, 100), hormigon: m('Hormigón armado', 1.63, 130, 120), acero: m('Plancha de acero', 50, 1e6, 2), asfalto: m('Teja asfáltica', .7, 50000, 4), pvc: m('Membrana de PVC', .17, 50000, .8), poli: m('Policarbonato alveolar', .05, 5000, 8),
   lona: m('Lona impermeable', 0, 0, .6, { R: 0, sd: 10 }), respira: m('Membrana transpirable', 0, 0, .5, { R: 0, sd: .2 }), polie: m('Barrera de vapor de polietileno', 0, 0, .2, { R: 0, sd: 50 }), papel: m('Fieltro asfáltico', 0, 0, 1, { R: 0, sd: 2 }), alu: m('Manta reflectiva de aluminio', 0, 0, 4, { R: .1, sd: 1500 }), camara: m('Cámara de aire sin ventilar', 0, 0, 20, { R: .16, sd: .02 }), ventil: m('Cámara ventilada (lo que sigue no cuenta)', 0, 0, 25, { R: 0, sd: 0 })
 };
 export interface Capa { m: string; e: number; x?: boolean } // e en mm, de adentro hacia afuera; x: la atraviesa la estructura
@@ -57,12 +57,12 @@ export function sol(lat: number, n: number, h: number) {
   return { v: [e, no, u] as [number, number, number], alt: Math.asin(u) / R, az: (Math.atan2(e, no) / R + 360) % 360 };
 }
 export const largoDia = (lat: number, n: number) => { const c = -Math.tan(lat * R) * Math.tan(declin(n) * R); return c <= -1 ? 24 : c >= 1 ? 0 : 2 * Math.acos(c) / R / 15 };
-/** Energía de un día despejado sobre un plano, kWh/m². az desde el norte geográfico. También horas con sol directo. */
-export function radiacion(lat: number, n: number, az: number, inc: number, tapa?: (az: number) => number) {
+/** Energía de un día despejado sobre un plano, kWh/m². az desde el norte geográfico. También horas con sol directo. `luz`: parte del plano sin sombra para un rumbo y una altura del sol. */
+export function radiacion(lat: number, n: number, az: number, inc: number, tapa?: (az: number) => number, luz?: (az: number, alt: number) => number) {
   const a = az * R, b = inc * R, N = [Math.sin(b) * Math.sin(a), Math.sin(b) * Math.cos(a), Math.cos(b)]; let E = 0, horas = 0; const dt = .25;
   for (let h = dt / 2; h < 24; h += dt) {
     const s = sol(lat, n, h); if (s.alt <= 0) continue; const AM = 1 / (s.v[2] + .50572 * (s.alt + 6.07995) ** -1.6364), I = 1353 * .7 ** (AM ** .678), dif = .1 * I, c = tapa && s.alt < tapa(s.az) ? 0 : N[0] * s.v[0] + N[1] * s.v[1] + N[2] * s.v[2];
-    E += (I * Math.max(0, c) + dif * (1 + Math.cos(b)) / 2 + .2 * (I * s.v[2] + dif) * (1 - Math.cos(b)) / 2) * dt / 1000; if (c > .02) horas += dt;
+    E += (I * Math.max(0, c) * (luz && c > 0 ? luz(s.az, s.alt) : 1) + dif * (1 + Math.cos(b)) / 2 + .2 * (I * s.v[2] + dif) * (1 - Math.cos(b)) / 2) * dt / 1000; if (c > .02) horas += dt;
   }
   return { E, horas };
 }

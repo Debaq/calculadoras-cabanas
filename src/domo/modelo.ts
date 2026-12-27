@@ -6,6 +6,7 @@ import { FUNDA, KW, Lateral, apoyos, avisosLat, coef, corteTablero, lineas, uLat
 import { rectangulo, uViga } from '../comun/viga';
 import { matPilotes } from '../comun/fundacion';
 import { Ladera, apoyosLadera, avisosLadera, corta, ladera, pandeoPoste, paraMateriales } from '../comun/ladera';
+import { Reparto, ajustaDis, compraTab, kgTab, piezasTab, reparte } from '../comun/redonda';
 import type { Grupo } from '../comun/precios';
 import { CORTES, Malla, V3, malla, punto, seccion } from './geometria';
 import { Seccion, resuelve, usoBarra } from './estructura';
@@ -31,7 +32,7 @@ export const FUND: Record<string, string> = { plat: 'Plataforma de madera sobre 
 export interface Vent { a: number; p: number } // azimut y ángulo desde la cima del centro del triángulo
 export interface Estado {
   nombre: string; cotas: boolean; cotasPl: boolean; D: number; V: number; K: number; muro: number;
-  pw: number; ph: number; vent: Vent[]; vidrio: string;
+  pw: number; ph: number; vent: Vent[]; vidrio: string; dist: string; Dz: number; wb: number;
   sec: string; std: string; hub: number; perno: number; secMuro: string; disp: Record<string, number[]>;
   cub: string; ais: string; eAis: number; forro: number;
   fund: string; borde: number; secPiso: string; sepPiso: number; secMae: string; sepMae: number; sepPil: number; tipoPil: string; dPil: number; base: number; hPil: number; ePil: number; desn: number; bajaA: string; eLosa: number; conc: string;
@@ -40,7 +41,7 @@ export interface Estado {
 }
 export const DEF: Estado = {
   nombre: 'Mi domo', cotas: true, cotasPl: true, D: 6, V: 3, K: 5, muro: 0,
-  pw: .9, ph: 2.05, vent: [], vidrio: 'pvc',
+  pw: .9, ph: 2.05, vent: [], vidrio: 'pvc', dist: 'libre', Dz: 2.6, wb: 2,
   sec: 'T38.1-1.5', std: 'cl', hub: .04, perno: 12, secMuro: '2x4', disp: { '2x4': [3.2], '2x6': [3.2], '2x8': [3.2], '2x10': [3.2], T: [6] },
   cub: 'membrana', ais: 'reflec', eAis: .09, forro: 1,
   fund: 'plat', borde: .4, secPiso: '2x6', sepPiso: .6, secMae: '2x8', sepMae: 1.8, sepPil: 1.6, tipoPil: 'concreto', dPil: .25, base: .6, hPil: .4, ePil: .6, desn: 0, bajaA: 'P', eLosa: .1, conc: 'obra',
@@ -54,6 +55,7 @@ export const MODELOS: { id: string; n: string; d: string; s: Partial<Estado> }[]
   { id: 'glamping', n: 'Glamping', d: 'Tubo y membrana', s: { D: 6, V: 3, K: 5, muro: 0, sec: 'T38.1-1.5', cub: 'membrana', ais: 'reflec', fund: 'plat', borde: .4, vent: [...CIMA, ...W([-130, 65], [-120, 75], [-140, 75], [-60, 65], [-50, 75], [-40, 65])] } },
   { id: 'refugio', n: 'Refugio', d: 'Madera y teja', s: { D: 5, V: 2, K: 3, muro: .9, sec: '2x4', cub: 'teja', ais: 'lana', eAis: .07, fund: 'plat', borde: .3, vidrio: 'dvh', vent: W([18, 21], [162, 21], [0, 65], [180, 65]) } },
   { id: 'casa', n: 'Casa', d: 'Madera, con muro', s: { D: 8, V: 3, K: 4, muro: 1.2, sec: '2x6', cub: 'teja', ais: 'lana', eAis: .1, fund: 'plat', borde: .3, vidrio: 'dvh', secMuro: '2x6', pw: 1, ph: 2.1, vent: [...CIMA, ...W([-150, 65], [-30, 65], [90, 65], [60, 65])] } },
+  { id: 'dorm', n: 'Con dormitorio', d: 'Baño y dormitorio al fondo', s: { D: 8, V: 3, K: 4, muro: 1.2, sec: '2x6', cub: 'teja', ais: 'lana', eAis: .1, fund: 'plat', borde: .3, vidrio: 'dvh', secMuro: '2x6', pw: 1, ph: 2.1, dist: 'dorm', Dz: 3, wb: 2.8, vent: [...CIMA, ...W([-150, 65], [-30, 65], [90, 65], [60, 65])] } },
   { id: 'invernadero', n: 'Invernadero', d: 'Policarbonato', s: { D: 5, V: 2, K: 3, muro: 0, sec: 'T31.8-1.5', cub: 'poli', ais: 'no', forro: 0, fund: 'dados', base: .55, qPiso: 2, vent: [] } },
   { id: 'eventos', n: 'Eventos', d: 'Gran espacio', s: { D: 12, V: 4, K: 6, muro: 0, sec: 'T50.8-2', cub: 'membrana', ais: 'reflec', fund: 'losa', borde: .3, pw: 1.8, ph: 2.2, vent: CIMA } }
 ];
@@ -76,6 +78,7 @@ export interface Rev { nom: string; u: number; det: string }
 export interface Aviso { n: 'error' | 'aviso'; t: string }
 export interface Plat { r: number; ym: number[]; cm: number[]; pil: [number, number][]; xv: number[]; cv: number[]; luzM: number; luzP: number; nBorde: number }
 export interface Modelo {
+  dis: Reparto;
   lat: Lateral; lad: Ladera | null;
   g: Malla; av: Aviso[]; vent: Set<number>; aVent: number; aPuerta: number; aCub: number; aMuro: number; aUtil: number; aPiso: number; vol: number; H: number;
   prof: number; cortadas: number; corte: number[]; piezas: Pieza[]; compra: Record<string, Compra>;
@@ -92,6 +95,12 @@ function plataforma(S: Estado): Plat {
   const nv = Math.ceil((2 * r - .1) / S.sepPiso - 1e-6) + 1, xv = Array.from({ length: nv }, (_, i) => -r + .05 + (2 * r - .1) * i / (nv - 1));
   return { r, ym, cm, pil, xv, cv: xv.map(cu), luzM, luzP, nBorde: pil.filter(p => Math.hypot(...p) > r - S.sepMae * .6).length };
 }
+
+/** Alto libre bajo la cúpula en un punto: la cara más baja que lo cubre. */
+export const altoEn = (g: Malla) => { const c = g.caras.filter(c => c.n[2] > .02).map(k => { const a = -k.n[0] / k.n[2], b = -k.n[1] / k.n[2]; return [a, b, k.c[2] - a * k.c[0] - b * k.c[1]] }); return (x: number, y: number) => { let z = Infinity; for (const p of c) { const h = p[0] * x + p[1] * y + p[2]; if (h < z) z = h } return z } };
+/** Alto de los tabiques del domo donde la cúpula lo deja. */
+export const HTAB = 2.2;
+const divide = (S: Pick<Estado, 'fund' | 'dist' | 'Dz' | 'wb'>, g: Malla) => reparte(S.fund == 'dados' ? { ...S, dist: 'libre' } : S, g.apotema - .06, altoEn(g), Math.min(HTAB, g.H - .1));
 
 export function modelo(S: Estado): Modelo {
   const av: Aviso[] = [], error = (t: string) => av.push({ n: 'error', t }), aviso = (t: string) => av.push({ n: 'aviso', t });
@@ -154,6 +163,7 @@ export function modelo(S: Estado): Modelo {
   }
   const mp = S.muro > 0 ? S.secMuro : '2x4'; add(mp, 'Jamba del marco de puerta', 4, S.ph); add(mp, 'Dintel del marco de puerta (doble)', 2, S.pw + 4 * b);
   if (prof > .05 && isFinite(prof)) add(mp, 'Largueros del portal', 4, prof + .1, 'Un extremo según la curva del domo');
+  const dis = divide(S, g); dis.av.forEach(error); piezasTab(dis, b).forEach(p => add('2x4', p.nom, 1, p.l, p.corte));
   const plat = S.fund == 'plat' ? plataforma(S) : null, lad = plat ? ladera(S, { x0: -plat.r, x1: plat.r, y0: -plat.r, y1: plat.r }, plat.pil.map(([x, y]) => ({ x, y }))) : null;
   if (plat) {
     plat.cm.forEach(l => { add(S.secMae, 'Viga maestra (doble)', 1, l, 'Extremo según el borde', { paso: plat.luzP }); add(S.secMae, 'Viga maestra (doble)', 1, l, 'Extremo según el borde', { paso: plat.luzP, alt: true }) });
@@ -169,8 +179,8 @@ export function modelo(S: Estado): Modelo {
   [...porS].forEach(([s, a]) => { compra[s] = repartir(a, largos(S, s)); if (!(S.disp[esT(s) ? 'T' : s] ?? []).length) error(`No marcaste ningún largo para ${NOM(s)}. Márcalo en «Qué tienes disponible».`) });
 
   /* --- pesos --- */
-  const kgMad = suma(pz.filter(p => !p.nom.startsWith('Barra')), p => p.n * p.l * b * h(p.s) * 500), aPiso = con ? g.aBase : 0, aPlat = plat ? Math.PI * plat.r ** 2 : 0, kgVent = aVent * (S.vidrio == 'dvh' ? 30 : S.vidrio == 'poli' ? 3 : 1);
-  const pesos: [string, number][] = [[tubo ? 'Barras de acero' : 'Barras de madera', kgBarras], ['Muro, marco de puerta y plataforma de madera', kgMad * 1.03], ['Cubierta', aCub * CUB[S.cub].kg], ['Aislamiento y revestimiento interior', (aCub + aMuro) * (kgAis + kgFor)], ['Tablero y revestimiento del muro', aMuro * 18.2], ['Ventanas y puerta', kgVent + aPuerta * 30], ['Tablero de piso', aPlat * 11.7]].filter(x => (x[1] as number) > 0) as [string, number][];
+  const kgMad = suma(pz.filter(p => !/^Barra|tabique|puerta interior/.test(p.nom)), p => p.n * p.l * b * h(p.s) * 500), aPiso = con ? g.aBase : 0, aPlat = plat ? Math.PI * plat.r ** 2 : 0, kgVent = aVent * (S.vidrio == 'dvh' ? 30 : S.vidrio == 'poli' ? 3 : 1);
+  const pesos: [string, number][] = [[tubo ? 'Barras de acero' : 'Barras de madera', kgBarras], ['Muro, marco de puerta y plataforma de madera', kgMad * 1.03], ['Cubierta', aCub * CUB[S.cub].kg], ['Aislamiento y revestimiento interior', (aCub + aMuro) * (kgAis + kgFor)], ['Tablero y revestimiento del muro', aMuro * 18.2], ['Ventanas y puerta', kgVent + aPuerta * 30], ['Tablero de piso', aPlat * 11.7], ['Tabiques y puertas interiores', dis.tab.length ? suma(pz.filter(p => /tabique|puerta interior/.test(p.nom)), p => p.n * p.l * b * h(p.s) * 500) + kgTab(dis) : 0]].filter(x => (x[1] as number) > 0) as [string, number][];
   const casa = suma(pesos, x => x[1]);
 
   /* --- piso, fundación y suelo --- */
@@ -222,7 +232,7 @@ export function modelo(S: Estado): Modelo {
   if (g.H < 2.2) error('La altura interior es insuficiente para habitar el domo.');
   if (S.D > 9 && S.V < 4) aviso('Sobre 9 m de diámetro conviene la frecuencia 4: barras más cortas y livianas.');
   if (S.vent.length && vent.size < S.vent.length) aviso('Algunas ventanas coinciden entre sí o con la puerta y se omitieron.');
-  return { lat, lad, g, av, vent, aVent, aPuerta, aCub, aMuro, aUtil, aPiso, vol: g.vol + g.aBase * S.muro, H: g.H, prof: isFinite(prof) ? prof : 0, cortadas, corte, piezas: pz, compra, uso, N, caso: cs, uMax, kMax, uPerno, rev, reac, V, levNeto, empuje, pesos, casa, plat, pil, dado, losa, napoyo, carga, presion, qAdm: q, uSuelo, levPil, kgBarras, calor: { ug: U, w, partes: partes.map(([t, x]) => [t, x * S.dT]) } };
+  return { dis, lat, lad, g, av, vent, aVent, aPuerta, aCub, aMuro, aUtil, aPiso, vol: g.vol + g.aBase * S.muro, H: g.H, prof: isFinite(prof) ? prof : 0, cortadas, corte, piezas: pz, compra, uso, N, caso: cs, uMax, kMax, uPerno, rev, reac, V, levNeto, empuje, pesos, casa, plat, pil, dado, losa, napoyo, carga, presion, qAdm: q, uSuelo, levPil, kgBarras, calor: { ug: U, w, partes: partes.map(([t, x]) => [t, x * S.dT]) } };
 }
 
 /* ========== MATERIALES ========== */
@@ -249,7 +259,7 @@ export function materiales(S: Estado, M: Modelo): Grupo[] {
   if (tubo) { a('per', `Perno de ${S.perno} mm con tuerca de seguridad y 2 golillas`, m.nodos.length * 1.05, 'un', `Uno por nodo. Largo mínimo ${f(Math.ceil((2 * TB(S.sec).e * 6 + 20) / 5) * 5, 0)} mm`); a('zinc', 'Galvanizado en frío para puntas cortadas', m.barras.length * 2 * .008, 'L') }
   else { a('hub', 'Conector metálico de nodo', ni, 'un', `De 5 y 6 brazos, retiro de ${f(S.hub * 1000, 0)} mm. Debe resistir ${f(Math.max(...M.N.map(Math.abs)), 1)} kN por brazo`); a('hubb', 'Conector metálico de nodo base', nb, 'un'); a('pern', 'Perno M10 con tuerca y golillas', m.barras.length * 4, 'un', '2 por extremo de barra') }
   if (M.plat) a('esq', 'Soporte metálico para viga de piso', M.plat.xv.length * 2, 'un');
-  a('torn', 'Tornillo estructural', (M.plat ? M.plat.xv.length * M.plat.ym.length * 2 : 0) + suma(M.piezas.filter(p => /muro|puerta/.test(p.nom)), p => p.n) * 6, 'un');
+  a('torn', 'Tornillo estructural', (M.plat ? M.plat.xv.length * M.plat.ym.length * 2 : 0) + suma(M.piezas.filter(p => /muro|puerta|tabique/.test(p.nom)), p => p.n) * 6, 'un');
 
   a = G2('Cubierta');
   const op = m.caras.filter((_, i) => !M.vent.has(i)), pl = tabl || S.cub == 'poli' ? m.tc.map((t, i) => ({ t, n: op.filter(c => c.tipo == i).length, p: planchasTri(t.lados[0], t.lados[1], t.lados[2]) })) : [];
@@ -275,6 +285,7 @@ export function materiales(S: Estado, M: Modelo): Grupo[] {
   if (S.forro == 2) compraInt(a, { eBarro: 0 }, aI, 0, .6, k); else if (S.forro) rig ? a('rev', 'Revestimiento interior de domo y muro', aI * (k + .05), 'm²') : a('forro', 'Forro textil interior', aI * 1.1, 'm²', 'Tela con tratamiento retardante de llama');
   if (M.plat) { a = G2('Piso'); const A = Math.PI * M.plat.r ** 2; a('ter', 'Tablero de piso 18 mm (1,22 × 2,44 m)', A * (k + .05) / PLANCHA[0] / PLANCHA[1], 'planchas', `Plataforma redonda de ${f(A, 1)} m²`); a('aip', 'Aislamiento de piso', m.aBase * 1.05 / S.paq, 'paquetes'); a('pis', 'Piso terminado', m.aBase * k, 'm²'); a('impb', 'Sello impermeable del borde exterior', (A - m.aBase) * k, 'm²') }
   else if (M.losa) { a = G2('Piso'); a('pis', 'Piso terminado', m.aBase * k, 'm²') }
+  if (M.dis.tab.length) { a = G2('Tabiques'); compraTab(a, M.dis, k) }
   return g.filter(o => o.i.length);
 }
 
@@ -282,6 +293,7 @@ export function materiales(S: Estado, M: Modelo): Grupo[] {
 export function corrige(S0: Estado): Estado {
   const S = clon(S0), sube = (a: string[], k: string) => a[Math.min(a.length - 1, a.indexOf(k) + 1)], hayS = SECS.filter(k => (S.disp[k] ?? []).length), TK = TUBOS.map(t => t.k);
   const frec = () => { if (S.V >= 4) return false; const alto = S.K / S.V; S.V++; S.K = CORTES[S.V].map(c => c[0]).reduce((a, b) => Math.abs(b / S.V - alto) < Math.abs(a / S.V - alto) ? b : a); return true };
+  if (S.fund != 'dados' && S.dist != 'libre') { const g = malla(S.V, S.K, S.D, S.muro, S.pw, S.ph), alt = altoEn(g); ajustaDis(S, g.apotema - .06, d => reparte(d, g.apotema - .06, alt, Math.min(HTAB, g.H - .1)).av) }
   for (let i = 0; i < 90; i++) {
     const M = modelo(S), u = (n: string) => M.rev.find(r => r.nom.startsWith(n))?.u ?? 0, max = Math.max(...largos(S, S.sec)); let c = false;
     const cambia = (k: 'sec' | 'secPiso' | 'secMae', a: string[]) => { const x = sube(a, S[k]); if (x && x != S[k]) { S[k] = x; return c = true } return false };

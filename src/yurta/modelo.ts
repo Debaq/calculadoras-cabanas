@@ -9,12 +9,13 @@ import { NOM, SECS, STD, resiste } from '../comun/secciones';
 import { matPilotes } from '../comun/fundacion';
 import { apoyosLadera, avisosLadera, ladera, pandeoPoste, paraMateriales } from '../comun/ladera';
 import { nieveMu } from '../recta/modelo';
+import { Reparto, ajustaDis, compraTab, kgTab, piezasTab, reparte } from '../comun/redonda';
 import type { Grupo } from '../comun/precios';
 import type { V3 } from '../comun/tres';
 
 export interface Estado {
   nombre: string; cotas: boolean; cotasPl: boolean;
-  D: number; hm: number; pend: number; dAro: number; pw: number; ph: number; nVen: number; col: number; /** piezas por pilar: 2 de 2x4 o 3 de 2x6 */ capCol: number;
+  D: number; hm: number; pend: number; dAro: number; pw: number; ph: number; nVen: number; dist: string; Dz: number; wb: number; col: number; /** piezas por pilar: 2 de 2x4 o 3 de 2x6 */ capCol: number;
   std: string; sepC: number; secCab: string; refz: string; /** reja de listones o de varas de colihue */ rej: string; /** diámetro de la vara, mm */ dCan: number; eList: number; bList: number; ang: number; cable: number; bAro: number; hAro: number; disp: Record<string, number[]>;
   cub: string; ais: string; eAis: number; /** forro del muro: tela o estera de quila partida */ forr: string;
   secPiso: string; sepPiso: number; secMae: string; nb: number; sepPil: number; tipoPil: string; dPil: number; base: number; hPil: number; ePil: number; desn: number; bajaA: string; conc: string; arr: string;
@@ -30,7 +31,7 @@ export const AIS: Record<string, { n: string; d: number }> = { fieltro: { n: 'Fi
 export const CABLE: Record<number, number> = { 5: 18.7, 6: 31.1, 8: 43.6, 10: 64.1 };
 const FS = 3;
 export const DEF: Estado = {
-  nombre: 'Mi yurta', cotas: true, cotasPl: true, D: 6, hm: 2, pend: 30, dAro: 1.2, pw: .9, ph: 1.85, nVen: 2, col: 0, capCol: 2,
+  nombre: 'Mi yurta', cotas: true, cotasPl: true, D: 6, hm: 2, pend: 30, dAro: 1.2, pw: .9, ph: 1.85, nVen: 2, dist: 'libre', Dz: 2.4, wb: 2, col: 0, capCol: 2,
   std: 'cl', sepC: .5, secCab: '2x4', refz: 'no', rej: 'liston', dCan: 28, eList: 15, bList: 40, ang: 60, cable: 6, bAro: 70, hAro: 140, disp: { LK: [2.4, 3.2], '2x4': [3.2, 4], '2x6': [3.2, 4, 4.8], '2x8': [3.2, 4, 4.8], '2x10': [3.2, 4, 4.8] },
   cub: 'pvc', ais: 'fieltro', eAis: 20, forr: 'tela',
   secPiso: '2x6', sepPiso: .4, secMae: '2x8', nb: 4, sepPil: 1.8, tipoPil: 'concreto', dPil: .25, base: .6, hPil: .4, ePil: .6, desn: 0, bajaA: 'P', conc: 'obra', arr: 'si',
@@ -40,6 +41,7 @@ export const MODELOS: { id: string; n: string; d: string; s: Partial<Estado> }[]
   { id: 'chica', n: 'Chica', d: 'Dormitorio o taller', s: { D: 4.2, hm: 1.8, ph: 1.65, dAro: .9, nVen: 1, nb: 3, bAro: 60, hAro: 120 } },
   { id: 'clasica', n: 'Clásica', d: 'Estar y cama', s: {} },
   { id: 'grande', n: 'Grande', d: 'Casa de un ambiente', s: { D: 8, hm: 2.2, ph: 2, dAro: 1.5, nVen: 3, secCab: '2x6', cable: 8, nb: 5, refz: 'si', hAro: 180 } },
+  { id: 'dorm', n: 'Con dormitorio', d: 'Baño y dormitorio al fondo', s: { D: 8, hm: 2.2, ph: 2, dAro: 1.5, nVen: 3, secCab: '2x6', cable: 8, nb: 5, refz: 'si', hAro: 180, dist: 'dorm', Dz: 3, wb: 2.5 } },
   { id: 'nieve', n: 'Cordillera', d: 'Para nieve, con pilares', s: { D: 7, hm: 2.1, ph: 1.9, pend: 33, dAro: 1.4, nVen: 2, secCab: '2x6', refz: 'si', col: 4, nb: 5, sepC: .45, sepPil: 1.6, base: .6, eAis: 40 } }
 ];
 export const completa = (x: Partial<Estado>): Estado => ({ ...clon(DEF), ...x, disp: { ...clon(DEF.disp), ...x.disp } });
@@ -51,6 +53,7 @@ export const pol = (r: number, a: number, z: number): V3 => [r * Math.sin(a), -r
 /** Compresión admisible (MPa) de una pieza de lado menor `d` y largo `l`, en metros. */
 const pandeo = (l: number, d: number, fc: number, E: number) => { const Fe = .5 * E / (l / d) ** 2, q = Fe / fc, k = (1 + q) / 1.6; return fc * (k - Math.sqrt(k * k - q / .8)) };
 
+const ventanas = (S: Estado) => Array.from({ length: S.nVen }, (_, i) => 2 * Math.PI * (i + 1) / (S.nVen + 1)), divide = (S: Estado) => reparte(S, S.D / 2 - .04, () => S.hm, S.hm, ventanas(S).map(a => ({ a, w: VEN.w })));
 export function modelo(S: Estado, rapido = false) {
   const st = STD[S.std], b = st.b / 1000, cana = S.rej == 'colihue', Alis = cana ? Math.PI * (S.dCan / 1000) ** 2 / 4 : S.eList * S.bList / 1e6, alto = (k: string) => k == 'LK' ? (cana ? S.dCan : S.bList) / 1000 : st.h[k] / 1000, kgm = (k: string) => k == 'LK' ? Alis * (cana ? CANA.d : 500) : b * alto(k) * 500;
   const av: { n: 'error' | 'aviso'; t: string }[] = [], error = (t: string) => { av.push({ n: 'error', t }) }, aviso = (t: string) => { av.push({ n: 'aviso', t }) };
@@ -70,16 +73,18 @@ export function modelo(S: Estado, rapido = false) {
   for (let i = 0; i < n; i++) { const a = (i + .5) * a1; pon('Cabio', S.secCab, pol(R + VUELO * cos, a, S.hm - VUELO * sin), pol(r0, a, zAro), 6, { corte: `Punta a ${f(90 - S.pend, 0)}° para la corona y muesca para el cable` }); if (S.refz == 'si' && libre(a)) pon('Poste de refuerzo', '2x4', pol(R - .06, a, 0), pol(R - .06, a, S.hm), 4) }
   for (const d of [-1, 1]) pon('Marco de puerta', '2x4', pol(R, d * (aP + b / 2 / R), 0), pol(R, d * (aP + b / 2 / R), S.hm), 4, { n: 2 }); pon('Dintel de puerta', '2x6', pol(R, -aP, S.hm - .08), pol(R, aP, S.hm - .08), 4, { n: 2 });
   const secCol = S.capCol == 3 ? '2x6' : '2x4', cols = Array.from({ length: S.col }, (_, i) => (i + .5) / S.col * 2 * Math.PI); cols.forEach(a => pon(`Pilar interior (${S.capCol == 3 ? 'triple' : 'doble'})`, secCol, pol(r0, a, 0), pol(r0, a, zAro - .01), 5, { n: S.capCol }));
-  const ven = Array.from({ length: S.nVen }, (_, i) => 2 * Math.PI * (i + 1) / (S.nVen + 1)), perV = Math.PI * S.D - S.pw - S.nVen * VEN.w;
+  const ven = ventanas(S), perV = Math.PI * S.D - S.pw - S.nVen * VEN.w;
+  const dis: Reparto = divide(S); dis.av.forEach(error); piezasTab(dis, b).forEach(p => pon(p.nom, '2x4', p.p0, p.p1, 9, { corte: p.corte }));
+  if (dis.y1 < r0 && cols.some(a => dis.tab.some(t => { const [x, y] = pol(r0, a, 0), u = ((x - t.x0) * (t.x1 - t.x0) + (y - t.y0) * (t.y1 - t.y0)) / t.l; return t.p.some(p => Math.abs(p - u) < .5) && Math.abs((x - t.x0) * (t.y1 - t.y0) - (y - t.y0) * (t.x1 - t.x0)) / t.l < .2 }))) aviso('Un pilar interior queda en una puerta. Cambia un poco la zona del fondo.');
   if (S.ph > S.hm - .12) error(`La puerta de ${f(S.ph)} m no cabe en un muro de ${f(S.hm)} m. Sube el muro o baja la puerta.`);
   if (S.dAro > S.D * .35) aviso('La corona es muy grande para este diámetro: pesa más y deja pasar más frío.'); if (perV / Math.max(1, S.nVen + 1) < .4) error('Las ventanas no dejan espacio entre ellas. Quita alguna.');
   if (S.pend < 20) aviso(`Con ${f(S.pend, 0)}° el agua se junta en la lona y el empuje hacia afuera crece mucho. Usa 25° o más.`);
 
   /* --- lista y compra --- */
   const largos = (s: string) => { const a = [...S.disp[s] ?? []].sort((p, q) => p - q); return a.length ? a : [3.2] }, ag = new Map<string, Pieza>([['k', pLis]]), tro: Record<string, { l: number; nom: string }[]> = {}, sinL = new Set<string>(), corta = new Map<string, number>(); let empalmes = 0;
-  const mete = (s: string, nom: string, l: number, c: number, paso?: number, g = 0) => { const ls = largos(s), max = ls[ls.length - 1]; if (!(S.disp[s] ?? []).length) sinL.add(s); if (l > max + 1e-6 && !/^(Viga|Listón)/.test(nom)) corta.set(`${nom}|${s}`, l); if (!rapido) for (let j = 0; j < c; j++) (l > max + 1e-6 ? tramos(l, max, paso, (g + j) % 2 == 1) : [l]).forEach(q => (tro[s] ??= []).push({ l: Math.min(q, max), nom })); return l > max + 1e-6 ? tramos(l, max, paso) : undefined };
+  const mete = (s: string, nom: string, l: number, c: number, paso?: number, g = 0) => { const ls = largos(s), max = ls[ls.length - 1]; if (!(S.disp[s] ?? []).length) sinL.add(s); if (l > max + 1e-6 && !/^(Viga|Listón|Solera de tab)/.test(nom)) corta.set(`${nom}|${s}`, l); if (!rapido) for (let j = 0; j < c; j++) (l > max + 1e-6 ? tramos(l, max, paso, (g + j) % 2 == 1) : [l]).forEach(q => (tro[s] ??= []).push({ l: Math.min(q, max), nom })); return l > max + 1e-6 ? tramos(l, max, paso) : undefined };
   pLis.l > 0 && mete('LK', pLis.nom, pLis.l, pLis.n) && Object.assign(pLis, { tr: tramos(pLis.l, largos('LK').slice(-1)[0]) });
-  palos.forEach((p, i) => { const l = Math.ceil(p.l * 1000 - 1e-6) / 1000, k = `${p.nom}|${p.s}|${l}`, tr = mete(p.s, p.nom, l, p.n, p.paso, i), x = ag.get(k); if (tr) empalmes += (tr.length - 1) * p.n; x ? x.n += p.n : ag.set(k, { s: p.s, nom: p.nom, n: p.n, l, corte: p.corte, tr }) });
+  palos.forEach((p, i) => { const l = Math.ceil(p.l * 1000 - 1e-6) / 1000, k = `${p.nom}|${p.s}|${l}`, tr = mete(p.s, p.nom, l, p.n, p.paso, i), x = ag.get(k); if (tr && !/tabique/.test(p.nom)) empalmes += (tr.length - 1) * p.n; x ? x.n += p.n : ag.set(k, { s: p.s, nom: p.nom, n: p.n, l, corte: p.corte, tr }) });
   const piezas = [...ag.values()], compra: Record<string, Compra> = {}; if (!rapido) for (const s in tro) compra[s] = repartir(tro[s], largos(s));
   const NM = (k: string) => k == 'LK' ? 'listón de reja' : NOM(k);
   if (sinL.size) error(`No marcaste ningún largo para ${[...sinL].map(NM).join(', ')}. Márcalo en «Qué tienes disponible».`); corta.forEach((l, k) => { const [nom, s] = k.split('|'); aviso(`${nom}: mide ${f(l)} m y el largo máximo que marcaste en ${NM(s)} es ${f(largos(s).slice(-1)[0], 1)} m. Consigue un largo mayor o reduce el diámetro.`) });
@@ -87,8 +92,8 @@ export function modelo(S: Estado, rapido = false) {
   /* --- superficies y pesos --- */
   const aPiso = Math.PI * R * R, aCono = Math.PI * (R / cos + VUELO + r0 / cos) * lc, aMuro = Math.PI * S.D * S.hm - S.pw * S.ph, aVen = S.nVen * VEN.w * VEN.h, aCup = Math.PI * r0 * r0 * 1.15, vol = aPiso * S.hm + Math.PI * sube / 3 * (R * R + R * r0 + r0 * r0), kAis = AIS[S.ais].d * S.eAis / 1000;
   const mad = (re: RegExp) => suma(palos.filter(p => re.test(p.nom)), p => p.l * p.n * kgm(p.s)), lAro = Math.PI * (S.dAro - S.bAro / 1000), kAro = lAro * S.bAro * S.hAro / 1e6 * 600 + aCup * 5;
-  const items: [string, number][] = [['Techo: lona y aislamiento', aCono * (CUB[S.cub].kg + kAis)], ['Cabios y corona', mad(/Cabio/) + kAro], ['Reja, marco y refuerzos', pLis.n * pLis.l * kgm('LK') + mad(/refuerzo|Marco|Dintel|Pilar/) + 25], ['Muro: lona y aislamiento', (aMuro - aVen) * (CUB[S.cub].kg + kAis + (S.forr == 'estera' ? 3 : 0)) + aVen * 2], ['Plataforma', mad(/Viga/) + aPiso * 20], ['Instalaciones y cocina', 150]];
-  const casa = suma(items, x => x[1]), kT = items[0][1] + items[1][1], kM = items[2][1] + items[3][1], kP = items[4][1] + items[5][1];
+  const items: [string, number][] = [['Techo: lona y aislamiento', aCono * (CUB[S.cub].kg + kAis)], ['Cabios y corona', mad(/Cabio/) + kAro], ['Reja, marco y refuerzos', pLis.n * pLis.l * kgm('LK') + mad(/refuerzo|Marco|Dintel|Pilar/) + 25], ['Muro: lona y aislamiento', (aMuro - aVen) * (CUB[S.cub].kg + kAis + (S.forr == 'estera' ? 3 : 0)) + aVen * 2], ['Plataforma', mad(/Viga/) + aPiso * 20], ['Instalaciones y cocina', 150], ...(dis.tab.length ? [['Tabiques y puertas interiores', mad(/tabique|puerta interior/) + kgTab(dis)] as [string, number]] : [])];
+  const casa = suma(items, x => x[1]), kT = items[0][1] + items[1][1], kM = items[2][1] + items[3][1], kP = suma(items.slice(4), x => x[1]);
 
   /* --- techo: cono con corona comprimida y cable que toma el empuje --- */
   const rev: Rev[] = [], gT = kT * G / (Math.PI * R * R), pN = S.nieve * nieveMu(S.pend), qMin = tan <= .3 ? 1 - 2.33 * tan : .3, q = gT + Math.max(pN, qMin), w = (r: number) => q * 2 * Math.PI * r / n, NI = 60, dr = (R - r0) / NI, rs = Array.from({ length: NI }, (_, i) => r0 + (i + .5) * dr), pCap = q * Math.PI * r0 * r0 / n;
@@ -121,7 +126,7 @@ export function modelo(S: Estado, rapido = false) {
   if (res.u === null) error('En suelo blando, orgánico o de relleno no se puede suponer una resistencia. Haz un estudio de suelo y escribe su resultado en «Suelo, viento, nieve y sismo».'); else if (res.u > 1) aviso(`Suelo: la fundación apoya con ${f(res.s, 0)} kPa y el terreno admite ${f(res.q, 0)} kPa. Ensancha las bases o agrega pilotes.`);
   if (!S.col && pN > 1.5) aviso('Con esta nieve usa pilares bajo la corona: una carga despareja la tuerce y es la falla típica de las yurtas.');
   if (S.ais == 'no') aviso('Sin aislamiento la cubierta gotea por dentro en invierno.');
-  return { av, rev, lat, lad, palos, piezas, compra, empalmes, items, res, Pz, npil, pil, R, r0, n, s, a1, aP, giro, lLis, lk, cruces, nLis, lc, H, zAro, sube, tan, cos, sin, ang, b, st, alto, Rp, zt, hj, hMa, xj, ypi, sepMae, sj, luzPil, cuerda, ven, cols, aPiso, aCono, aMuro, aVen, aCup, vol, lAro, T, empuje, anc, nAnc, q, perV, NM, volMad: suma(piezas, p => p.n * p.l * (p.s == 'LK' ? Alis : b * alto(p.s))) };
+  return { dis, av, rev, lat, lad, palos, piezas, compra, empalmes, items, res, Pz, npil, pil, R, r0, n, s, a1, aP, giro, lLis, lk, cruces, nLis, lc, H, zAro, sube, tan, cos, sin, ang, b, st, alto, Rp, zt, hj, hMa, xj, ypi, sepMae, sj, luzPil, cuerda, ven, cols, aPiso, aCono, aMuro, aVen, aCup, vol, lAro, T, empuje, anc, nAnc, q, perV, NM, volMad: suma(piezas, p => p.n * p.l * (p.s == 'LK' ? Alis : b * alto(p.s))) };
 }
 export type Modelo = ReturnType<typeof modelo>;
 
@@ -134,6 +139,7 @@ export function materiales(S: Estado, M: Modelo): Grupo[] {
   a = G2('Corona, cable y uniones'); a('aro', `Corona laminada de Ø ${f(S.dAro)} m, ${S.bAro} × ${S.hAro} mm`, 1, 'un', `Con ${M.n} cajas para los cabios. Terciado marino en capas encoladas o acero`); a('cup', `Cúpula de policarbonato para corona de Ø ${f(S.dAro)} m`, 1, 'un', 'Que se pueda abrir para ventilar'); a('cab', `Cable de acero galvanizado 7×19 de ${S.cable} mm`, (Math.PI * S.D + 1) * 1.05, 'm', 'Con funda plástica, para no cortar la lona'); a('ten', `Tensor y sujetacables para cable de ${S.cable} mm`, 1, 'juego', 'Un tensor, dos guardacabos y seis sujetacables'); a('rem', 'Remache o perno de 5 mm con golillas para reja', M.nLis * M.cruces / 2 * 1.1, 'un', 'Uno por cruce'); a('per', 'Tornillo de 8 mm de cabio a corona', M.n * 2, 'un'); a('flj', 'Fleje galvanizado de muro a plataforma', M.nAnc, 'un', `Uno bajo cada cabio. Debe resistir ${f(Math.max(.3, M.anc), 1)} kN`);
   a = G2('Cubierta'); a('lot', CUB[S.cub].n, (M.aCono * 1.15 + M.aMuro * 1.1 + Math.PI * S.D * .3) * k, 'm²', `Techo ${f(M.aCono, 1)} m², muro ${f(M.aMuro, 1)} m², faldón y costuras`); if (S.ais != 'no') a('ais', `${AIS[S.ais].n} de ${S.eAis} mm`, (M.aCono + M.aMuro - M.aVen) * 1.08, 'm²', S.ais == 'reflec' ? 'Necesita aire al menos por un lado' : 'Déjalo respirar: sin plástico por fuera'); a('for', 'Tela interior de algodón', (M.aCono + (S.forr == 'estera' ? 0 : M.aMuro)) * 1.1, 'm²', S.forr == 'estera' ? 'Forro del techo' : 'Forro a la vista'); a('esq2', 'Estera de quila o colihue partido, tejida', S.forr == 'estera' ? (M.aMuro - M.aVen) * 1.1 : 0, 'm²', 'Entre la reja y el aislamiento, amarrada a los cruces'); a('cue', 'Cuerda o cinta de 25 mm para amarre', Math.PI * S.D * 4, 'm', 'Tres vueltas de muro y amarres del techo'); a('ojal', 'Ojetillo de bronce de 12 mm', Math.PI * S.D / .25 * 2, 'un', 'Cada 25 cm');
   a = G2('Aberturas'); a(`puerta-${S.pw}-${S.ph}`, `Puerta exterior de ${f(S.pw)} × ${f(S.ph)} m`, 1, 'un'); a('vent', `Ventana de PVC cristal con cierre de ${f(VEN.w)} × ${f(VEN.h)} m`, S.nVen, 'un', 'Con mosquitero y tapa de lona'); a('faj', 'Lona reforzada y chapa para paso de cañón de estufa', 1, 'un', 'Por el muro o el techo, con la distancia que pide el fabricante');
+  if (M.dis.tab.length) { a = G2('Tabiques'); compraTab(a, M.dis, k) }
   a = G2('Fijaciones (estimado)'); a('clv', 'Clavo estructural', M.aPiso * .35 + M.volMad * 5, 'kg'); a('torn', 'Tornillo para piso y revestimiento', M.aPiso * 28, 'un');
   return g.filter(x => x.i.length);
 }
@@ -141,6 +147,7 @@ export function materiales(S: Estado, M: Modelo): Grupo[] {
 export function corrige(S0: Estado): Estado {
   const S = clon(S0), hay = (k: string) => (S.disp[k] ?? []).length > 0, sube = (k: 'secCab' | 'secPiso' | 'secMae') => { const n = SECS.slice(SECS.indexOf(S[k]) + 1).find(hay); if (!n) return false; S[k] = n; return true };
   if (S.ais == 'no') { S.ais = 'fieltro'; S.eAis = DEF.eAis } if (S.ph > S.hm - .12) S.hm = red(S.ph + .12); if (S.pend < 20) S.pend = 25; while (S.nVen && modelo(S, true).av.some(a => /Las ventanas no dejan/.test(a.t))) S.nVen--;
+  ajustaDis(S, S.D / 2 - .04, d => divide({ ...S, ...d }).av);
   for (let i = 0; i < 120; i++) {
     const M = modelo(S, true), u = (id: string) => M.rev.find(r => r.id == id)?.u ?? 0; let c = false; const pon = (x: boolean) => { c = x || c }, baja = (k: 'sepC' | 'sepPiso' | 'sepPil', m: number, d: number) => { if (S[k] - d < m - 1e-9) return false; S[k] = red(S[k] - d); return true };
     if (M.av.some(a => /Con esta nieve/.test(a.t))) { S.col = 4; c = true }

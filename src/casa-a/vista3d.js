@@ -1,4 +1,6 @@
 /** Casa en A: vista 3D y etapas de armado. */
+import {amuebla,caja as caja0,caras as carasM} from '../comun/muebles';
+import {TUBO,anota,calorEn,tubos} from '../comun/calor3d';
 import { COLOR_INT } from '../comun/interior';
 import { pinta } from '../comun/tres';
 import { f } from '../comun/util';
@@ -68,8 +70,12 @@ export function arma3D(modo){
     pon(1.6,1.6);for(const s of [-1,1]){const n=6;for(let i=0;i<n;i++){const y0=e+(L-2*e)*i/n,y1=e+(L-2*e)*(i+1)/n;cara([[s*wi,y0,0],[s*wi,y1,0],[0,y1,Hi],[0,y0,Hi]],cT,[-s*m.sin,0,-m.cos])}}
     for(const [c,y,d] of [['F',e,1],['P',L-e,-1]]){pon(1.6,1.6);cara([[-wi,y,0],[wi,y,0],[0,y,Hi]],cI,[0,d,0]);pon(1.7,1.7);S.vanos.filter(v=>v.c==c).forEach(v=>{for(const [k,q,co] of [[.05,.005,B],[0,.01,v.t=='puerta'&&v.w<1.4?[150,98,56]:V]]){const b=v.z>0?k:0;cara([[v.x-v.w/2-k,y+d*q,v.z-b],[v.x+v.w/2+k,y+d*q,v.z-b],[v.x+v.w/2+k,y+d*q,v.z+v.h+k],[v.x-v.w/2-k,y+d*q,v.z+v.h+k]],co,[0,d,0]).enc=1+q*100}})}
     m.clar.forEach(c=>{const s=c.lado=='D'?1:-1,k=m.d+.01,P=(u,y)=>[s*(W/2-u*m.cos-k*m.sin),y,u*m.sin-k*m.cos];cara([P(c.u0,c.y-c.w/2),P(c.u0,c.y+c.w/2),P(c.u1,c.y+c.w/2),P(c.u1,c.y-c.w/2)],V,[-s*m.sin,0,-m.cos])});
+    // calefacción elegida: se ubica primero y los muebles de ejemplo le dejan el lugar
+    const cal=calorEn('A'),yf=m.zonas?yz-t/2:L-e,pasos=[...S.vanos.filter(v=>v.t=='puerta').map(v=>({x0:v.x-v.w/2,x1:v.x+v.w/2,y0:v.c=='F'?0:L-.9,y1:v.c=='F'?e+.9:L})),...(m.zonas?[{x0:m.xdiv-.95,x1:m.xdiv+.95,y0:yf-.8,y1:yf}]:[]),...(m.La?[{x0:S.xEsc-m.anEsc/2-.05,x1:S.xEsc+m.anEsc/2+.05,y0:m.yTop-m.run-.5,y1:m.yTop+.1}]:[])],
+      hu=S.vanos.filter(v=>v.t!='puerta'&&(v.c=='F'||!m.zonas)).map(v=>({lado:v.c,a:v.x-v.w/2,b:v.x+v.w/2,z:v.z})),pz=cal.p.length?amuebla({x0:-wi,x1:wi,y0:e,y1:yf},cal.p,{pasos,huecos:hu,puerta:[0,0],techo:(x,y)=>m.La&&y>m.yAlt-.1?Math.min(m.zbAlt,m.altInt(x)):m.altInt(x)}):[],puestas=pz.filter(q=>q.s!='bomba').map(q=>caja0(q));anota(cal,pz);
+    if(cal.losa)tubos({x0:-wi,x1:wi,y0:e,y1:L-e},cal.losa,.01).forEach(q=>out.push({...q,col:TUBO,w:.02,ni:1.45,tras:1.45}));pon(2.6,2);carasM(pz).forEach(q=>cara(q.p,q.col,q.n));
     // un mueble no pasa del techo inclinado
-    const mu=(x,yt,w,d,h,co,z=0)=>{const x1=x+w,al=Math.min(m.altInt(x),m.altInt(x1))-.02;if(al-z>.12&&w>0)caja(x,x1,yt-d,yt,z,Math.min(h,al),co)};
+    const mu=(x,yt,w,d,h,co,z=0)=>{const x1=x+w,al=Math.min(m.altInt(x),m.altInt(x1))-.02;if(al-z>.12&&w>0&&!puestas.some(q=>x<q.x1&&x1>q.x0&&yt-d<q.y1&&yt>q.y0))caja(x,x1,yt-d,yt,z,Math.min(h,al),co)};
     if(m.zonas){const xd=m.xdiv,cb=COLOR_INT[S.rtab],yb=L-e-.03;pon(2,2.6);
       const sx=xd-t/2-.82;mu(sx,yb,.8,.8,.08,[190,214,224]);const xi=Math.max(-wi+.62,sx-.35);if(sx-xi>.25)mu(xi-.19,yb,.38,.62,.42,B);if(m.Dz>1.7)mu(xi-.28,yz+t/2+.44,.5,.4,.85,[244,246,246]);
       if(S.dist=='dorm'){const lb=1.9,wb=1.4,xb=wi-.3-lb;if(xb>xd+.15&&m.Dz>1.8){const yt=L-e-Math.max(.05,(m.Dz-e-wb)/2-.15);mu(xb,yt,lb,wb,.45,[236,236,232]);mu(xb+lb*.79,yt-.1,lb*.16,wb-.2,.56,B)}}

@@ -8,6 +8,7 @@ import * as R from '../recta/modelo';
 import * as Y from '../yurta/modelo';
 import { CLAVE, Casa } from '../confort/casas';
 import { G, guardada } from '../huerta/datos';
+import { NAT } from '../comun/natural';
 import { obraCalor } from '../calor/datos';
 import { CAM, DIAS, Datos, Est, Hu, LIM, aDia, aISO } from './calculo';
 /** Apoyos, losa y pesos según la calculadora de cada casa. */
@@ -16,9 +17,9 @@ export function base(k: string, S0: any): Partial<Datos> {
   if (k == 'C') { const M = (C as any).modelo((C as any).completa(S0), true); return { apoyos: M.ap.length, losa: M.losa ? M.aLo : 0, kg: M.cg.casa - suma(M.mods, (m: any) => m.T.tara), kgF: M.cg.fund, cont: M.mods.length } }
   if (k == 'D') { const S = D.completa(S0), M = D.modelo(S), n = M.plat ? M.plat.pil.length : M.dado ? M.g.base.length : 0; return { apoyos: n, losa: M.losa?.area ?? 0, kg: M.casa, kgF: M.losa ? M.losa.vol * 2400 : M.pil ? M.pil.kg * n : (M.dado?.kg ?? 0) * n } }
   if (k == 'Y') { const M = Y.modelo(Y.completa(S0), true); return { apoyos: M.npil, kg: M.res.casa, kgF: M.res.fund } }
-  const M = R.modelo(R.completa(S0), true); return { apoyos: M.rue || M.losa ? 0 : M.arb ? M.arboles.length + M.npil : M.npil, losa: M.losa ? (M.W * (M.L + M.T)) : 0, kg: M.res.casa, kgF: M.res.fund };
+  const M = R.modelo(R.completa(S0), true); return { apoyos: M.rue || M.losa ? 0 : M.arb ? M.arboles.length + M.npil : M.npil, losa: M.losa ? M.lo!.area : 0, kg: M.res.casa - (M.nat && NAT[M.nat.k].sitio ? M.nat.kg : 0), kgF: M.res.fund, ...(M.nat ? { nat: { n: M.nat.n, q: M.nat.ext, r: NAT[M.nat.k].hh, tapa: M.nat.tapa } } : {}) }; // la tierra sale del terreno: no viaja
 }
-export const deCasa = (k: string, c: Casa, b: Partial<Datos> = {}): Datos => { const s = (t: string) => c.sup.filter(x => x.t == t), v = suma(c.sup, x => x.vid + x.pta); return { k, n: c.n, tipo: c.tipo, piso: c.piso, muro: Math.max(0, suma(s('muro'), x => x.area - x.vid - x.pta)), techo: Math.max(0, suma(s('techo'), x => x.area - x.vid)), vanos: v, banos: c.banos, dorm: c.dorm, apoyos: Math.max(6, Math.ceil(c.piso / 3)), losa: 0, kg: c.piso * 180, kgF: c.piso * 90, ...b } };
+export const deCasa = (k: string, c: Casa, b: Partial<Datos> = {}): Datos => { const s = (t: string) => c.sup.filter(x => x.t == t), v = suma(c.sup, x => x.vid + x.pta); return { k, n: c.n, tipo: c.tipo, ...(c.tab ? { tab: c.tab } : {}), piso: c.piso, muro: Math.max(0, suma(s('muro'), x => x.area - x.vid - x.pta)), techo: Math.max(0, suma(s('techo'), x => x.area - x.vid)), vanos: v, banos: c.banos, dorm: c.dorm, apoyos: Math.max(6, Math.ceil(c.piso / 3)), losa: 0, kg: c.piso * 180, kgF: c.piso * 90, ...b } };
 export function obras(): Record<string, Datos> {
   const o: Record<string, Datos> = {}, g = G; for (const k in g) try { o[k] = deCasa(k, g[k], base(k, lee(CLAVE[k]).S)) } catch { /* proyecto de otra versión */ }
   const s = lee('escala')?.S; if (s) try { const S = E.completa(s), M = E.modelo(S, true); o.E = { k: 'E', n: S.nombre, tipo: 'Escalera o terraza', piso: 0, muro: 0, techo: 0, vanos: 0, banos: 0, dorm: 0, apoyos: M.npil, losa: 0, kg: M.res.casa, kgF: M.res.fund, ter: M.aTer, pel: M.nC, bar: M.lBar } } catch { /* proyecto de otra versión */ }

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { coordenadas, lee as leeSitios } from '../src/lugar/buscador';
-import { Malla, P, aBorde, aLocal, aMapa, altura, area, buscar, caida, cerco, dentro, ejes, esquinas, gradiente, horasSol, horizonte, horizonteLejano, mancha, mejorFrente, perimetro, rayo, revisa, rumbo, separados, solCasa, ubica } from '../src/lugar/calculo';
+import { Malla, P, aBorde, aLocal, aMapa, altura, area, buscar, caida, cerco, dentro, ejes, entra, esquinas, gradiente, horasSol, horizonte, horizonteLejano, delante, luz, mancha, manchas, mejorFrente, sombraLado, perimetro, rayo, revisa, rumbo, separados, solCasa, ubica } from '../src/lugar/calculo';
 import { largoDia, radiacion, sol } from '../src/confort/calculo';
 const Q: P[] = [[0, 0], [100, 0], [100, 80], [0, 80]], cero = Array(72).fill(0), nada = () => 0, malla = (z: (x: number, y: number) => number): Malla => { const n = 61, paso = 6, x0 = -130, y0 = -140; return { n, paso, x0, y0, z: Array.from({ length: n * n }, (_, k) => z(x0 + k % n * paso, y0 + Math.floor(k / n) * paso)) } };
 it('deslinde a mano', () => {
@@ -43,4 +43,11 @@ it('buscador de lugares', () => {
   expect(coordenadas('-39.3012, -71.9034')).toEqual([-39.3012, -71.9034]); expect(coordenadas('(-39.3 -71.9)')).toEqual([-39.3, -71.9]); expect(coordenadas('Ruta 199')).toBeNull(); expect(coordenadas('95, 10')).toBeNull();
   const f = (p: object, c = [-71.7, -39.1]) => ({ properties: p, geometry: { coordinates: c } }), r = leeSitios({ features: [f({ name: 'Lago Caburgua', osm_key: 'natural', osm_value: 'lake', city: 'Pucón', state: 'Araucanía', extent: [-71.8, -39.05, -71.7, -39.2] }), f({ name: 'Lago Caburgua', osm_key: 'natural', osm_value: 'lake', city: 'Pucón', state: 'Araucanía' }), f({}), { x: 1 }, f({ name: 'X' }, [])] });
   expect(r).toHaveLength(1); expect(r[0].det).toBe('Lago, Pucón, Araucanía'); expect(r[0].caja).toEqual([-39.2, -71.8, -39.05, -71.7]); expect(leeSitios(null)).toEqual([]);
+});
+it('alero: tapa el sol alto y deja el bajo; la cuenta da lo mismo que a mano', () => {
+  const w = { x: 0, y: 0, n: [0, -1] as P, w: 1, z: 1, h: 1 }, al: [number, number, number][] = [[-20, .1, 2.1], [20, .1, 2.1], [20, -.7, 2.1], [-20, -.7, 2.1]], t = delante(w, [al]), s = (g: number): [number, number, number] => [0, -Math.cos(g * Math.PI / 180), Math.sin(g * Math.PI / 180)]; expect(t.length).toBe(2); expect(delante(w, [[[0, .2, 0], [1, .2, 0], [1, .2, 3]]])).toEqual([]);
+  for (const g of [10, 30, 45, 55, 75]) expect(luz(w, s(g), t, 2, 400)).toBeCloseTo(1 - Math.min(1, Math.max(0, (.6 * Math.tan(g * Math.PI / 180) - .1))), 1); expect(luz(w, s(80), t)).toBe(0);
+  const area = (l: P[][]) => l.reduce((a, q) => a + Math.abs(q.reduce((x, p, i) => { const r = q[(i + 1) % q.length]; return x + p[0] * r[1] - r[0] * p[1] }, 0)) / 2, 0), caja: [number, number, number, number] = [-3, 3, 0, 9], libre = area(manchas(w, s(40), caja)); expect(area(manchas(w, s(40), caja, t))).toBeCloseTo(libre * luz(w, s(40), t, 2, 400), 1);
+  expect(area(manchas(w, s(20), caja, [], [{ a: [-3, 20], b: [3, 20], h: 2.4 }]))).toBeCloseTo(area(manchas(w, s(20), caja)), 5); expect(area(manchas(w, s(20), caja, [], [{ a: [-3, 1], b: [3, 1], h: 2.4 }]))).toBe(0); expect(area(manchas(w, s(20), caja, [], [{ a: [0, 1], b: [3, 1], h: 2.4 }]))).toBeCloseTo(area(manchas(w, s(20), caja)) / 2, 0);
+  const L = sombraLado([w], [al]), f = L(0)!; expect(L(90)).toBeUndefined(); expect(f(0, 75)).toBeLessThan(f(0, 30)); const sup = [{ t: 'muro' as const, az: 0, inc: 90, area: 9, vid: 1, pta: 0 }], e = (d: number, l?: typeof L) => entra(sup, -39.3, d, 0, nada, .75, l); expect(e(172, L) / e(172)).toBeGreaterThan(e(355, L) / e(355)); expect(e(355, L)).toBeLessThan(e(355));
 });

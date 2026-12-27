@@ -6,6 +6,7 @@ import { Grupo, adopta, mezcla, ponPrecio, precio, relee, todos } from './precio
 import type { Lateral } from './lateral';
 import { CARGAS, Cargas, copiaCargas, distinto, ponTerreno, terreno } from './terreno';
 import { SUELOS } from './suelo';
+import { olvidaCalor, textoCalor } from './calor3d';
 import { comparte, recibe } from './compartir';
 import { BDEF, Costos, EXTRAS, costos } from './presupuesto';
 import { cant } from './cantidad';
@@ -85,7 +86,7 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
 
   /* ---- 3D ---- */
   const pinta3D = () => o.pinta($<HTMLCanvasElement>('#lienzo'), caras, o.S().cotas), pintaGuia = () => o.pinta($<HTMLCanvasElement>('#lienzo2'), carasG, false);
-  const vista = () => { caras = o.escena(o.capa()); pinta3D() };
+  const vista = () => { olvidaCalor(); caras = o.escena(o.capa()); const t = String(o.capa()).startsWith('dentro') ? textoCalor() : ''; let e = document.getElementById('calor3'); if (t && !e) { e = document.createElement('p'); e.id = 'calor3'; e.className = 'nota'; $('#lienzo').after(e) } if (e) { e.textContent = t; e.hidden = !t } pinta3D() };
 
   /* ---- materiales y costos ---- */
   /** La lista se calcula solo si algo cambió desde la última vez. */

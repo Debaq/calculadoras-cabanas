@@ -1,4 +1,5 @@
 /** Domo geodésico: formulario, ventanas, resumen y guía. */
+import { DISTR, guiaTab } from '../comun/redonda';
 import '../comun/estilo.css';
 import './domo.css';
 import { $, $$, clon, f, fp } from '../comun/util';
@@ -24,6 +25,7 @@ const FORM: Sec[] = [
   { t: 'Tamaño y forma', abierto: true, res: () => `Ø ${f(S.D)} m, ${f(M.H)} m de alto, frecuencia ${S.V}`, c: () => [
     ['D', 'Diámetro de la base', 3, 16, .1, true], ['V', 'Frecuencia (más alta: barras más cortas y más piezas)', () => [[2, '2, simple'], [3, '3, intermedia'], [4, '4, fina']]], ['K', 'Cuánto de la esfera se usa', () => CORTES[S.V]], ['muro', 'Muro de arranque (0 = sin muro)', 0, 2, .05, true]] },
   { t: 'Puerta y vidrios', res: () => `Puerta de ${f(S.pw)} × ${f(S.ph)} m`, c: () => [['pw', 'Ancho de la puerta', .6, 3, .05], ['ph', 'Alto de la puerta', 1.8, 2.6, .05], ['vidrio', 'Material de las ventanas', () => [['pvc', 'PVC transparente'], ['poli', 'Policarbonato'], ['dvh', 'Vidrio doble laminado']]], ['hm', 'Altura mínima para contar área útil', 1.2, 2.2, .05]] },
+  { t: 'Distribución', res: () => S.fund == 'dados' ? 'Necesita piso' : DISTR[S.dist], c: () => S.fund == 'dados' ? [] : [['dist', 'Distribución', () => Object.entries(DISTR)], ...(S.dist != 'libre' ? [['Dz', 'Fondo de la zona de atrás', 1.2, 5, .1], ['wb', 'Ancho del baño', 1.2, 3, .1]] as Campo[] : [])] },
   { t: 'Barras y nodos', res: () => `${M.g.barras.length} de ${NOM(S.sec)}`, c: () => [['sec', 'Barras', () => [...TUBOS.map(t => [t.k, `Tubo ${t.n}`] as [string, string]), ...['2x4', '2x6', '2x8'].map(k => [k, `Madera ${k}`] as [string, string])]],
     ...(esT(S.sec) ? [['perno', 'Perno de cada nodo', () => [[10, '10 mm'], [12, '12 mm'], [16, '16 mm'], [20, '20 mm']]], ['Fy', 'Fluencia del acero (MPa)', 180, 420, 5]] as Campo[] : [['hub', 'Retiro del conector en cada extremo (m)', 0, .15, .001]] as Campo[]), ['std', 'Medida real de la madera', op(STD)], ['secMuro', 'Madera del muro', mad(['2x4', '2x6'])], ...(S.muro > 0 ? [['clav', 'Clavos del tablero del muro', () => CLAV] as Campo] : [])] },
   { t: 'Cubierta, aislamiento e interior', abierto: true, res: () => `${CUB[S.cub].n}. ${AISL[S.ais].n}`, c: () => [['cub', 'Cubierta', op(CUB)], ['ais', 'Aislamiento', op(AISL)], ...(AISL[S.ais].l ? [['eAis', 'Espesor del aislamiento (m)', .03, .25, .01] as Campo] : []), ['forro', 'Revestimiento interior', () => [[1, 'Tabla o tela'], [2, 'Varas de quila o colihue'], [0, 'Sin revestimiento']]]] },
@@ -37,7 +39,7 @@ const val = (k: string) => (S as unknown as Record<string, string | number>)[k],
 const NUMSEL = new Set(['V', 'K', 'perno', 'forro']);
 const armaForm = () => formulario(FORM, g => g.disp ? `<p class="nota">Marca los largos que puedes conseguir, en metros.</p>${largosHTML('T', 'Tubo', S.disp.T ?? [], [3, 6])}${SECS.map(k => largosHTML(k, k, S.disp[k] ?? [], [2.4, 3.2, 4, 4.8, 6])).join('')}` : g.c!().map(c => campoHTML(c, val(c[0]))).join(''));
 function modelosHTML() {
-  $('#modelos').innerHTML = MODELOS.map(m => { const d = { ...DEF, ...m.s }, r = d.D * 2.3, h = d.muro * 4.6, ig = d.D == S.D && d.V == S.V && d.K == S.K && d.muro == S.muro && d.cub == S.cub, e = d.K / d.V / 1.5, al = r * e; return `<button data-mo="${m.id}" aria-pressed="${ig}"><svg viewBox="-32 -34 64 36" aria-hidden="true"><path d="M${-r} 0V${-h}C${-r} ${-h - al * 1.33} ${r} ${-h - al * 1.33} ${r} ${-h}V0Z" fill="#c3d36a" stroke="#25294a" stroke-width="2" stroke-linejoin="round"/>${h ? `<path d="M${-r} ${-h}H${r}" stroke="#25294a" stroke-width="1.5"/>` : ''}</svg>${m.n}<small>Ø ${d.D} m, ${m.d.toLowerCase()}</small></button>` }).join('');
+  $('#modelos').innerHTML = MODELOS.map(m => { const d = { ...DEF, ...m.s }, r = d.D * 2.3, h = d.muro * 4.6, ig = d.D == S.D && d.V == S.V && d.K == S.K && d.muro == S.muro && d.cub == S.cub && d.dist == S.dist, e = d.K / d.V / 1.5, al = r * e; return `<button data-mo="${m.id}" aria-pressed="${ig}"><svg viewBox="-32 -34 64 36" aria-hidden="true"><path d="M${-r} 0V${-h}C${-r} ${-h - al * 1.33} ${r} ${-h - al * 1.33} ${r} ${-h}V0Z" fill="#c3d36a" stroke="#25294a" stroke-width="2" stroke-linejoin="round"/>${h ? `<path d="M${-r} ${-h}H${r}" stroke="#25294a" stroke-width="1.5"/>` : ''}</svg>${m.n}<small>Ø ${d.D} m, ${m.d.toLowerCase()}</small></button>` }).join('');
 }
 function ventanasHTML() {
   const m = M.g, q = mapa(m), pts = m.nodos.map(n => q(n.p)), r = Math.max(...pts.map(p => Math.hypot(...p))), s = $<SVGSVGElement>('#edvent'), foco = (document.activeElement as HTMLElement)?.dataset?.cara;
@@ -78,10 +80,11 @@ function guia(mat: Grupo[]): Etapa[] {
   for (let k = 0; k <= F; k++) { // fila base y luego cada nivel hacia arriba
     if (!k) g.push({ t: 'Anillo de base', p: [`Corta y marca todas las barras con su letra: ${m.tb.map(t => `${t.n} ${t.id}`).join(', ')}.`, `Fija el anillo de base: ${cuenta(b => b.base)}.`, 'Compara el orden con el mapa de armado.'], ojo: tubo ? 'Presenta los pernos sin apretar: la cúpula necesita juego hasta cerrar.' : 'Deja los conectores sin apretar del todo hasta cerrar la cúpula.', pz: /^Barra/, mat: ['per', 'hub', 'hubb', 'pern'] });
     else if (k < F) { const sel = cuenta(b => !b.base && b.nivel == F - k + 1); if (sel) g.push({ t: `Fila ${k}`, p: [`Coloca ${sel}.`, k == 1 ? 'Arma primero los triángulos apoyados en la base y une sus puntas con las barras horizontales.' : 'Une los triángulos de esta fila y cierra el anillo antes de subir.', 'Usa puntales provisorios donde la fila se incline hacia dentro.'], pz: null, mat: [] }) }
-    else g.push({ t: 'Cierre y puerta', p: [`Coloca las últimas barras: ${cuenta(b => b.nivel <= 1)}.`, 'Aprieta todos los nodos desde la base hacia arriba.', `Instala el marco de la puerta y su portal, y después corta las ${M.cortadas} barras marcadas.`], ojo: 'No cortes ninguna barra antes de que el marco esté fijo al piso y a los nodos vecinos.', pz: /puerta|portal/, mat: ['pta', 'portal'] });
+    else g.push({ t: 'Cierre y puerta', p: [`Coloca las últimas barras: ${cuenta(b => b.nivel <= 1)}.`, 'Aprieta todos los nodos desde la base hacia arriba.', `Instala el marco de la puerta y su portal, y después corta las ${M.cortadas} barras marcadas.`], ojo: 'No cortes ninguna barra antes de que el marco esté fijo al piso y a los nodos vecinos.', pz: /puerta(?! interior)|portal/, mat: ['pta', 'portal'] });
   }
   const t = S.cub == 'membrana'; g.push({ t: 'Cubierta', p: t ? ['Protege cada nodo con una tapa de goma.', 'Sube la membrana doblada con cuerdas por ambos lados y céntrala.', 'Tensa el borde inferior de forma pareja, alternando lados opuestos.'] : [`Corta ${m.tc.length} tipos de triángulo con las plantillas y numéralos.`, 'Instala desde abajo hacia arriba, con 3 mm de separación entre bordes.', S.cub == 'poli' ? 'Sella todas las juntas y deja los canales del panel hacia abajo.' : 'Coloca la membrana desde abajo y luego la cubierta, con cada fila montada sobre la anterior.'], ojo: 'Trabaja sin viento y con arnés.', pz: null, mat: ['pvc', 'osb', 'polic', 'mem', 'tej', 'tejm', 'cinta'] });
   g.push({ t: 'Ventanas e interior', p: [...(S.forro == 2 ? ['Pon las varas de quila por triángulo, paralelas a un lado, y fíjalas con amarras o tornillos finos.'] : []), M.vent.size ? `Instala las ${M.vent.size} ventanas y sella su perímetro.` : 'Agrega al menos una abertura alta y una baja para ventilar.', S.ais == 'no' ? 'Revisa filtraciones con agua antes de ocupar.' : 'Revisa filtraciones con agua y después instala el aislamiento.', S.forro ? 'Termina con el revestimiento interior y el piso.' : 'Termina el piso.'], pz: null, mat: ['sello', 'aire', 'aila', 'aipu', 'rev', 'forro', 'quin', 'coli', 'pis'] });
+  if (M.dis.tab.length) { const x = guiaTab(M.dis); g.push({ t: 'Tabiques', p: x.p, pz: /tabique|puerta interior/, mat: x.m }) }
   return g.map((e, i) => {
     const ag = new Map<string, number>(); if (e.pz) M.piezas.filter(p => e.pz!.test(p.nom)).forEach(p => { const k = `${p.nom}, ${f(p.l, 3)} m`; ag.set(k, (ag.get(k) ?? 0) + p.n) });
     return { n: i + 1, t: e.t, p: e.p, ojo: e.ojo, zz: [...ag].map(([k, n]) => [k, String(n)] as [string, string]), ii: deLista(mat, e.mat) };
@@ -94,7 +97,7 @@ const campos = () => FORM.flatMap(g => g.c?.() ?? []), LIM = (k: string) => camp
 function sana(x: Partial<Estado>): Estado {
   const base = S, n = clon(DEF); S = n; const nu = (v: unknown, a: number, b: number, d: number) => typeof v == 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d, src = x as Record<string, unknown>;
   try {
-    for (const k of ['V', 'sec', 'cub', 'ais', 'fund', 'K']) { const c = LIM(k)!, o = (c[2] as () => Op)(); if (o.some(q => q[0] === src[k])) pon(k, src[k] as string); else if (k == 'K') n.K = CORTES[n.V][0][0] }
+    for (const k of ['V', 'sec', 'cub', 'ais', 'fund', 'K', 'dist']) { const c = LIM(k)!, o = (c[2] as () => Op)(); if (o.some(q => q[0] === src[k])) pon(k, src[k] as string); else if (k == 'K') n.K = CORTES[n.V][0][0] }
     FORM.flatMap(g => g.c?.() ?? []).forEach(c => { const k = c[0]; if (typeof c[2] == 'number') pon(k, nu(src[k], c[2], c[3]!, val(k) as number)); else if (c[2]().some(q => q[0] === src[k])) pon(k, src[k] as string) });
     n.nombre = String(x.nombre ?? n.nombre).slice(0, 60); n.vent = (Array.isArray(x.vent) ? x.vent : []).slice(0, 200).map(v => ({ a: nu(v?.a, -7, 7, 0), p: nu(v?.p, 0, 3.2, 0) }));
     for (const k in n.disp) if (Array.isArray(x.disp?.[k])) n.disp[k] = x.disp![k].filter(v => typeof v == 'number' && v >= 1 && v <= 15).slice(0, 12); return n;
@@ -116,7 +119,7 @@ const app = calculadora<Estado, Modelo>({
   sinArreglo: 'Los avisos que quedan dependen de cambiar el tamaño, la puerta o los largos disponibles.',
   modelos(id) { const m = MODELOS.find(x => x.id == id)!; return { S: desdeModelo(m.s), tit: `Modelo ${m.n} cargado.` } }
 });
-const REHACE = new Set(['V', 'fund', 'ais', 'sec', 'cub']); // campos que cambian qué otros campos se muestran
+const REHACE = new Set(['V', 'fund', 'ais', 'sec', 'cub', 'dist']); // campos que cambian qué otros campos se muestran
 $('#form').addEventListener('input', e => {
   const t = e.target as HTMLInputElement, k = t.dataset.k; if (!k) return;
   if (t.tagName == 'SELECT') { pon(k, NUMSEL.has(k) ? +t.value : t.value); if (k == 'V') { const c = CORTES[S.V].map(x => x[0]); if (!c.includes(S.K)) S.K = c[c.length > 1 ? 1 : 0] } if (REHACE.has(k)) { M = modelo(S); app.armaForm() } }

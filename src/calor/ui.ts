@@ -8,7 +8,7 @@ import { busca } from '../huerta/clima';
 import { bajaSol } from './clima';
 import { CLAVE } from '../confort/casas';
 import { DM, EST, Efe, LIM, MASA, MES, NMES, NOM, OTR, Res, SOL, Sis, Sol, TIE, anual, avisos, calcula, lena, noCabe } from './calculo';
-import { ENTERO, G, ambiente, casaDe, rumboDe, sano, tam } from './datos';
+import { dentro, ENTERO, G, ambiente, casaDe, rumboDe, sano, tam } from './datos';
 import { corte } from './dibujos';
 import { FTE, FUENTES, ficha, materiales } from './fichas';
 let S = sano(lee('calor')), R: Res, bajando = false, imprime = false;
@@ -50,7 +50,7 @@ function render(todo = false) {
   $('#casares').textContent = `${f(K.piso, 0)} m², ${R.muro ? `muro al ${rumbo(R.muro.az)} con ${f(R.muro.libre, 0)} m² libres` : 'sin muro recto al sol'}`; $('#solres').textContent = `${f(S.a, 1)} m² de vidrio`;
   $('#resumen').innerHTML = [[`${f(R.kWp, 1)} kW`, 'pide el día más frío'], [`${fp(anual(R.bS))} kWh`, 'faltan al año'], [`${fp(lena(anual(R.bS)))} kg`, 'de leña seca al año']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join(''); $('#avisos').innerHTML = avisos(S, R).map(t => `<li class="aviso">${t}</li>`).join('');
   const imp = (G: object, k: Sis) => { const l = S.hace.filter(s => s in G); return (l.length ? l : S.hace.length ? [] : [k]).map(s => fichaHTML(s)).join('') };
-  if (hay('balance')) balanceHTML(); if (hay('solar')) $('#solarc').innerHTML = todo ? imp(SOL, S.sol) : fichaHTML(S.sol); if (hay('estufas')) $('#estufasc').innerHTML = todo ? imp(EST, S.est) : fichaHTML(S.est); if (hay('otros')) $('#otrosc').innerHTML = todo ? imp(OTR, S.otr) : fichaHTML(S.otr); if (hay('compras')) comprasHTML(); $('#otrres').textContent = `Tubo de ${f(S.tl, 0)} m, suelo: ${TIE[S.tie].n.toLowerCase()}`; graba('calor', { ...S, tam: tam(S, R) });
+  if (hay('balance')) balanceHTML(); if (hay('solar')) $('#solarc').innerHTML = todo ? imp(SOL, S.sol) : fichaHTML(S.sol); if (hay('estufas')) $('#estufasc').innerHTML = todo ? imp(EST, S.est) : fichaHTML(S.est); if (hay('otros')) $('#otrosc').innerHTML = todo ? imp(OTR, S.otr) : fichaHTML(S.otr); if (hay('compras')) comprasHTML(); $('#otrres').textContent = `Tubo de ${f(S.tl, 0)} m, suelo: ${TIE[S.tie].n.toLowerCase()}`; graba('calor', { ...S, tam: tam(S, R), dentro: dentro(S, R) });
 }
 const ve = (t: string) => { $$('nav button').forEach(x => x.setAttribute('aria-selected', String(x.dataset.t == t))); $$('.panel').forEach(p => p.classList.toggle('activo', p.id == t)); render(); scrollTo(0, 0); $('.der').scrollTop = 0 };
 async function clima() {
@@ -58,7 +58,7 @@ async function clima() {
   try { const p = n ? await busca(n.replace(/\s*\(.*\)/, '')) : mio ? { lat: T.lat, lon: T.lon } : null; if (!p) toast(n ? 'No encuentro ese lugar' : 'Escribe tu comuna o dibuja tu terreno'); else { S.clima = await bajaSol(p.lat, p.lon, n || 'Tu terreno'); toast('Clima listo') } } catch { toast('No se pudo bajar. Revisa internet') } finally { bajando = false; render() }
 }
 document.addEventListener('input', e => {
-  const t = e.target as HTMLInputElement, d = t.dataset; if (d.n) { const v = num(t.value, LIM[d.n]); if (v !== null) { (S as any)[d.n] = ENTERO.includes(d.n) ? Math.round(v) : v; render() } } else if (d.m) { const v = num(t.value, [1.5, 40]); if (v !== null) { S.man[+d.m] = v; render() } } else if (t.id == 'lugar') { S.lugar = t.value.slice(0, 80); graba('calor', { ...S, tam: tam(S, R) }) }
+  const t = e.target as HTMLInputElement, d = t.dataset; if (d.n) { const v = num(t.value, LIM[d.n]); if (v !== null) { (S as any)[d.n] = ENTERO.includes(d.n) ? Math.round(v) : v; render() } } else if (d.m) { const v = num(t.value, [1.5, 40]); if (v !== null) { S.man[+d.m] = v; render() } } else if (t.id == 'lugar') { S.lugar = t.value.slice(0, 80); graba('calor', { ...S, tam: tam(S, R), dentro: dentro(S, R) }) }
   else if (d.precio) { const x = todos().find(x => x.id == d.precio); if (x) { ponPrecio(x, parseFloat(t.value), {}); total() } }
 });
 document.addEventListener('change', e => {

@@ -112,7 +112,7 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 - Buscador: `src/lugar/buscador.ts`. Photon (OpenStreetMap), con el centro del mapa redondeado a 0,1°; si falla, Open-Meteo. También acepta coordenadas.
 - Mapa: Leaflet con imágenes y nombres de Esri, o calles de OpenStreetMap. Alturas: Terrain Tiles de AWS, con un dato cada 30 m aproximadamente; quedan guardadas para usar sin internet. Las alturas medidas en las esquinas reemplazan a las del mapa.
 - Mejor lugar: pendiente 40 %, sol del día más corto 35 %, que no sea un bajo 15 % y cercanía al acceso 10 %. Los pesos son un supuesto.
-- Sol: hora solar y cielo despejado. Cuenta cerros hasta 7 km, lomas cercanas y, si se indican, árboles en el deslinde. No cuenta aleros ni tabiques.
+- Sol: hora solar y cielo despejado. Cuenta cerros hasta 7 km, lomas cercanas y, si se indican, árboles en el deslinde. La luz por las ventanas descuenta aleros, techo de la terraza y tabiques con sus puertas cerradas; en container y domo no cuenta aleros.
 - Distancias supuestas: generador a 6 m de la casa, torre de viento a su propia altura de la casa y del deslinde, fosa a 20 m del pozo.
 
 ## Casa de troncos
@@ -183,6 +183,33 @@ MIT. Ver `LICENSE`. Los resultados son de anteproyecto: la estructura definitiva
 - `src/comun/muebles.ts` ubica muebles de ejemplo contra los muros sin tapar puertas, pasos ni ventanas. Lo usan cabañas y yurta en la vista interior y en la planta. No entran a la lista de materiales.
 - Terrazas: `desn` y `bajaA` dan el alto de cada poste; el pie de la escalera cae donde está el suelo y desde ahí se reparten las contrahuellas. `h` se mide donde el terreno está más alto.
 - Fletes: `CARGA` en `src/obra/calculo.ts` da kg y m³ por unidad de huerta y calefacción. Son supuestos.
+
+## Materiales naturales
+
+- Muros gruesos en cabaña y tiny house sin ruedas: fardo de paja, adobe, tierra apisonada y piedra, en «Muros por fuera». Van por fuera del marco, sobre losa con borde más ancho y sobrecimiento de 30 cm, hasta el alto de los muros largos. Arriba sigue tabla.
+- El marco carga el techo. En un sismo cada muro grueso resiste a lo largo lo que él mismo pesa (25 kPa en tierra, 50 en piedra) y de través empuja al marco con la mitad de su peso.
+- Pesos (supuestos): fardo 110 kg/m³, adobe 1.700, tierra apisonada 2.000, piedra 2.400. Alto máximo 10 veces el espesor, amarras cada 60 cm y alero de 30 cm más que el muro (supuestos).
+- Fardos: 20 % de humedad como máximo y revoque de barro de 25 a 51 mm (IRC, apéndice de fardos).
+- Techo vivo en las casas rectangulares: 120 kg/m² mojado con 10 cm de sustrato (proveedores: 100 a 125), de 3° a 20°, con tablero de 18 mm sobre cámara ventilada. No cuenta como aislante.
+- En Clima y confort: adobe 0,8 W/mK, tierra apisonada 1,1, piedra 2,3, sustrato 1,0 y fardo 0,06 (supuestos). Por fuera del aislante guardan poco calor para el interior.
+- En los fletes no viaja la tierra del adobe ni la del tapial: sale del terreno.
+- Pruebas: `test/natural.test.ts` y `node test/natural.mjs URL carpeta`.
+
+## Muebles y altillos
+
+- `src/muebles`: `modelo.ts` (sin DOM), `planchas.ts` (cortes de tablero), `planos.ts`, `vista3d.ts` y `ui.ts`. Cada pieza es una caja con su medida real; de esa lista salen el 3D, los planos, los cortes y las compras. Se guarda en `muebles`.
+- Camarote según 16 CFR 1213: baranda 13 cm o más sobre el colchón, abertura de hasta 38 cm y cama de arriba desde los 6 años. Baranda del altillo de 0,95 m, OGUC 4.2.7.
+- Supuestos: 100 kg por persona, el doble al sentarse de golpe en largueros y viga central; en listones el colchón reparte la carga en 0,60 × 0,40 m; terciado de 6 MPa y 6.000 MPa; en repisas la flecha se duplica por carga permanente.
+- Pruebas: `test/mobiliario.test.ts` (ninguna pieza se mete en otra, nada flota, todo llega a los cortes) y `node test/muebles.mjs URL carpeta`.
+
+## Distribución de domo y yurta
+
+- `src/comun/redonda.ts` reparte baño y dormitorios al fondo del círculo. Un ambiente sirve si caben sus muebles. Los tabiques entran a materiales, cortes, peso, armado y organización de la obra.
+
+## Calefacción dentro de la casa
+
+- Calefacción natural guarda en `calor.dentro` las medidas de lo elegido. `src/comun/calor3d.ts` lo lee y `src/comun/muebles.ts` lo ubica primero, con la medida calculada; si no cabe, lo dice bajo el dibujo.
+- Prueba: `test/calor3d.test.ts` y `node test/calor3d.mjs URL carpeta`.
 
 ## Uniones
 

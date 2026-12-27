@@ -14,6 +14,9 @@ La app enseña cómo se construye. Cada cifra dice su origen y cada persona ve s
 - Costo real contra presupuesto: compras anotadas en Modo obra, cuánto va, cuánto falta y en cuánto terminaría.
 - Compartir por enlace o QR, y Cuidar la casa: qué revisar, cuándo y con recordatorios.
 - Muebles en el interior de cabañas y yurta, terrazas en pendiente, y fletes con huerta y calefacción.
+- Domo y yurta con baño, dormitorios y tabiques; sol por las ventanas con sombra de aleros y tabiques; calefacción elegida dentro del 3D y la planta.
+- Muebles y altillos: cama, camarote, mesón, mesa, banca, estante y altillo, con planos, cortes de madera y de plancha, y materiales.
+- Muros de fardo, adobe, tierra apisonada y piedra, y techo vivo.
 - Respaldo único, uso sin internet y actualización automática.
 
 ## 1. Lo próximo: construir de verdad
@@ -21,19 +24,6 @@ La app enseña cómo se construye. Cada cifra dice su origen y cada persona ve s
 | Qué | Para qué | Tamaño |
 |---|---|---|
 | Construir con lo que hay | Partir de las maderas, tubos o ventanas que ya se tienen y proponer la casa | L |
-
-## 2. Después: usarla con otros y cuidar la casa
-
-| Qué | Para qué | Tamaño |
-|---|---|---|
-| Muebles y altillos | Camas, mesones y repisas con medidas, cortes y materiales | L |
-| Más materiales naturales | Adobe, fardos de paja, tierra apisonada, piedra y techo vivo | L |
-
-## 3. Completar lo que hay
-
-- [ ] Estufas, piso radiante y bomba de calor dentro del 3D. Hoy Mi terreno dibuja solo lo de afuera. (M)
-- [ ] Domo y yurta con distribución propia: baño, dormitorio y tabiques. (M)
-- [ ] Sol con sombra de aleros y tabiques. (M)
 
 ## 4. Cálculo: límites conocidos
 
