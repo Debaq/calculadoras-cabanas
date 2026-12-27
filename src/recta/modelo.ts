@@ -2,6 +2,7 @@
  *  Ejes: x de izquierda a derecha, y del frente hacia atrás, z desde el piso terminado. */
 import { VARA, compraInt, kgCara } from '../comun/interior';
 import { clon, f, fp, red, suma } from '../comun/util';
+import { Otro, Palo0, aparta, conPropias, propias } from '../comun/tengo';
 import { ESB, NAT, VUELA, compraNat, natural } from '../comun/natural';
 import { Compra, Trozo, repartir, tramos } from '../comun/cortes';
 import { CONC, G, Pilote, SUELOS, admisible, hundimiento, pilote } from '../comun/suelo';
@@ -19,11 +20,12 @@ export interface Estado {
   nombre: string; cotas: boolean; cotasPl: boolean;
   W: number; L: number; hm: number; techo: string; pend: number; al: number; af: number; T: number; La: number; hl: number; dist: string; Dz: number; wb: number; vanos: Vano[];
   std: string; secMuro: string; sepM: number; secTecho: string; sepT: number; cielo: string; secCum: string; capasCum: number; nPost: number; secTir: string; secAlt: string; capasAlt: number; secPiso: string; sepPiso: number; secMae: string; nb: number; sepPil: number; clav: string; disp: Record<string, number[]>;
+  /** lo que ya se tiene */ stock: Palo0[]; otros: Otro[];
   cub: string; anchoPanel: number; ext: string; /** espesor del muro grueso (m) */ eNat: number; eAis: number;
   /** por dentro: muros, cielo y tabiques; espesor del barro (m); barrotes de las barandas */ int: string; eBarro: number; rcie: string; rtab: string; rbar: string;
   apoyo: string; tipoPil: string; dPil: number; base: number; hPil: number; ePil: number; eLosa: number; conc: string; arr: string;
   ejes: number; capEje: number; posEje: number; lanza: number; hCh: number; carga: number; veh: number; anc: number;
-  arb: string; dArb: number; capPer: number; nPer: number; capasMae: number; acc: string;
+  arb: string; dArb: number; /** árbol: alto total, alto y ancho de la copa, tipo de hoja */ hArb: number; hCop: number; aCop: number; hoja: string; capPer: number; nPer: number; capasMae: number; acc: string;
   /** terreno: cuánto baja a lo largo de la casa y hacia qué lado */ desn: number; bajaA: Lado;
   /** palafito: agua máxima junto al apoyo más hundido, ola y corriente */ pal: string; agua: number; ola: number; corr: number; dMad: number;
   /** muros de troncos */ mur: string; tro: string; dTro: number; sepPin: number; asent: number;
@@ -41,6 +43,8 @@ export const APOYO: Record<string, string> = { pilotes: 'Pilotes', losa: 'Losa d
 export const ARB: [string, string][] = [['1', 'Un árbol adelante y postes atrás'], ['2', 'Dos árboles, adelante y atrás'], ['4', 'Cuatro árboles, uno por esquina'], ['0', 'Postes: el árbol cruza la terraza sin cargar']];
 export const ACC: [string, string][] = [['escala', 'Escala empinada (70°)'], ['escalera', 'Escalera cómoda (36°)']];
 /** Espacio libre alrededor del tronco, para que crezca y se mueva (m). Flexión admisible de madera viva (MPa). */
+/** Arrastre de la copa con viento fuerte: hoja ancha 0,2 a 25 m/s (Vollsinger, 2005) y pino 0,4 a 30 m/s (Rudnicki, 2004). */
+export const HOJA: Record<string, { n: string; c: number }> = { conif: { n: 'Pino u otra conífera', c: .4 }, ancha: { n: 'De hoja ancha', c: .2 } };
 export const HOLGURA = .08, FB_ARB = 8, BARANDA = 1.1;
 /** Diente de barra de 16 mm entre dos troncos (kN, corte simple en madera de densidad 0,42 con viento o sismo). Aire bajo la casa sobre la cresta de la ola (m). */
 export const PIN = 6, FRANCO = .3, VTRO = .25;
@@ -55,10 +59,10 @@ export const DEF: Estado = {
   vanos: [P('F', 1.6), V('F', 3.6, 1.5, 1.2, .85), V('I', 2.2, 1.5, 1.1, .9), V('I', 5.9, .5, .5, 1.5), V('D', 2.2, 1.2), V('D', 5.8, 1.2)],
   std: 'cl', secMuro: '2x4', sepM: .4, secTecho: '2x6', sepT: .6, cielo: 'inclinado', secCum: '2x10', capasCum: 2, nPost: 1, secTir: '2x6', secAlt: '2x6', capasAlt: 1, secPiso: '2x6', sepPiso: .4, secMae: '2x8', nb: 3, sepPil: 1.8, clav: '150',
   disp: { '2x2': [3.2], '2x4': [3.2, 4], '2x6': [3.2, 4, 4.8], '2x8': [3.2, 4, 4.8], '2x10': [3.2, 4, 4.8], A4: [6], A6a: [6], A6b: [6], A6c: [6], A8: [6], A10: [6], U4: [3, 6], U6: [6], U8: [6], TR: [4, 5, 6] },
-  cub: 'metal', anchoPanel: .9, ext: 'madera', eNat: .3, eAis: .09, int: 'tabla', eBarro: .04, rcie: 'tabla', rtab: 'tabla', rbar: 'madera',
+  stock: [], otros: [], cub: 'metal', anchoPanel: .9, ext: 'madera', eNat: .3, eAis: .09, int: 'tabla', eBarro: .04, rcie: 'tabla', rtab: 'tabla', rbar: 'madera',
   apoyo: 'pilotes', tipoPil: 'concreto', dPil: .25, base: .6, hPil: .5, ePil: .6, eLosa: .1, conc: 'obra', arr: 'si',
   ejes: 2, capEje: 2300, posEje: 3.6, lanza: 1.2, hCh: .75, carga: 500, veh: 2300, anc: 4,
-  arb: '1', dArb: .45, capPer: 10, nPer: 1, capasMae: 2, acc: 'escala',
+  arb: '1', dArb: .45, hArb: 10, hCop: 5, aCop: 3.5, hoja: 'conif', capPer: 10, nPer: 1, capasMae: 2, acc: 'escala',
   desn: 0, bajaA: 'P', pal: 'no', agua: 0, ola: 0, corr: 0, dMad: .15, mur: 'marco', tro: 'redondo', dTro: .2, sepPin: .6, asent: 6,
   suelo: 'nose', qSuelo: 0, viento: .7, nieve: .5, zsis: '3', tsis: 'E', qPiso: 2.5, qAlt: 2, E: 8000, fb: 7, fc: 6.5, merma: 10, paq: 10, rollo: 30, caja: 3
 };
@@ -100,7 +104,7 @@ export const MODELOS: Record<Grupos, Mod[]> = {
     { id: 'refugioa', n: 'Con altillo', d: 'Alrededor del árbol, sobre postes', s: { ...ARBOL, W: 3, L: 4, T: 1.6, arb: '0', dArb: .5, hPil: 1.6, base: .9, ePil: 1.1, capasMae: 3, secAlt: '2x8', secCum: '2x8', hm: 2.9, pend: 35, La: 1.8, hl: 2.2, sepPil: 1.9, vanos: [P('F', 2.2, .8, 2), V('I', 1.2, 1.2, 1, .9), V('D', 1.2, 1.2, 1, .9), V('P', 1, .6, .45, 2.65)] } }
   ]
 };
-export const completa = (x: Partial<Estado>): Estado => ({ ...clon(DEF), ...x, vanos: x.vanos ?? clon(DEF.vanos), disp: { ...clon(DEF.disp), ...x.disp } });
+export const completa = (x: Partial<Estado>): Estado => ({ ...clon(DEF), ...x, vanos: x.vanos ?? clon(DEF.vanos), stock: x.stock ?? [], otros: x.otros ?? [], disp: { ...clon(DEF.disp), ...x.disp } });
 
 /* ========== PIEZAS ========== */
 /** `p0`–`p1`: eje de la pieza; `up`: hacia dónde va su alto; `n`: piezas juntas; `m`: muro al que pertenece; `et`: etapa de la guía. */
@@ -233,14 +237,14 @@ export function modelo(S0: Estado, rapido = false) {
 
   /* --- lista de piezas y compra --- */
   const ag = new Map<string, Pieza>(), largos = (s: string) => { const a = [...S.disp[s] ?? []].sort((p, q) => p - q); return a.length ? a : [esA(s) ? 6 : 3.2] }, sinL = new Set<string>(), corta = new Map<string, number>();
-  const tro: Record<string, Trozo[]> = {}; let empalmes = 0;
+  const tro: Record<string, Trozo[]> = {}, libre = propias(S.stock), resv = clon(libre); let empalmes = 0;
   palos.forEach((p, i) => {
-    const l = Math.ceil(p.l * 1000 - 1e-6) / 1000, k = `${p.nom}|${p.s}|${l}|${p.corte}`, ls = largos(p.s), max = ls[ls.length - 1]; if (!(S.disp[p.s] ?? []).length) sinL.add(p.s); let x = ag.get(k);
-    if (!x) { x = { s: p.s, nom: p.nom, n: 0, l, corte: p.corte }; if (l > max + 1e-6) x.tr = tramos(l, max, p.paso, false); ag.set(k, x) } x.n += p.n;
+    const l = Math.ceil(p.l * 1000 - 1e-6) / 1000, ls = largos(p.s), max = ls[ls.length - 1], mia = l > max + 1e-6 && aparta(resv[p.s], l, p.n), k = `${p.nom}|${p.s}|${l}|${p.corte}${mia ? '|mia' : ''}`; if (!(S.disp[p.s] ?? []).length) sinL.add(p.s); let x = ag.get(k);
+    if (!x) { x = { s: p.s, nom: p.nom, n: 0, l, corte: p.corte }; if (l > max + 1e-6 && !mia) x.tr = tramos(l, max, p.paso, false); ag.set(k, x) } x.n += p.n;
     if (x.tr) { empalmes += (x.tr.length - 1) * p.n; if (!EMPALMA.test(p.nom)) corta.set(`${p.nom}|${p.s}`, Math.max(l, corta.get(`${p.nom}|${p.s}`) ?? 0)) }
-    if (!rapido) for (let j = 0; j < p.n; j++) (x.tr ? tramos(l, max, p.paso, (i + j) % 2 == 1) : [l]).forEach(q => (tro[p.s] ??= []).push({ l: Math.min(q, max), nom: p.nom + (x!.tr ? ' (tramo)' : '') }));
+    if (!rapido) for (let j = 0; j < p.n; j++) (x.tr ? tramos(l, max, p.paso, (i + j) % 2 == 1) : [l]).forEach(q => (tro[p.s] ??= []).push({ l: mia ? q : Math.min(q, max), nom: p.nom + (x!.tr ? ' (tramo)' : '') }));
   });
-  const piezas = [...ag.values()], compra: Record<string, Compra> = {}; if (!rapido) for (const s in tro) compra[s] = repartir(tro[s], largos(s));
+  const piezas = [...ag.values()], compra: Record<string, Compra> = {}; if (!rapido) for (const s in tro) compra[s] = repartir(tro[s], largos(s), libre[s]);
   if (sinL.size) error(`No marcaste ningún largo para ${[...sinL].map(NOM).join(', ')}. Márcalo en «Qué tienes disponible» o elige otra medida.`);
   corta.forEach((l, k) => { const [n, s] = k.split('|'); aviso(`${n}: mide ${f(l)} m y el largo máximo que marcaste en ${NOM(s)} es ${f(largos(s).slice(-1)[0], 1)} m. No conviene empalmarla: consigue un largo mayor o reduce el ancho.`) });
 
@@ -324,7 +328,7 @@ export function modelo(S0: Estado, rapido = false) {
       }
     }
     avisosLadera(S, ldr).forEach(aviso);
-    if (nA) { const F = Math.max(V.s, V.w) / nA, m = F * (S.arb == '4' ? zD : zD + HH * .4), Mr = Math.PI * S.dArb ** 3 / 32 * FB_ARB * 1000; lat.rev.push({ nom: 'Tronco', u: m / Mr, det: `Cada árbol recibe ${f(F, 1)} kN de costado por ${V.s > V.w ? 'sismo' : 'viento'}, sin contar el viento en su copa`, con: 'Baja la plataforma, achica la casa o reparte en más árboles.' }) }
+    if (nA) { const F = Math.max(V.s, V.w) / nA, bz = S.arb == '4' ? zD : zD + HH * .4, hc = Math.min(S.hCop, S.hArb), Fc = KW * S.viento * HOJA[S.hoja].c * Math.PI / 4 * hc * S.aCop, mc = Fc * (S.hArb - hc / 2), mw = V.w / nA * bz + mc, m = Math.max(V.s / nA * bz, mw), Mr = Math.PI * S.dArb ** 3 / 32 * FB_ARB * 1000; lat.rev.push({ nom: 'Tronco', u: m / Mr, det: `Cada árbol recibe ${f(F, 1)} kN de costado por ${V.s > V.w ? 'sismo' : 'viento'}. El viento empuja su copa con ${f(Fc, 1)} kN, el ${f(mc / mw * 100, 0)} % del esfuerzo con viento`, con: 'Busca un árbol más grueso o de copa más chica, baja la plataforma o reparte en más árboles.' }) }
   } else if (losa) {
     const al = Math.max(.35, S.eLosa + .2), borde = lineaD + Math.max(lineaV, lineaN, .75 * (lineaV + lineaN)), a = nat ? Math.min(eN + .8, Math.max(eN + .3, Math.ceil(borde / Math.max(1, res.q - al * CONC * G) * 20 - 1e-6) / 20)) : .3, wl = W + 2 * eN, ll = Lp + eN + (T ? 0 : eN), area = wl * ll, per = 2 * (wl + ll) - 4 * a; lo = { area, per, an: a, al, vol: area * S.eLosa + per * a * (al - S.eLosa) + (nat?.zoc ?? 0) }; res.fund = lo.vol * CONC; res.N = (casa + res.uso + res.nieve) * G;
     res.s = borde / a + al * CONC * G; res.u = res.q > 0 ? res.s / res.q : null; res.as = hundimiento(res.s, a, S.suelo);
@@ -383,8 +387,8 @@ export function materiales(S: Estado, M: Modelo): Grupo[] {
     if (M.Pz) { const pm = paraMateriales(S, M.lad); matPilotes(a, pm.S, pm.Pz, M.npil, k, M.lat, pm.alt) }
   } else if (M.Pz) { matPilotes(a, M.desn ? { ...S, hPil: M.hProm } : S, M.PzM!, M.npil, k, M.lat, M.desn ? M.hPils.map(p => ({ h: p.h, n: 1 })) : undefined); if (M.pal && S.tipoPil == 'madera') a('mang', 'Faja protectora para poste en la línea de agua', M.npil, 'un', S.agua > 0 ? 'Madera impregnada para riesgo R6 en agua de mar, R5 en tierra o agua dulce' : 'Entre suelo y aire, donde primero se pudre') }
   a = G2('Estructura');
-  { const c = M.compra.TR; if (c) for (const l of [...new Set(c.bs.map(q => q.cap))].sort((x, y) => x - y)) a(`mTR-${l}`, `Tronco ${M.redondo ? 'redondo descortezado' : 'labrado'} de ${cm(S.dTro)} cm y ${f(l, 1)} m`, c.bs.filter(q => q.cap == l).length, 'un', `Seco bajo 19 % de humedad si se puede. Densidad supuesta 500 kg por m³`) }
-  for (const s of CLAVES) { const c = M.compra[s]; if (!c) continue; const A = ACERO[s], nom = A ? `${A.u ? 'Canal U' : 'Perfil C'} galvanizado ${A.n}` : `Madera ${s}`; for (const l of [...new Set(c.bs.map(q => q.cap))].sort((x, y) => x - y)) a(`m${s}-${l}`, `${nom} de ${f(l, Math.abs(l * 10 - Math.round(l * 10)) > 1e-6 ? 2 : 1)} m`, c.bs.filter(q => q.cap == l).length, 'un', A ? `${A.h} × ${A.ala} mm, ${f(A.kg)} kg/m` : `Sección real ${M.st.b} × ${M.st.h[s]} mm`) }
+  { const c = M.compra.TR; if (c) for (const l of [...new Set(c.bs.map(q => q.cap))].sort((x, y) => x - y)) a(`mTR-${l}`, `Tronco ${M.redondo ? 'redondo descortezado' : 'labrado'} de ${cm(S.dTro)} cm y ${f(l, 1)} m`, c.bs.filter(q => q.cap == l && !q.own).length, 'un', `Seco bajo 19 % de humedad si se puede. Densidad supuesta 500 kg por m³`) }
+  for (const s of CLAVES) { const c = M.compra[s]; if (!c) continue; const A = ACERO[s], nom = A ? `${A.u ? 'Canal U' : 'Perfil C'} galvanizado ${A.n}` : `Madera ${s}`; for (const l of [...new Set(c.bs.map(q => q.cap))].sort((x, y) => x - y)) a(`m${s}-${l}`, `${nom} de ${f(l, Math.abs(l * 10 - Math.round(l * 10)) > 1e-6 ? 2 : 1)} m`, c.bs.filter(q => q.cap == l && !q.own).length, 'un', A ? `${A.h} × ${A.ala} mm, ${f(A.kg)} kg/m` : `Sección real ${M.st.b} × ${M.st.h[s]} mm`) }
   const l2 = Math.max(...S.disp['2x2']?.length ? S.disp['2x2'] : [3.2]); a('lis2', `Listón 2x2 de ${f(l2, 1)} m`, (M.aTecho / (S.cub == 'metal' ? .6 : S.cub == 'paja' ? .3 : .4) + M.aMuros / .6) * k / l2, 'un', 'Bajo la cubierta y cámara de aire de los muros');
   if (M.troncos) { a = G2('Uniones de los troncos'); a('pin', `Barra de acero de 16 mm y ${f(M.hil * 2.4)} m`, M.lTro / S.sepPin * k, 'un', `Entre hiladas cada ${f(S.sepPin)} m, alternadas y a 25 cm de cada abertura`); a('var', 'Varilla pasante de 16 mm con resorte y placas', Math.max(8, M.nHD), 'un', `De ${f(S.hm + .3)} m: dos por esquina o una en cada extremo de tramo. Debe resistir ${f(Math.max(1, M.tiron), 1)} kN y se aprieta al asentarse`); a('sell', 'Espuma o lana entre troncos', M.lTro * 2 * k, 'm', 'Dos cordones por hilada'); a('sel2', 'Sellador elástico para juntas de troncos', M.lTro * 2 * k, 'm', 'Por dentro y por fuera, después del primer verano'); a('gat', 'Gato de rosca para pilar', M.conCum ? M.ncu - 1 : 0, 'un', `En cada pilar interior, porque no se asienta como los muros. Recorrido de ${cm(Math.max(.1, M.baja))} cm o más`); a('mnt', 'Aceite protector para troncos', M.aTro * 2 * 2 / 9, 'L', 'Dos manos por ambas caras, 9 m² por litro') }
   a = G2('Tableros'); a('osbt', `Tablero estructural ${S.cub == 'vivo' ? 18 : 11} mm (1,22 × 2,44 m), techo`, M.aTecho * k / TABLERO, 'un', `${f(M.aTecho, 1)} m² de techo`); a('osbf', 'Tablero estructural 11 mm (1,22 × 2,44 m), muros', M.aMuros * k / TABLERO, 'un', M.troncos ? `${f(M.aMuros, 1)} m² de los triángulos sobre los troncos` : `${f(M.aMuros, 1)} m² sin aberturas. Frenan el viento y el sismo`); a('ter', 'Tablero de piso 18 mm (1,22 × 2,44 m)', ((M.losa ? 0 : S.W * S.L) + M.aAlt) * k / TABLERO, 'un', M.La ? 'Piso y altillo' : '');
@@ -401,7 +405,7 @@ export function materiales(S: Estado, M: Modelo): Grupo[] {
   if (M.T > 0) { a = G2('Terraza'); if (!M.losa) a('dec', 'Tabla para terraza', S.W * M.T * k, 'm²'); if (M.zD > .6 && quil) a('barr', 'Vara de quila o colihue de 30 mm, barrotes de la terraza', barr(S.W + 2 * M.T - (M.acc?.a ?? 0)), 'm', 'Verticales, una cada 12 cm, con protector para exterior'); if (M.zD > .6) a('bart', 'Baranda de terraza', S.W + 2 * M.T - (M.acc?.a ?? 0), 'm', M.acc ? `De ${f(BARANDA)} m de alto, con barrotes verticales a menos de 12 cm` : 'Descuenta el acceso') }
   a = G2('Uniones y fijaciones (estimado)'); a('hur', 'Conector metálico de cabio a muro', M.yc.length * 2, 'un', `Cada uno debe resistir ${f(Math.max(.3, KW * 1.3 * S.viento * M.sc * M.Lc / 2 - .6 * M.gT * M.sc * M.xa / 2), 1)} kN hacia arriba`); a('hd', 'Anclaje de extremo de muro', M.troncos ? 0 : M.nHD, 'un', `Debe resistir ${f(Math.max(1, M.tiron), 1)} kN hacia arriba`); if (!M.losa) a('esq', 'Soporte metálico para viga de piso', M.ypi.length * 2, 'un'); a('esqa', 'Soporte metálico para viga de altillo', M.palos.filter(p => p.nom == 'Viga de altillo').length * 2, 'un'); if (M.conCum) a('pcum', 'Conector de cabio a cumbrera', M.yc.length * 2, 'un');
   if (M.empalmes) a('emp', 'Placa para empalme sobre apoyo', M.empalmes * 2, 'un', `${M.empalmes} empalmes. Altérnalos entre piezas vecinas`); a('clv', 'Clavo estructural', (M.aTecho + M.aMuros + S.W * S.L + M.aAlt) * .12 * (.5 + 75 / +S.clav) + M.volMad * 5, 'kg', `Tableros y armado. Clavo de 3,3 × 64 mm cada ${S.clav == '75' ? '7,5' : +S.clav / 10} cm en los bordes`); a('autp', 'Tornillo autoperforante para perfiles', M.acero ? M.aMuros * 25 : 0, 'un'); a('torn', 'Tornillo para piso y revestimiento', (M.aPiso + M.aAlt + aT + M.aMuros) * 14, 'un', '14 por m² aproximado');
-  return g.filter(x => x.i.length);
+  return conPropias(g, M.compra, S.otros, s => s == 'TR' ? 'Tronco' : ACERO[s] ? `${ACERO[s].u ? 'Canal U' : 'Perfil C'} galvanizado ${ACERO[s].n}` : `Madera ${s}`);
 }
 
 /* ========== CORRECCIÓN AUTOMÁTICA ========== */

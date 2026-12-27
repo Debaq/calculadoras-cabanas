@@ -6,6 +6,7 @@ import { $, $$, clon, f, fp } from '../comun/util';
 import { ARR, CLAV, TSIS, ZSIS } from '../comun/lateral';
 import { G, SUELOS } from '../comun/suelo';
 import { BAJA, MAX, T_BAJA, T_DESN, pasoLadera } from '../comun/ladera';
+import { notaTengo, sanaOtros, sanaStock } from '../comun/tengo';
 import { Etapa, agregaLargo, avisosHTML, barra, calculadora, cambiaLargo, campoHTML, deLista, formulario, largosHTML, lateralHTML, linea } from '../comun/app';
 import type { Grupo } from '../comun/precios';
 import { CORTES } from './geometria';
@@ -37,7 +38,7 @@ const FORM: Sec[] = [
 ];
 const val = (k: string) => (S as unknown as Record<string, string | number>)[k], pon = (k: string, v: string | number) => { (S as unknown as Record<string, string | number>)[k] = v };
 const NUMSEL = new Set(['V', 'K', 'perno', 'forro']);
-const armaForm = () => formulario(FORM, g => g.disp ? `<p class="nota">Marca los largos que puedes conseguir, en metros.</p>${largosHTML('T', 'Tubo', S.disp.T ?? [], [3, 6])}${SECS.map(k => largosHTML(k, k, S.disp[k] ?? [], [2.4, 3.2, 4, 4.8, 6])).join('')}` : g.c!().map(c => campoHTML(c, val(c[0]))).join(''));
+const armaForm = () => formulario(FORM, g => g.disp ? `<p class="nota">Marca los largos que puedes conseguir, en metros.</p>${largosHTML('T', 'Tubo', S.disp.T ?? [], [3, 6])}${SECS.map(k => largosHTML(k, k, S.disp[k] ?? [], [2.4, 3.2, 4, 4.8, 6])).join('')}${notaTengo(S)}` : g.c!().map(c => campoHTML(c, val(c[0]))).join(''));
 function modelosHTML() {
   $('#modelos').innerHTML = MODELOS.map(m => { const d = { ...DEF, ...m.s }, r = d.D * 2.3, h = d.muro * 4.6, ig = d.D == S.D && d.V == S.V && d.K == S.K && d.muro == S.muro && d.cub == S.cub && d.dist == S.dist, e = d.K / d.V / 1.5, al = r * e; return `<button data-mo="${m.id}" aria-pressed="${ig}"><svg viewBox="-32 -34 64 36" aria-hidden="true"><path d="M${-r} 0V${-h}C${-r} ${-h - al * 1.33} ${r} ${-h - al * 1.33} ${r} ${-h}V0Z" fill="#c3d36a" stroke="#25294a" stroke-width="2" stroke-linejoin="round"/>${h ? `<path d="M${-r} ${-h}H${r}" stroke="#25294a" stroke-width="1.5"/>` : ''}</svg>${m.n}<small>Ø ${d.D} m, ${m.d.toLowerCase()}</small></button>` }).join('');
 }
@@ -49,7 +50,7 @@ function ventanasHTML() {
   $('#ventres').textContent = M.vent.size ? `${M.vent.size} ${M.vent.size == 1 ? 'triángulo' : 'triángulos'}, ${f(M.aVent, 1)} m² (${f(M.aVent / M.g.aBase * 100, 0)} % del piso)` : 'Ninguna';
 }
 const sinRepetir = (S: Estado) => { const m = modelo(S); S.vent = [...m.vent].map(i => dirDe(m.g, i)); return S };
-const DATOS: (keyof Estado)[] = ['nombre', 'cotas', 'cotasPl', 'std', 'disp', 'merma', 'paq', 'caja', 'rollo', 'suelo', 'qSuelo', 'viento', 'nieve', 'zsis', 'tsis', 'dT', 'E', 'fb', 'fc', 'Fy', 'conc', 'tipoPil', 'hm'];
+const DATOS: (keyof Estado)[] = ['nombre', 'cotas', 'cotasPl', 'std', 'disp', 'stock', 'otros', 'merma', 'paq', 'caja', 'rollo', 'suelo', 'qSuelo', 'viento', 'nieve', 'zsis', 'tsis', 'dT', 'E', 'fb', 'fc', 'Fy', 'conc', 'tipoPil', 'hm'];
 const desdeModelo = (s: Partial<Estado>) => corrige(sinRepetir(completa({ ...Object.fromEntries(DATOS.map(k => [k, clon(S[k])])), ...clon(s) })));
 
 /* ========== RESUMEN Y REVISIÓN ========== */
@@ -100,6 +101,7 @@ function sana(x: Partial<Estado>): Estado {
     for (const k of ['V', 'sec', 'cub', 'ais', 'fund', 'K', 'dist']) { const c = LIM(k)!, o = (c[2] as () => Op)(); if (o.some(q => q[0] === src[k])) pon(k, src[k] as string); else if (k == 'K') n.K = CORTES[n.V][0][0] }
     FORM.flatMap(g => g.c?.() ?? []).forEach(c => { const k = c[0]; if (typeof c[2] == 'number') pon(k, nu(src[k], c[2], c[3]!, val(k) as number)); else if (c[2]().some(q => q[0] === src[k])) pon(k, src[k] as string) });
     n.nombre = String(x.nombre ?? n.nombre).slice(0, 60); n.vent = (Array.isArray(x.vent) ? x.vent : []).slice(0, 200).map(v => ({ a: nu(v?.a, -7, 7, 0), p: nu(v?.p, 0, 3.2, 0) }));
+    n.stock = sanaStock(x.stock, s => s in n.disp || TUBOS.some(t => t.k == s)); n.otros = sanaOtros(x.otros);
     for (const k in n.disp) if (Array.isArray(x.disp?.[k])) n.disp[k] = x.disp![k].filter(v => typeof v == 'number' && v >= 1 && v <= 15).slice(0, 12); return n;
   } finally { S = base }
 }

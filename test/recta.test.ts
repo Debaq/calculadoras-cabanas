@@ -57,3 +57,7 @@ it('quincha y quila por dentro', () => {
   expect(N.res.casa - M.res.casa).toBeCloseTo(N.aMuros * 59 + (N.aTab + N.nPI * 1.6) * 2 * 59 + b.W * b.L / N.cos * 5, -2); expect(N.av.some(x => /tabique de quincha pesa/.test(x.t))).toBe(true); expect(N.sup).toBeGreaterThan(M.sup);
   expect(new Set(i.map(x => x.id)).size).toBe(i.length); expect(modelo(corrige(b)).lat.rev.every(r => r.u <= 1)).toBe(true); expect(modelo(S({ int: 'barro', apoyo: 'ruedas' })).av.some(x => /se parte/.test(x.t))).toBe(true);
 });
+it('árbol: la copa suma esfuerzo al tronco con el viento, no con el sismo', () => {
+  const u = (x: Partial<Estado>) => modelo(S({ ...MODELOS.arbol[2].s, ...x })).lat.rev.find(r => r.nom == 'Tronco')!.u, v = { viento: 1.5, zsis: '1' }; expect(u({ ...v, hCop: 0 })).toBeLessThan(u({ ...v, hoja: 'ancha' })); expect(u({ ...v, hoja: 'ancha' })).toBeLessThan(u(v)); expect(u({ ...v, hArb: 20 })).toBeGreaterThan(u(v));
+  const F = .6 * 1.5 * .4 * Math.PI / 4 * 5 * 3.5, d = u({ ...v }) - u({ ...v, hCop: 0 }), Mr = Math.PI * .35 ** 3 / 32 * 8000; expect(d).toBeLessThanOrEqual(F * 7.5 / Mr + 1e-9); expect(u({ viento: .01, aCop: 9 })).toBeCloseTo(u({ viento: .01, aCop: 1 }), 9);
+});

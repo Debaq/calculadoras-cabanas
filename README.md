@@ -55,7 +55,8 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 ## Casa en el árbol
 
 - Pernos: 10 kN admisibles por defecto. Es editable; manda el dato del fabricante. Ensayos publicados en roble ceden entre 13 y 20 kN en los modelos más chicos.
-- Tronco: flexión en la base por viento o sismo sobre la casa, con 8 MPa admisibles para madera viva (supuesto). No incluye el viento en la copa.
+- Tronco: flexión en la base por viento o sismo sobre la casa, con 8 MPa admisibles para madera viva (supuesto).
+- Viento en la copa: presión escrita, elipse de la copa y arrastre de 0,4 en pinos (Rudnicki, 2004, a 30 m/s) o 0,2 en hoja ancha (Vollsinger, 2005, a 25 m/s). Se suma al viento sobre la casa. Los coeficientes vienen citados en Frontiers in Forests and Global Change, 2021, 719813.
 - 8 cm libres alrededor del tronco. Con dos o más árboles, uno fijo y los demás con soporte deslizante.
 - Baranda de 1,10 m: cumple los 0,95 m de la OGUC 4.2.7 y el aumento a 1,10 m que el MINVU tiene en consulta.
 
@@ -104,7 +105,7 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 - Cada pilote tiene su alto. El empuje de costado se reparte según la rigidez: sin tensores, los más cortos toman casi todo. El corto se revisa con su propio peso, que es menor.
 - El terreno baja en un solo sentido y parejo. No se revisa el deslizamiento de la ladera; sobre 33 % la app pide un especialista.
 - Oleaje y corriente: FEMA CCM, con coeficiente 1,75 en pilotes redondos y 2,25 en cuadrados, y ola rota de 0,78 de la profundidad.
-- Supuesto propio: el agua socava dos veces el diámetro del pilote. No incluye tsunami, hielo ni choque de objetos.
+- Supuesto propio: el agua socava dos veces el diámetro del pilote. Tsunami, hielo y choque de objetos no se calculan; la sección Agua explica el riesgo.
 
 ## Mi terreno
 
@@ -123,7 +124,8 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 ## Yurta
 
 - El techo es un cono: los cabios comprimen la corona y el cable toma el empuje del muro, con un tercio de la rotura del cable.
-- Supuestos propios: forma 0,7 para el empuje del viento y 0,8 para el levante. No revisa nieve cargada a un solo lado.
+- Supuestos propios: forma 0,7 para el empuje del viento y 0,8 para el levante.
+- Nieve a un solo lado: un sector de 90° con toda la nieve, que baja a cero en 22,5° por lado (ASCE 7-10, 7.6.1 y 7.6.4). Carga pareja, sin acumulación en el borde. Se revisan los cabios, tomados con giro impedido en la corona, y la corona que se ovala. Con pilares interiores no se aplica.
 
 ## Escaleras y terrazas
 
@@ -140,6 +142,7 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 ## Publicación
 
 Cada commit en `main` corre las pruebas y, si pasan, publica en GitHub Pages (`.github/workflows/publicar.yml`). La app abierta se actualiza sola.
+- `npm run recorridos` corre todos los recorridos de navegador sobre `dist` (antes, `npm run build`; usa Chromium en `/usr/bin/chromium`). GitHub los corre antes de publicar: si uno falla dos veces, no publica.
 
 ## Licencia
 
@@ -157,6 +160,7 @@ MIT. Ver `LICENSE`. Los resultados son de anteproyecto: la estructura definitiva
 
 - Las etapas y fechas son las de «Organizar la obra» y comparten lo terminado (`obra.hecho`).
 - Los textos de cada etapa están en `src/faena/pasos.ts`; ahí mismo se dice qué cortes y materiales lleva. `test/faena.test.ts` exige que ninguna pieza quede sin etapa.
+- Horas: se anotan por día, personas y horas de cada una (`bitacora`, `hr`). Avance compara lo real con lo previsto en las etapas terminadas, ajusta en la misma proporción las que faltan (`obra.r`) y baja un CSV con las horas por unidad.
 - Las notas van en `bitacora` (entra al respaldo). Las fotos van en IndexedDB, `cabanas-fotos`, y no entran al respaldo.
 
 ## Medidas: lo principal primero
@@ -184,7 +188,7 @@ MIT. Ver `LICENSE`. Los resultados son de anteproyecto: la estructura definitiva
 - Terrazas: `desn` y `bajaA` dan el alto de cada poste; el pie de la escalera cae donde está el suelo y desde ahí se reparten las contrahuellas. `h` se mide donde el terreno está más alto.
 - Fletes: `CARGA` en `src/obra/calculo.ts` da kg y m³ por unidad de huerta y calefacción. Son supuestos.
 
-## Materiales naturales
+## Muros gruesos y techo vivo
 
 - Muros gruesos en cabaña y tiny house sin ruedas: fardo de paja, adobe, tierra apisonada y piedra, en «Muros por fuera». Van por fuera del marco, sobre losa con borde más ancho y sobrecimiento de 30 cm, hasta el alto de los muros largos. Arriba sigue tabla.
 - El marco carga el techo. En un sismo cada muro grueso resiste a lo largo lo que él mismo pesa (25 kPa en tierra, 50 en piedra) y de través empuja al marco con la mitad de su peso.
@@ -194,6 +198,14 @@ MIT. Ver `LICENSE`. Los resultados son de anteproyecto: la estructura definitiva
 - En Clima y confort: adobe 0,8 W/mK, tierra apisonada 1,1, piedra 2,3, sustrato 1,0 y fardo 0,06 (supuestos). Por fuera del aislante guardan poco calor para el interior.
 - En los fletes no viaja la tierra del adobe ni la del tapial: sale del terreno.
 - Pruebas: `test/natural.test.ts` y `node test/natural.mjs URL carpeta`.
+
+## Construir con lo que hay
+
+- `con-lo-que-hay.html`: se anotan maderas, tubos, troncos, puertas, ventanas y tableros, y la página prueba cabaña, casa en A, tiny house fija, yurta y domo (y troncos, si hay).
+- Por cada casa prueba tamaños de 10 a 50 m² y las secciones que hay, corrige la estructura y se queda con la que deja menos por comprar según los precios de referencia. Sin superficie pedida propone la más grande a la que le alcanza el 80 % de la madera (criterio propio).
+- Una puerta o ventana se usa si difiere hasta 60 cm de la del modelo; conserva su borde de arriba.
+- «Abrir esta casa» lleva la lista a la calculadora: sus materiales van en «Ya lo tienes» y salen de la compra y del plan de cortes. El proyecto que había queda en Proyectos.
+- Pruebas: `test/tengo.test.ts` y `node test/tengo.mjs URL carpeta`.
 
 ## Muebles y altillos
 

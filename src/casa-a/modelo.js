@@ -1,5 +1,6 @@
 /** Casa en A: datos, cálculo, materiales y corrección automática. No depende de la pantalla. */
 import { compraInt, kgCara } from '../comun/interior';
+import { conPropias } from '../comun/tengo';
 import { empalma, repartir } from '../comun/cortes';
 import { G as G9, admisible, hundimiento, pilote } from '../comun/suelo';
 import { ARR, CF, CLAV, FUNDA, KW, avisosLat, coef, corteTablero, lineas, uLat } from '../comun/lateral';
@@ -21,7 +22,7 @@ export const ESP_PISO=0.018;
 export const DEF={
   nombre:'Mi casa en A',cotas:true,cotasPl:true,W:6,H:5.2,L:8,hl:2.4,La:4,dist:'dorm',Dz:2.6,wb:2.2,xEsc:-0.35,
   std:'cl',secPar:'2x10',capas:1,sep:0.6,secPiso:'2x6',secAlt:'2x8',secMae:'2x10',secPan:'2x4',capasAlt:1,nb:4,sepPil:1.6,
-  disp:{'2x2':[3.2],'2x4':[3.2],'2x6':[3.2],'2x8':[3.2],'2x10':[3.2],A4:[6],A6a:[6],A6b:[6],A6c:[6],A8:[6],A10:[],U4:[3,6],U6:[6],U8:[6]},stock:[],
+  disp:{'2x2':[3.2],'2x4':[3.2],'2x6':[3.2],'2x8':[3.2],'2x10':[3.2],A4:[6],A6a:[6],A6b:[6],A6c:[6],A8:[6],A10:[],U4:[3,6],U6:[6],U8:[6]},stock:[],otros:[],
   dPil:0.25,base:0.65,suelo:'nose',qSuelo:0,viento:0.7,nieve:0.5,zsis:'3',tsis:'E',arr:'si',clav:'150',
   tipoPil:'concreto',hPil:0.5,ePil:0.6,desn:0,bajaA:'P',conc:'obra',largos:'3.2, 4.0, 4.8, 6.0',
   T:1.5,af:0.6,at:0.3,cub:'metal',anchoPanel:0.9,
@@ -47,7 +48,7 @@ export const MODELOS=[
   vanos:[{c:'F',t:'puerta',w:1.8,h:2.1,z:0,x:.6},{c:'F',t:'ventana',w:.7,h:1.1,z:.9,x:-1.6},{c:'F',t:'ventana',w:1.4,h:1.2,z:3.1,x:0},
    {c:'P',t:'ventana',w:1.4,h:1,z:1,x:1.3},{c:'P',t:'ventana',w:.5,h:.5,z:1.45,x:-1.6},{c:'P',t:'ventana',w:1.2,h:1.1,z:3.1,x:0}]}}
 ];
-export function completa(x){const o={...clon(DEF),...x,clar:x.clar||[],stock:x.stock||[]};if(!x.disp&&x.largos&&x.largos!=DEF.largos){const l=String(x.largos).split(/[,;]\s+|;|\s+/).map(t=>parseFloat(t.replace(',','.'))).filter(v=>v>=1&&v<=15).sort((a,b)=>a-b);if(l.length)SECS.forEach(k=>o.disp[k]=[...l])}o.disp={...clon(DEF.disp),...o.disp};return o}
+export function completa(x){const o={...clon(DEF),...x,clar:x.clar||[],stock:x.stock||[],otros:x.otros||[]};if(!x.disp&&x.largos&&x.largos!=DEF.largos){const l=String(x.largos).split(/[,;]\s+|;|\s+/).map(t=>parseFloat(t.replace(',','.'))).filter(v=>v>=1&&v<=15).sort((a,b)=>a-b);if(l.length)SECS.forEach(k=>o.disp[k]=[...l])}o.disp={...clon(DEF.disp),...o.disp};return o}
 export const MAD=500;
 export function cargas(S,m){
   const hM=m.lad.hMax,P=pilote({...S,hPil:hM}),vol=k=>suma(m.piezas.filter(p=>k.includes(p.nom)),p=>p.n*p.l*m.kgm(p.s));
@@ -283,9 +284,9 @@ export function materiales(S,M){
   const pA=suma(M.piezas.filter(p=>esA(p.s)),p=>p.n),aA=esA(S.secPar)?M.aTecho:0,aFA=esA(S.secPan)?aF:0;
   a('autop','Tornillo autoperforante N° 10 para unir perfiles',pA*8+M.empA*24,'un','8 por pieza y 24 por empalme');a('tbro','Tornillo punta broca para tablero sobre perfil',(aA+aFA)*20,'un','20 por m²');
   a('clv','Clavo estructural',(M.aTecho-aA+aF-aFA+S.W*S.L+M.aAlt)*.12*(.5+75/S.clav)+M.volumen*5,'kg',`Tableros y armado. Clavo de 3,3 × 64 mm cada ${S.clav=='75'?'7,5':S.clav/10} cm en los bordes`);a('torn','Tornillo para piso y revestimiento',(M.aPiso+M.aAlt+aTi+aFi)*14,'un','14 por m² aproximado');
-  return g.filter(o=>o.i.length);
+  return conPropias(g,null,S.otros);
 }
-export const DATOS=['nombre','cotas','cotasPl','std','largos','disp','stock','merma','rollo','paq','caja','qPiso','qAlt','qTecho','E','fb','cub','anchoPanel','tipoPil','conc','dPil','suelo','qSuelo','viento','nieve','zsis','tsis','desn','bajaA'];
+export const DATOS=['nombre','cotas','cotasPl','std','largos','disp','stock','otros','merma','rollo','paq','caja','qPiso','qAlt','qTecho','E','fb','cub','anchoPanel','tipoPil','conc','dPil','suelo','qSuelo','viento','nieve','zsis','tsis','desn','bajaA'];
 export function desdeModelo(mo,S){const n=clon(DEF);DATOS.forEach(k=>n[k]=clon(S[k]));Object.assign(n,clon(mo.s));const j=juegoDe(S);if(j&&j!='madera')Object.assign(n,JUEGOS[j].s);return corrige(n).S}
 export function juegoDe(S){const a=['secPar','secAlt','secPan'].filter(k=>k!='secAlt'||S.La>0).map(k=>esA(S[k])),c=['secPiso','secMae'].map(k=>esA(S[k])),t=x=>x.every(v=>v),n=x=>x.every(v=>!v);return n(a)&&n(c)?'madera':t(a)&&n(c)?'mixta':t(a)&&t(c)?'acero':null}
 export function conJuego(S,j){return corrige({...clon(S),...JUEGOS[j].s,capas:1,capasAlt:1}).S}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CASAS9, K, arma } from '../src/elige/casas';
-import { cortes, cuando, espera, faltan, listas, materiales, sana } from '../src/faena/calculo';
+import { ajusta, cortes, cuando, espera, faltan, horas, listas, materiales, medidas, ritmo, sana } from '../src/faena/calculo';
 import { ficha } from '../src/faena/pasos';
 import { Datos, aDia, programa, tareas } from '../src/obra/calculo';
 import { DEF, base, deCasa, sana as sanaObra } from '../src/obra/datos';
@@ -14,4 +14,11 @@ describe('modo obra', () => {
   it('ofrece solo lo que ya se puede empezar', () => { const { d } = D('R', 1), P = programa({ ...DEF, ini: '2027-10-04' }, d); expect(listas(P, []).map(t => t.id)).toEqual(['faena']); expect(listas(P, ['faena'])[0].id).toBe('pil'); const m = P.T.find(t => t.id == 'muro')!; expect(faltan(P, m, ['faena']).map(t => t.id)).toEqual(['piso']); expect(listas(P, P.T.map(t => t.id))).toEqual([]) });
   it('el hormigón espera desde el día en que se terminó', () => { const { d } = D('R', 1), P = programa({ ...DEF, ini: '2027-10-04' }, d), p = P.T.find(t => t.id == 'piso')!, h = { pil: { ok: [], n: [], fin: '2027-10-10' } }; expect(espera(P, p, h, aDia('2027-10-12'))).toBe(aDia('2027-10-17')); expect(espera(P, p, h, aDia('2027-10-17'))).toBeNull(); expect(cuando(p, p.fin + 2)).toMatch(/Atrasada 2 días/); expect(cuando(p, p.ini - 1)).toMatch(/Adelantada/) });
   it('limpia bitácoras dañadas', () => { expect(sana(null)).toEqual({}); expect(sana({ R: { pil: { ok: ['p1', 'x', 5], n: [{ f: '2027-01-02', t: 'a' }, { f: 'z', t: 'b' }, null], fin: 'ayer' } }, __x: 3, 'a b': {} })).toEqual({ R: { pil: { ok: ['p1'], n: [{ f: '2027-01-02', t: 'a' }] } } }); expect(sanaObra({ gente: 99, hecho: ['a', 3] })).toMatchObject({ gente: 12, hecho: ['a'] }) });
+});
+describe('horas reales', () => {
+  it('compara, ajusta lo que falta y no vuelve a ajustar', () => {
+    const d = D('R').d, S = { ...DEF, casa: 'R' }, P = programa(S, d), [a, b, c] = P.T, h = (x: number) => ({ ok: [], n: [], hr: [{ f: '2026-12-01', p: 2, h: x / 2 }] }), B = { [a.id]: h(a.hh * 1.5), [b.id]: h(b.hh * 1.5), [c.id]: h(5) }, hecho = [a.id, b.id], m = medidas(P, hecho, B); expect(m.length).toBe(2); expect(ritmo(m)).toBeCloseTo(1.5, 9);
+    const r = ajusta(P, hecho, B, {}), Q = programa({ ...S, r }, d); expect(Q.T.find(t => t.id == c.id)!.hh / c.hh).toBeCloseTo(1.5, 1); expect(horas(B[a.id]) / Q.T.find(t => t.id == a.id)!.hh).toBeCloseTo(1, 2); expect(ritmo(medidas(Q, hecho, B))).toBeCloseTo(1, 2); expect(ritmo([])).toBe(1);
+  });
+  it('limpia jornadas dañadas', () => { expect(sana({ R: { pil: { hr: [{ f: '2026-12-01', p: 2, h: 7 }, { f: 'x', p: 1, h: 1 }, { f: '2026-12-01', p: 0, h: 1 }, { f: '2026-12-01', p: 1, h: 99 }, null] } } }).R.pil.hr).toEqual([{ f: '2026-12-01', p: 2, h: 7 }]) });
 });

@@ -1,0 +1,5 @@
+.tfila{display:grid;grid-template-columns:1fr 44px;gap:8px;align-items:end;grid-column:1/-1;padding:10px 0;border-bottom:1px solid var(--linea)}
+.tfila label{display:block;font-size:14px;min-width:0}.tfila select,.tfila input{display:block;width:100%;min-height:44px;margin-top:3px;border:1px solid var(--tinta2);border-radius:6px;background:#fff;padding:4px 8px;font-size:16px}
+.tcaj{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;align-items:end}
+#fmad .botones,#fotr .botones{grid-column:1/-1}
+.casa h4{margin:12px 0 4px;font-size:15px}

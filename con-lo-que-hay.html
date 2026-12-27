@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Construir con lo que hay</title>
+<meta name="description" content="Anota las maderas, tubos, puertas, ventanas y tableros que ya tienes y mira qué casa puedes construir con ellos.">
+<meta name="theme-color" content="#25294a">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icono-180.png">
+</head>
+<body class="confort">
+<header>
+  <a class="volver" href="./" aria-label="Todas las calculadoras">‹</a>
+  <svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true"><path d="M3 27h28M5 21h24M7 15h20" fill="none" stroke="#f0b27a" stroke-width="4" stroke-linecap="round"/><path d="M8 11 17 4l9 7" fill="none" stroke="#c9d3ee" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h1>Construir con lo que hay</h1>
+</header>
+<section class="panel activo" id="medidas">
+  <details open><summary>Maderas y tubos <small id="mres"></small></summary><div class="cuerpo" id="fmad"></div></details>
+  <details open><summary>Puertas, ventanas y tableros <small id="ores"></small></summary><div class="cuerpo" id="fotr"></div></details>
+  <details open><summary>Qué buscas <small id="bres"></small></summary><div class="cuerpo" id="fbus"></div></details>
+  <div class="botones"><button class="boton fuerte" id="busca">Buscar casas</button></div>
+  <p class="nota">Tu lista se guarda en este dispositivo.</p>
+</section>
+<nav role="tablist" aria-label="Secciones"><button role="tab" data-t="medidas" aria-selected="true">Lo que tengo</button><button role="tab" data-t="prop" aria-selected="false">Propuestas</button></nav>
+<div class="der">
+  <section class="panel" id="prop"><h2>Lo que puedes construir</h2><div id="propc" aria-live="polite"></div></section>
+</div>
+<div id="toast" role="status"></div>
+<script type="module" src="/src/tengo/ui.ts"></script>
+</body>
+</html>

@@ -46,7 +46,7 @@ p{margin:0 0 10px}
 /* formulario */
 details{background:var(--papel);border:1px solid var(--linea);border-radius:8px;margin-bottom:8px}
 #vista{display:flex;width:100%;max-width:none;margin:12px 0 8px} #vista button{flex:1;min-height:44px}
-#medidas.corta>details:not(:has(#modelos)),#medidas.corta #form details:not(:first-child){display:none}
+#medidas.corta>details:not(:has(#modelos)),#medidas.corta #form>details:not(:first-child){display:none}
 #resto button{display:block;width:100%;text-align:left;background:var(--papel);color:inherit;border:1px solid var(--linea);border-radius:8px;padding:9px 12px;margin-bottom:6px;min-height:44px;font:inherit} #resto b,#resto span{display:block} #resto span{font-size:.86rem;opacity:.8}
 summary{padding:11px 14px;font:700 15.5px/1.3 var(--tit);cursor:pointer;min-height:48px}
 summary small{display:block;font:400 13px/1.3 var(--txt);color:var(--tinta2);margin-top:2px}
@@ -216,3 +216,4 @@ td.n,th.n{text-align:right}
 .volver{color:#fff;text-decoration:none;font:400 30px/1 var(--txt);width:44px;height:44px;display:grid;place-items:center;margin:-6px -10px;flex:none}
 .volver:focus-visible{outline-color:#fff}
 @media print{.volver{display:none}}
+.cuerpo .riesgo{grid-column:1/-1;margin:10px 0 0;border:1px solid var(--linea)}.riesgo p{margin:0 0 10px;padding:0 12px}

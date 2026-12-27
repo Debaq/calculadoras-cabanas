@@ -52,7 +52,7 @@ export function campoHTML([k, et, a, b, p, r]: any[], v: unknown) {
 }
 /** Formulario por secciones plegables; conserva las que el usuario dejó abiertas. */
 export function formulario<G extends { t: string; abierto?: boolean }>(secs: G[], cuerpo: (g: G) => string) {
-  const ab = $$<HTMLDetailsElement>('#form details').map(d => d.open);
+  const ab = $$<HTMLDetailsElement>('#form > details').map(d => d.open);
   $('#form').innerHTML = secs.map((g, i) => `<details ${(ab.length ? ab[i] : g.abierto) ? 'open' : ''}><summary>${g.t}<small data-res="${i}"></small></summary><div class="cuerpo">${cuerpo(g)}</div></details>`).join('');
 }
 export const muestraCampo = (id: string, si: boolean) => { const e = $('#i-' + id)?.closest<HTMLElement>('.campo'); if (e) e.hidden = !si };
@@ -166,7 +166,7 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
   }
 
   /* ---- vista simple: modelo, tamaño y resultado; lo demás queda en una lista ---- */
-  let corta = false; const M0 = $('#medidas'), grupos = () => [...$$<HTMLDetailsElement>('#form details').slice(1), ...$$<HTMLDetailsElement>('#medidas>details')].filter(d => !d.hidden && !d.querySelector('#modelos'));
+  let corta = false; const M0 = $('#medidas'), grupos = () => [...$$<HTMLDetailsElement>('#form > details').slice(1), ...$$<HTMLDetailsElement>('#medidas>details')].filter(d => !d.hidden && !d.querySelector('#modelos'));
   function restoHTML() {
     $('#resto').innerHTML = !corta ? '' : `<h3>Lo demás ya está resuelto</h3><p class="nota">Son valores de partida. Toca una línea para cambiarla.</p>${grupos().map((d, i) => `<button type="button" data-det="${i}"><b>${esc(d.querySelector('summary')!.firstChild!.textContent!.trim())}</b><span>${esc(d.querySelector('small')?.textContent ?? '')}</span></button>`).join('')}`;
   }
@@ -200,6 +200,7 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
     $$('nav button').forEach(b => b.onclick = () => { $$('nav button').forEach(x => x.setAttribute('aria-selected', String(x == b))); $$('.panel').forEach(p => p.classList.toggle('activo', p.id == b.dataset.t)); window.scrollTo(0, 0); $('.der').scrollTop = 0; const t = b.dataset.t; if (t == 'medidas') pinta3D(); else if (t == 'armado' && G.length && !viejos.has(t)) { carasG = o.escena(G[etapa - 1].n); pintaGuia() } else if (t == 'proyectos') viejos.add(t); pintaPanel() });
     $('#medidas').addEventListener('click', e => {
       const b = boton(e); if (!b) return; const d = b.dataset;
+      if ('sintengo' in d) return aplica({ ...clon(o.S()), stock: [], otros: [] }, 'Listo: la compra vuelve a contar todo.');
       if (d.mo) { const m = o.modelos(d.mo); if (m) aplica(m.S, m.tit) }
       else if (d.terreno == 'usa') aplica(copiaCargas(clon(o.S()), terreno()), 'Datos de tu terreno aplicados.')
       else if (d.terreno == 'guarda') { const S = o.S(); ponTerreno({ suelo: S.suelo, qSuelo: S.qSuelo, viento: S.viento, nieve: S.nieve, zsis: S.zsis, tsis: S.tsis }); terrenoHTML(); toast('Terreno guardado') }

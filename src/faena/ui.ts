@@ -1,7 +1,7 @@
 import '../comun/estilo.css';
 import '../confort/confort.css';
 import './faena.css';
-import { $, $$, esc, f, fp, graba, lee, toast } from '../comun/util';
+import { $, $$, esc, f, fp, baja, graba, lee, toast } from '../comun/util';
 import { cant } from '../comun/app';
 import { CLAVE, manual } from '../confort/casas';
 import { NOM as NOMA } from '../casa-a/modelo.js';
@@ -12,7 +12,7 @@ import { K, arma } from '../elige/casas';
 import { Datos, Prog, aDia, aFecha, aISO, programa } from '../obra/calculo';
 import { calor, deCasa, extras, hoy, huerta, obras, sana as sanaObra } from '../obra/datos';
 import type { Grupo } from '../comun/precios';
-import { Hoja, Pz, cortes, cuando, espera, faltan, listas, materiales, sana } from './calculo';
+import { Hoja, Pz, ajusta, horas, medidas, ritmo, cortes, cuando, espera, faltan, listas, materiales, sana } from './calculo';
 import { Foto, achica, borra, de, guarda } from './fotos';
 import { ficha } from './pasos';
 import { Datos as DatosU, deEtapa, uniones } from '../uniones/fichas';
@@ -20,7 +20,7 @@ import { compras } from '../gastos/ui';
 import { botonesUnion, escuchaUniones } from '../uniones/ver';
 
 const O = obras(), HU = huerta(); let S = sanaObra(lee('obra')); if (S.casa != 'M' && !O[S.casa]) S.casa = Object.keys(O)[0] ?? 'M';
-const D: Datos = { ...(S.casa == 'M' ? deCasa('M', { ...manual(S.man[0], S.man[1], S.man[2], [3, 3, 2, 1]), n: 'Mi casa' }) : O[S.casa]), ...extras(S, HU, calor()) }, P = programa(S, D), H = hoy();
+const D: Datos = { ...(S.casa == 'M' ? deCasa('M', { ...manual(S.man[0], S.man[1], S.man[2], [3, 3, 2, 1]), n: 'Mi casa' }) : O[S.casa]), ...extras(S, HU, calor()) }, H = hoy(); let P = programa(S, D);
 const B = sana(lee('bitacora')); B[S.casa] ??= {}; const hoja = (id: string): Hoja => B[S.casa][id] ??= { ok: [], n: [] };
 /** Piezas y materiales de la casa guardada; a mano no hay. */
 const casa = (() => { try { const s = lee(S.casa == 'E' ? 'escala' : CLAVE[S.casa])?.S; if (!s) return null; if (S.casa == 'E') { const x = E.completa(s), M = E.modelo(x); return { mat: E.materiales(x, M), pz: M.piezas as Pz[], ct: 0, area: M.aTer + M.aEsc + M.aDes } } const a = arma(S.casa as K, s, false); return { mat: a.mat as Grupo[], pz: (a.M.piezas ?? []) as Pz[], ct: (a.M.clavosT ?? 0) as number, area: (a.M.g?.aBase ?? a.M.aPiso + (a.M.aAlt ?? 0)) as number } } catch { return null } })();
@@ -55,6 +55,8 @@ function hoyHTML() {
   <h3>Piezas y materiales</h3>${piezasHTML(t)}
   <div class="botones"><button class="boton" data-compra="${t.id}">Anotar compra</button></div>
   <h3>Revisa antes de seguir</h3>${F.r.map((x, j) => casilla(`r${j}`, x, h.ok.includes(`r${j}`))).join('')}
+  <h3>Horas trabajadas</h3>${(h.hr ?? []).map((x, j) => `<div class="apunte"><p>${x.p} ${x.p == 1 ? 'persona' : 'personas'} por ${f(x.h, Number.isInteger(x.h) ? 0 : 1)} h</p><small>${fc(aDia(x.f))}</small><button data-quitah="${j}" aria-label="Borrar horas">×</button></div>`).join('')}${horas(h) ? `<p class="nota">Van ${f(horas(h), 0)} horas de trabajo de unas ${fp(t.hh)}.</p>` : ''}
+  <div class="jorn"><label>Personas<input id="jp" type="number" inputmode="numeric" min="1" max="30" value="${t.per}"></label><label>Horas de cada una<input id="jh" type="number" inputmode="decimal" min="0" max="24" step="any" value="${S.hora}"></label><button class="boton" data-jorn>Anotar horas de hoy</button></div>
   <h3>Fotos y notas</h3><div class="fotos">${mias.map(mini).join('')}<button class="mini mas" data-camara ${sinFotos ? 'disabled' : ''}>+<small>Foto</small></button></div>${sinFotos ? '<p class="nota">Este navegador no deja guardar fotos.</p>' : ''}
   ${h.n.map((x, j) => `<div class="apunte"><p>${esc(x.t)}</p><small>${fc(aDia(x.f))}</small><button data-quita="${j}" aria-label="Borrar nota">×</button></div>`).join('')}
   <label class="nueva" for="nota">Anota algo de hoy</label><textarea id="nota" rows="2" maxlength="1000" placeholder="Qué se hizo, qué falta comprar"></textarea><div class="botones"><button class="boton" data-anota>Guardar nota</button></div>
@@ -62,9 +64,14 @@ function hoyHTML() {
   ${otras.length ? `<h3>${he ? 'Lo que sigue' : 'También se puede avanzar en'}</h3><div class="botones">${otras.slice(0, 4).map(x => `<button class="boton" data-e="${x.id}">${x.n}</button>`).join('')}</div>` : ''}
   ${'wakeLock' in navigator ? `<label class="luzp"><input type="checkbox" id="luz" ${luz ? 'checked' : ''}>Mantener la pantalla encendida</label>` : ''}`;
 }
+/** Lo que de verdad tomó cada etapa contra lo previsto. */
+function horasHTML() {
+  const m = medidas(P, S.hecho, B[S.casa]), k = ritmo(m); if (!m.length) return '';
+  return `<h3>Horas reales</h3>${m.map(({ t, real }) => `<div class="linea"><span>${t.n}<small>${f(real / t.q, 2)} h por ${t.u}. Previsto: ${fp(t.hh)} h</small></span><span>${f(real, 0)} h</span></div>`).join('')}<p class="nota">${Math.abs(k - 1) < .03 ? 'Vas al ritmo previsto.' : `Las etapas terminadas tomaron ${f(Math.abs(k - 1) * 100, 0)} % ${k > 1 ? 'más' : 'menos'} de lo previsto.`}</p><div class="botones">${Math.abs(k - 1) < .03 ? '' : '<button class="boton" data-ajusta>Ajustar las etapas que faltan</button>'}<button class="boton" data-hcsv>Descargar horas (CSV)</button></div>`;
+}
 function avanceHTML() {
   const T = P.T.filter(t => S.hecho.includes(t.id) || B[S.casa][t.id]?.n.length || fotos.some(x => x.tarea == t.id));
-  $('#avancec').innerHTML = `<p class="nota">${esc(D.n)}, ${fc(H)}. ${f(avance() * 100, 0)} % terminado.</p>${T.length ? T.map(t => { const h = B[S.casa][t.id]; return `<div class="grupo av"><h3>${t.n}<span>${S.hecho.includes(t.id) ? h?.fin ? `Terminada el ${fc(aDia(h.fin))}` : 'Terminada' : 'En curso'}</span></h3>${(h?.n ?? []).map(x => `<p><small>${fc(aDia(x.f))}</small> ${esc(x.t)}</p>`).join('')}<div class="fotos">${fotos.filter(x => x.tarea == t.id).map(mini).join('')}</div></div>` }).join('') : '<p class="nota">Aquí se juntan las notas, las fotos y las etapas terminadas.</p>'}`;
+  $('#avancec').innerHTML = `<p class="nota">${esc(D.n)}, ${fc(H)}. ${f(avance() * 100, 0)} % terminado.</p>${T.length ? T.map(t => { const h = B[S.casa][t.id]; return `<div class="grupo av"><h3>${t.n}<span>${S.hecho.includes(t.id) ? h?.fin ? `Terminada el ${fc(aDia(h.fin))}` : 'Terminada' : 'En curso'}</span></h3>${(h?.n ?? []).map(x => `<p><small>${fc(aDia(x.f))}</small> ${esc(x.t)}</p>`).join('')}<div class="fotos">${fotos.filter(x => x.tarea == t.id).map(mini).join('')}</div></div>` }).join('') : '<p class="nota">Aquí se juntan las notas, las fotos y las etapas terminadas.</p>'}${horasHTML()}`;
 }
 const GA = compras({ casa: S.casa, guardada: S.casa == 'E' ? 'escala' : CLAVE[S.casa], mat: casa?.mat ?? [], area: casa?.area ?? 0, mo: Math.round(P.costo), hoy: aISO(H), fecha: x => fc(aDia(x)), etapa: id => P.T.find(t => t.id == id)?.n ?? '', cambia: () => render() });
 function gastosHTML() { const ab = $$<HTMLDetailsElement>('.gpar[open]').map(x => x.dataset.g); $('#gastos').innerHTML = GA.panel(); $$<HTMLDetailsElement>('.gpar').forEach(x => { x.open = ab.includes(x.dataset.g) }) }
@@ -84,6 +91,10 @@ document.addEventListener('click', async e => {
   if (d.compra !== undefined) GA.abre({ etapa: d.compra, de: d.compra ? materiales(d.compra, casa?.mat ?? []) : [] }); else if (d.edita) GA.abre({ id: d.edita }); else if (d.gcsv !== undefined) GA.baja();
   else if (d.t) abre(d.t); else if (d.e) irA(d.e); else if (b.id == 'imprimir') print(); else if (d.camara !== undefined) $<HTMLInputElement>('#camara').click();
   else if (d.anota !== undefined) { if (anota()) { render(); toast('Nota guardada') } else $('#nota').focus() } else if (d.quita) { if (b.textContent == '×') { b.textContent = '¿Borrar?'; b.classList.add('seg') } else { hoja(act).n.splice(+d.quita, 1); guardaB(); render() } }
+  else if (d.jorn !== undefined) { const p = $<HTMLInputElement>('#jp').valueAsNumber, h = $<HTMLInputElement>('#jh').valueAsNumber; if (!(p >= 1 && p <= 30 && h > 0 && h <= 24)) { toast('Revisa las personas y las horas'); return } (hoja(act).hr ??= []).push({ f: aISO(H), p: Math.round(p), h }); guardaB(); render(); toast('Horas anotadas') }
+  else if (d.quitah) { if (b.textContent == '×') { b.textContent = '¿Borrar?'; b.classList.add('seg') } else { hoja(act).hr!.splice(+d.quitah, 1); guardaB(); render() } }
+  else if (d.ajusta !== undefined) { S = sanaObra(lee('obra') ?? S); if (S.casa == '') S.casa = D.k; S.r = ajusta(P, S.hecho, B[S.casa], S.r); graba('obra', S); P = programa(S, D); render(); toast('Calendario ajustado a tu ritmo') }
+  else if (d.hcsv !== undefined) { const n = (v: number) => String(+v.toFixed(2)).replace('.', ','); baja('horas-obra.csv', '\ufeff' + ['Etapa;Cantidad;Unidad;Horas previstas;Horas reales;Horas por unidad', ...medidas(P, S.hecho, B[S.casa]).map(({ t, real }) => [t.n, n(t.q), t.u, n(t.hh), n(real), n(real / t.q)].join(';'))].join('\r\n'), 'text/csv') }
   else if (d.cierra !== undefined) { anota(); const cura = P.T.find(t => t.id == act)?.cura; marca(act, true); const s = listas(P, S.hecho)[0]; toast(cura ? `Etapa terminada. Espera ${cura} días antes de cargarla` : 'Etapa terminada'); act = s?.id ?? act; render(); abre('hoy') } else if (d.abre !== undefined) { marca(act, false); render() }
   else if (d.foto) { vista = fotos.find(x => x.id == +d.foto!); if (!vista) return; visor.querySelector('img')!.src = dire(vista); visor.querySelector('p')!.textContent = `${P.T.find(t => t.id == vista!.tarea)?.n ?? ''}, ${fc(aDia(vista.f))}`; visor.querySelector('[data-v=borra]')!.textContent = 'Borrar'; visor.showModal() }
   else if (d.v == 'cierra') visor.close(); else if (d.v == 'baja' && vista) { const a = document.createElement('a'); a.href = dire(vista); a.download = `obra-${vista.tarea}-${vista.f}-${vista.id}.jpg`; a.click() }

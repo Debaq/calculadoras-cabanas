@@ -16,27 +16,19 @@ La app enseña cómo se construye. Cada cifra dice su origen y cada persona ve s
 - Muebles en el interior de cabañas y yurta, terrazas en pendiente, y fletes con huerta y calefacción.
 - Domo y yurta con baño, dormitorios y tabiques; sol por las ventanas con sombra de aleros y tabiques; calefacción elegida dentro del 3D y la planta.
 - Muebles y altillos: cama, camarote, mesón, mesa, banca, estante y altillo, con planos, cortes de madera y de plancha, y materiales.
+- Construir con lo que hay: de tu lista de maderas, tubos, aberturas y tableros a una casa calculada.
 - Muros de fardo, adobe, tierra apisonada y piedra, y techo vivo.
 - Respaldo único, uso sin internet y actualización automática.
 
-## 1. Lo próximo: construir de verdad
-
-| Qué | Para qué | Tamaño |
-|---|---|---|
-| Construir con lo que hay | Partir de las maderas, tubos o ventanas que ya se tienen y proponer la casa | L |
-
 ## 4. Cálculo: límites conocidos
 
-- [ ] Viento por zona según NCh432:2025. Hoy la presión la escribe la persona. (M)
-- [ ] Nieve cargada a un solo lado en la yurta. (S)
-- [ ] Viento en la copa del árbol. (M)
+- [ ] Viento por zona según NCh432:2025. Hoy la presión la escribe la persona. La tabla de zonas solo está en la norma, que se compra en el INN. (M)
 - [ ] Torsión de plantas irregulares y resistencia de cada unión. Las fichas dicen con qué se une; falta calcularlo. (L)
-- [ ] Tsunami, hielo y choque de objetos en el palafito: explicar el riesgo; el cálculo es de especialista. (S)
 - [ ] Quincha sin tablero: falta una resistencia al corte con respaldo. (Depende de encontrar la fuente)
 
 ## 5. Cambiar supuestos por datos
 
-- [ ] Horas de trabajo por tarea, con obras reales. Modo obra podría medirlas. (M)
+- [ ] Horas de trabajo por tarea, con obras reales. Modo obra ya las mide y las baja en CSV: faltan obras. (M)
 - [ ] Rendimiento de colector, invernadero, estufa rusa y masa. (M)
 - [ ] Huerta por zona: hoy el calendario es del sur de Chile. (M)
 - [ ] Revisión de fichas y cálculos por alguien que construya y por una persona de ingeniería estructural. (Fuera de la app)
@@ -46,7 +38,6 @@ La app enseña cómo se construye. Cada cifra dice su origen y cada persona ve s
 - [ ] Prueba con personas: que alguien sin experiencia llegue de cero a su lista de materiales. (S)
 - [ ] Prueba en teléfonos reales, incluidos iPhone y equipos lentos. Hoy se prueba en Chromium. (S)
 - [ ] Accesibilidad: lector de pantalla, contraste y uso con teclado. (M)
-- [ ] Recorridos de navegador en cada publicación. Hoy GitHub corre solo las pruebas de cálculo. (M)
 
 ## 7. Futuro, sin decidir
 

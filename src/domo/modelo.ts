@@ -1,5 +1,6 @@
 import { clon, f, fp, suma } from '../comun/util';
 import { compraInt } from '../comun/interior';
+import { Otro, Palo0, conPropias, propias } from '../comun/tengo';
 import { Compra, PLANCHA, Trozo, planchasTri, repartir, tramos } from '../comun/cortes';
 import { CONC, G, Pilote, admisible, pilote } from '../comun/suelo';
 import { FUNDA, KW, Lateral, apoyos, avisosLat, coef, corteTablero, lineas, uLat } from '../comun/lateral';
@@ -34,6 +35,7 @@ export interface Estado {
   nombre: string; cotas: boolean; cotasPl: boolean; D: number; V: number; K: number; muro: number;
   pw: number; ph: number; vent: Vent[]; vidrio: string; dist: string; Dz: number; wb: number;
   sec: string; std: string; hub: number; perno: number; secMuro: string; disp: Record<string, number[]>;
+ /** lo que ya se tiene */ stock: Palo0[]; otros: Otro[];
   cub: string; ais: string; eAis: number; forro: number;
   fund: string; borde: number; secPiso: string; sepPiso: number; secMae: string; sepMae: number; sepPil: number; tipoPil: string; dPil: number; base: number; hPil: number; ePil: number; desn: number; bajaA: string; eLosa: number; conc: string;
   suelo: string; qSuelo: number; viento: number; nieve: number; zsis: string; tsis: string; arr: string; clav: string; qPiso: number;
@@ -43,7 +45,7 @@ export const DEF: Estado = {
   nombre: 'Mi domo', cotas: true, cotasPl: true, D: 6, V: 3, K: 5, muro: 0,
   pw: .9, ph: 2.05, vent: [], vidrio: 'pvc', dist: 'libre', Dz: 2.6, wb: 2,
   sec: 'T38.1-1.5', std: 'cl', hub: .04, perno: 12, secMuro: '2x4', disp: { '2x4': [3.2], '2x6': [3.2], '2x8': [3.2], '2x10': [3.2], T: [6] },
-  cub: 'membrana', ais: 'reflec', eAis: .09, forro: 1,
+  stock: [], otros: [], cub: 'membrana', ais: 'reflec', eAis: .09, forro: 1,
   fund: 'plat', borde: .4, secPiso: '2x6', sepPiso: .6, secMae: '2x8', sepMae: 1.8, sepPil: 1.6, tipoPil: 'concreto', dPil: .25, base: .6, hPil: .4, ePil: .6, desn: 0, bajaA: 'P', eLosa: .1, conc: 'obra',
   suelo: 'nose', qSuelo: 0, viento: .7, nieve: .5, zsis: '3', tsis: 'E', arr: 'si', clav: '150', qPiso: 2.5,
   Fy: 230, E: 8000, fb: 7, fc: 6.5, merma: 10, hm: 1.9, paq: 10, caja: 3, rollo: 30, dT: 18
@@ -59,7 +61,7 @@ export const MODELOS: { id: string; n: string; d: string; s: Partial<Estado> }[]
   { id: 'invernadero', n: 'Invernadero', d: 'Policarbonato', s: { D: 5, V: 2, K: 3, muro: 0, sec: 'T31.8-1.5', cub: 'poli', ais: 'no', forro: 0, fund: 'dados', base: .55, qPiso: 2, vent: [] } },
   { id: 'eventos', n: 'Eventos', d: 'Gran espacio', s: { D: 12, V: 4, K: 6, muro: 0, sec: 'T50.8-2', cub: 'membrana', ais: 'reflec', fund: 'losa', borde: .3, pw: 1.8, ph: 2.2, vent: CIMA } }
 ];
-export const completa = (x: Partial<Estado>): Estado => ({ ...clon(DEF), ...x, vent: x.vent ?? [], disp: { ...clon(DEF.disp), ...x.disp } });
+export const completa = (x: Partial<Estado>): Estado => ({ ...clon(DEF), ...x, vent: x.vent ?? [], stock: x.stock ?? [], otros: x.otros ?? [], disp: { ...clon(DEF.disp), ...x.disp } });
 export const largos = (S: Estado, k: string) => { const a = [...(S.disp[esT(k) ? 'T' : k] ?? [])].sort((x, y) => x - y); return a.length ? a : esT(k) ? [6] : [3.2] };
 export const seccionDe = (S: Estado): Seccion => {
   if (esT(S.sec)) { const t = TB(S.sec); return { tubo: true, d: t.d, e: t.e, b: 0, h: 0, Fy: S.Fy, E: 200000, fb: 0, fc: 0, arriostra: false } }
@@ -176,7 +178,7 @@ export function modelo(S: Estado): Modelo {
     if (p.nom.startsWith('Barra') && p.l > max + 1e-6) error(`La ${p.nom.toLowerCase()} mide ${f(p.l)} m y el largo máximo que marcaste es ${f(max, 1)} m. Una barra de domo no se empalma: sube la frecuencia.`);
     for (let i = 0; i < p.n; i++)tramos(p.l, max, p.paso, p.alt).forEach((l, _, t) => a.push({ l: Math.min(l, max), nom: p.nom + (t.length > 1 ? ' (tramo)' : '') }));
   });
-  [...porS].forEach(([s, a]) => { compra[s] = repartir(a, largos(S, s)); if (!(S.disp[esT(s) ? 'T' : s] ?? []).length) error(`No marcaste ningún largo para ${NOM(s)}. Márcalo en «Qué tienes disponible».`) });
+  [...porS].forEach(([s, a]) => { compra[s] = repartir(a, largos(S, s), propias(S.stock)[s]); if (!(S.disp[esT(s) ? 'T' : s] ?? []).length) error(`No marcaste ningún largo para ${NOM(s)}. Márcalo en «Qué tienes disponible».`) });
 
   /* --- pesos --- */
   const kgMad = suma(pz.filter(p => !/^Barra|tabique|puerta interior/.test(p.nom)), p => p.n * p.l * b * h(p.s) * 500), aPiso = con ? g.aBase : 0, aPlat = plat ? Math.PI * plat.r ** 2 : 0, kgVent = aVent * (S.vidrio == 'dvh' ? 30 : S.vidrio == 'poli' ? 3 : 1);
@@ -253,7 +255,7 @@ export function materiales(S: Estado, M: Modelo): Grupo[] {
   a = G2('Estructura');
   for (const s of [S.sec, ...SECS.filter(x => x != S.sec)]) {
     const c = M.compra[s]; if (!c) continue; const t = esT(s) ? TB(s) : null;
-    for (const l of [...new Set(c.bs.map(q => q.cap))].sort((x, y) => x - y)) a(`m${s}-${l}`, `${t ? 'Tubo galvanizado ' + t.n : 'Madera ' + s} de ${f(l, Math.abs(l * 10 - Math.round(l * 10)) > 1e-6 ? 2 : 1)} m`, c.bs.filter(q => q.cap == l).length, 'un', t ? `${f(t.kg)} kg/m` : `Sección real ${st.b} × ${st.h[s]} mm`);
+    for (const l of [...new Set(c.bs.map(q => q.cap))].sort((x, y) => x - y)) a(`m${s}-${l}`, `${t ? 'Tubo galvanizado ' + t.n : 'Madera ' + s} de ${f(l, Math.abs(l * 10 - Math.round(l * 10)) > 1e-6 ? 2 : 1)} m`, c.bs.filter(q => q.cap == l && !q.own).length, 'un', t ? `${f(t.kg)} kg/m` : `Sección real ${st.b} × ${st.h[s]} mm`);
   }
   const ni = m.nodos.length - nb;
   if (tubo) { a('per', `Perno de ${S.perno} mm con tuerca de seguridad y 2 golillas`, m.nodos.length * 1.05, 'un', `Uno por nodo. Largo mínimo ${f(Math.ceil((2 * TB(S.sec).e * 6 + 20) / 5) * 5, 0)} mm`); a('zinc', 'Galvanizado en frío para puntas cortadas', m.barras.length * 2 * .008, 'L') }
@@ -286,7 +288,7 @@ export function materiales(S: Estado, M: Modelo): Grupo[] {
   if (M.plat) { a = G2('Piso'); const A = Math.PI * M.plat.r ** 2; a('ter', 'Tablero de piso 18 mm (1,22 × 2,44 m)', A * (k + .05) / PLANCHA[0] / PLANCHA[1], 'planchas', `Plataforma redonda de ${f(A, 1)} m²`); a('aip', 'Aislamiento de piso', m.aBase * 1.05 / S.paq, 'paquetes'); a('pis', 'Piso terminado', m.aBase * k, 'm²'); a('impb', 'Sello impermeable del borde exterior', (A - m.aBase) * k, 'm²') }
   else if (M.losa) { a = G2('Piso'); a('pis', 'Piso terminado', m.aBase * k, 'm²') }
   if (M.dis.tab.length) { a = G2('Tabiques'); compraTab(a, M.dis, k) }
-  return g.filter(o => o.i.length);
+  return conPropias(g, M.compra, S.otros, s => esT(s) ? 'Tubo galvanizado ' + TB(s).n : `Madera ${s}`);
 }
 
 /* ========== CORRECCIÓN AUTOMÁTICA ========== */

@@ -11,7 +11,22 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
+  recorridos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Dejar Chromium en /usr/bin/chromium
+        run: command -v /usr/bin/chromium || sudo ln -s "$(command -v chromium-browser || command -v google-chrome)" /usr/bin/chromium
+      - run: npm run recorridos
   publicar:
+    needs: recorridos
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:

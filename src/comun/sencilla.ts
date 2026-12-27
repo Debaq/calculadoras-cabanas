@@ -1,6 +1,7 @@
 /** Pantalla para calculadoras con un formulario de campos y sin aberturas editables: yurta, escaleras y terrazas. */
 import { $, $$, clon, f, fp, num } from './util';
 import { G } from './suelo';
+import { Otro, Palo0, notaTengo, sanaOtros, sanaStock } from './tengo';
 import { Casa, Etapa, agregaLargo, avisosHTML, barra, calculadora, cambiaLargo, campoHTML, formulario, largosHTML, lateralHTML, linea } from './app';
 import type { Base } from './app';
 import type { Lateral } from './lateral';
@@ -21,7 +22,8 @@ export interface Datos<E extends Base, M extends Comun> extends Pick<Casa<E, M>,
 export function sencilla<E extends Base, M extends Comun>(o: Datos<E, M>) {
   let S: E, M: M, capa: string = 'terminada'; const cam = () => o.form.flatMap(g => g.c?.() ?? []), LIM = (k: string) => cam().find(c => c[0] == k), as = (s: E) => s as unknown as Record<string, unknown>, disp = () => as(S).disp as Record<string, number[]>;
   const calc = () => { M = o.modelo(S); o.pone(S, M) }, usa = (s: E, m: M) => { S = s; M = m; o.pone(s, m) }, inicial = () => o.completa(clon(o.modelos[0].s));
-  const armaForm = () => { M ??= o.modelo(S); o.pone(S, M); formulario(o.form, g => g.disp ? `<p class="nota">Marca los largos que puedes conseguir, en metros.</p>${o.largos.map(([k, t]) => largosHTML(k, t, disp()[k] ?? [], [2.4, 3.2, 4, 4.8, 6])).join('')}` : g.c!().map(c => campoHTML(c, as(S)[c[0]])).join('')) };
+  const conT = (s: E) => Array.isArray(as(s).stock);
+  const armaForm = () => { M ??= o.modelo(S); o.pone(S, M); formulario(o.form, g => g.disp ? `<p class="nota">Marca los largos que puedes conseguir, en metros.</p>${o.largos.map(([k, t]) => largosHTML(k, t, disp()[k] ?? [], [2.4, 3.2, 4, 4.8, 6])).join('')}${conT(S) ? notaTengo(as(S) as any) : ''}` : g.c!().map(c => campoHTML(c, as(S)[c[0]])).join('')) };
   function muestra() {
     const m = M, r = m.res; $('#resumen').innerHTML = o.resumen().map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join(''); $('#avisos').innerHTML = avisosHTML(m.av); $('#zcorrige').hidden = !m.av.length;
     o.form.forEach((g, i) => { const e = $(`[data-res="${i}"]`); if (e) e.textContent = g.res() }); const mx = Math.max(0, ...m.rev.map(r => r.u)); $('#revres').textContent = mx > 1 ? 'Hay piezas que quedan cortas' : `Uso máximo ${pc(mx)}`;
@@ -36,7 +38,7 @@ export function sencilla<E extends Base, M extends Comun>(o: Datos<E, M>) {
     try {
       usa(n, o.modelo(n, true)); const dn = as(n).disp as Record<string, number[]>, dx = src.disp as Record<string, unknown> | undefined; for (const k in dn) { const l = dx?.[k]; if (Array.isArray(l)) dn[k] = l.filter(v => typeof v == 'number' && v >= 1 && v <= 15).slice(0, 12) }
       for (let i = 0; i < 3; i++) { usa(n, o.modelo(n, true)); cam().forEach(c => { const k = c[0]; if (typeof c[2] == 'number') as(n)[k] = nu(src[k], c[2], c[3]!, as(n)[k] as number); else if (c[2]().some(q => q[0] === src[k])) as(n)[k] = src[k] }) }
-      n.nombre = String(x.nombre ?? n.nombre).slice(0, 60); return n;
+      if (conT(n)) { as(n).stock = sanaStock(src.stock, s => s in dn) satisfies Palo0[]; as(n).otros = sanaOtros(src.otros) satisfies Otro[] } n.nombre = String(x.nombre ?? n.nombre).slice(0, 60); return n;
     } finally { if (s0) usa(s0, m0); else S = s0 }
   }
   const difiere = (n: E) => cam().filter(c => as(n)[c[0]] !== as(S)[c[0]]).map(c => { const x = (v: unknown) => typeof c[2] == 'function' ? c[2]().find(q => q[0] == v)?.[1] ?? v : typeof v == 'number' ? v.toLocaleString('es') : v; return `${c[1].replace(/ \(.*/, '')}: ${x(as(S)[c[0]])} → ${x(as(n)[c[0]])}` });
@@ -45,7 +47,7 @@ export function sencilla<E extends Base, M extends Comun>(o: Datos<E, M>) {
     cortes: () => ({ compra: M.compra, orden: o.largos.map(x => x[0]), piezas: M.piezas, nom: k => o.largos.find(x => x[0] == k)![1], clave: p => p.nom + p.l, nota: p => { const q = p as M['piezas'][0]; return [q.corte == 'Recto' ? '' : q.corte, q.tr ? `En tramos de ${q.tr.map(x => f(x)).join(' + ')} m` : ''].filter(Boolean).join('. ') } }),
     camara: o.camara, pitchMax: o.pitchMax, escena: m => o.escena(S, M, m), pinta: (cv, c, k) => o.dibuja(cv, S, M, c, k), capa: () => capa, ponCapa: c => { capa = c },
     titulo: () => `${S.nombre}: ${o.nombre(S)}`, ficha: o.ficha, filas: o.filas, corrige(s) { const n = o.corrige(s); return { S: n, cambios: difiere(n), avisos: o.modelo(n).av.length } }, sinArreglo: o.sinArreglo,
-    modelos(id) { const m = o.modelos.find(x => x.id == id)!, s = o.completa({ ...Object.fromEntries(['nombre', 'cotas', 'cotasPl', 'disp', 'suelo', 'qSuelo', 'viento', 'nieve', 'zsis', 'tsis', 'merma', 'conc', ...o.datos].filter(k => k in o.DEF).map(k => [k, clon(as(S)[k])])), ...clon(m.s), nombre: S.nombre } as Partial<E>); return { S: o.corrige(s), tit: `Modelo ${m.n} cargado.` } }
+    modelos(id) { const m = o.modelos.find(x => x.id == id)!, s = o.completa({ ...Object.fromEntries(['nombre', 'cotas', 'cotasPl', 'disp', 'stock', 'otros', 'suelo', 'qSuelo', 'viento', 'nieve', 'zsis', 'tsis', 'merma', 'conc', ...o.datos].filter(k => k in o.DEF).map(k => [k, clon(as(S)[k])])), ...clon(m.s), nombre: S.nombre } as Partial<E>); return { S: o.corrige(s), tit: `Modelo ${m.n} cargado.` } }
   });
   const F = $('#form');
   F.addEventListener('input', e => {

@@ -16,3 +16,7 @@ it('reja de colihue y cubierta de cuero', () => {
   expect(n).toMatch(/Vara de colihue o quila de 28 mm/); expect(n).toMatch(/Cuero curtido/); expect(n).not.toMatch(/Listón de/); expect(b.res.casa).toBeGreaterThan(a.res.casa);
   expect(u(modelo(S({ rej: 'colihue', dCan: 36 })))).toBeLessThan(u(modelo(S({ rej: 'colihue', dCan: 24 })))); expect(modelo(corrige(S({ rej: 'colihue', dCan: 18, nieve: 1.5 }))).rev.every(r => r.u <= 1)).toBe(true);
 });
+it('nieve a un solo lado: sin nieve no aparece, crece con ella, los pilares la quitan y el momento equilibra', () => {
+  const v = (x: Partial<Estado>, id: string) => modelo(S({ pend: 28, col: 0, ...x })).rev.find(r => r.id == id)?.u; for (const id of ['cabn', 'aron']) { expect(v({ nieve: 0 }, id)).toBeUndefined(); expect(v({ nieve: .5, col: 4 }, id)).toBeUndefined(); expect(v({ nieve: 2 }, id)!).toBeGreaterThan(v({ nieve: 1 }, id)!) }
+  expect(v({ nieve: 1 }, 'aron')!).toBeGreaterThan(v({ nieve: 1 }, 'aro')!);
+});

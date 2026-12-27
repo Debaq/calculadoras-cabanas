@@ -5,6 +5,7 @@ import { Compra, repartir, tramos } from '../comun/cortes';
 import { G, admisible, hundimiento, pilote } from '../comun/suelo';
 import { CF, FUNDA, KW, Lateral, avisosLat, coef, lineas, uLat } from '../comun/lateral';
 import { uViga } from '../comun/viga';
+import { Otro, Palo0, conPropias, propias } from '../comun/tengo';
 import { NOM, SECS, STD, resiste } from '../comun/secciones';
 import { matPilotes } from '../comun/fundacion';
 import { apoyosLadera, avisosLadera, ladera, pandeoPoste, paraMateriales } from '../comun/ladera';
@@ -17,6 +18,7 @@ export interface Estado {
   nombre: string; cotas: boolean; cotasPl: boolean;
   D: number; hm: number; pend: number; dAro: number; pw: number; ph: number; nVen: number; dist: string; Dz: number; wb: number; col: number; /** piezas por pilar: 2 de 2x4 o 3 de 2x6 */ capCol: number;
   std: string; sepC: number; secCab: string; refz: string; /** reja de listones o de varas de colihue */ rej: string; /** diámetro de la vara, mm */ dCan: number; eList: number; bList: number; ang: number; cable: number; bAro: number; hAro: number; disp: Record<string, number[]>;
+ /** lo que ya se tiene */ stock: Palo0[]; otros: Otro[];
   cub: string; ais: string; eAis: number; /** forro del muro: tela o estera de quila partida */ forr: string;
   secPiso: string; sepPiso: number; secMae: string; nb: number; sepPil: number; tipoPil: string; dPil: number; base: number; hPil: number; ePil: number; desn: number; bajaA: string; conc: string; arr: string;
   suelo: string; qSuelo: number; viento: number; nieve: number; zsis: string; tsis: string; qPiso: number; E: number; fb: number; fc: number; merma: number;
@@ -33,7 +35,7 @@ const FS = 3;
 export const DEF: Estado = {
   nombre: 'Mi yurta', cotas: true, cotasPl: true, D: 6, hm: 2, pend: 30, dAro: 1.2, pw: .9, ph: 1.85, nVen: 2, dist: 'libre', Dz: 2.4, wb: 2, col: 0, capCol: 2,
   std: 'cl', sepC: .5, secCab: '2x4', refz: 'no', rej: 'liston', dCan: 28, eList: 15, bList: 40, ang: 60, cable: 6, bAro: 70, hAro: 140, disp: { LK: [2.4, 3.2], '2x4': [3.2, 4], '2x6': [3.2, 4, 4.8], '2x8': [3.2, 4, 4.8], '2x10': [3.2, 4, 4.8] },
-  cub: 'pvc', ais: 'fieltro', eAis: 20, forr: 'tela',
+  stock: [], otros: [], cub: 'pvc', ais: 'fieltro', eAis: 20, forr: 'tela',
   secPiso: '2x6', sepPiso: .4, secMae: '2x8', nb: 4, sepPil: 1.8, tipoPil: 'concreto', dPil: .25, base: .6, hPil: .4, ePil: .6, desn: 0, bajaA: 'P', conc: 'obra', arr: 'si',
   suelo: 'nose', qSuelo: 0, viento: .7, nieve: .5, zsis: '3', tsis: 'E', qPiso: 2.5, E: 8000, fb: 7, fc: 6.5, merma: 10
 };
@@ -44,7 +46,7 @@ export const MODELOS: { id: string; n: string; d: string; s: Partial<Estado> }[]
   { id: 'dorm', n: 'Con dormitorio', d: 'Baño y dormitorio al fondo', s: { D: 8, hm: 2.2, ph: 2, dAro: 1.5, nVen: 3, secCab: '2x6', cable: 8, nb: 5, refz: 'si', hAro: 180, dist: 'dorm', Dz: 3, wb: 2.5 } },
   { id: 'nieve', n: 'Cordillera', d: 'Para nieve, con pilares', s: { D: 7, hm: 2.1, ph: 1.9, pend: 33, dAro: 1.4, nVen: 2, secCab: '2x6', refz: 'si', col: 4, nb: 5, sepC: .45, sepPil: 1.6, base: .6, eAis: 40 } }
 ];
-export const completa = (x: Partial<Estado>): Estado => ({ ...clon(DEF), ...x, disp: { ...clon(DEF.disp), ...x.disp } });
+export const completa = (x: Partial<Estado>): Estado => ({ ...clon(DEF), ...x, stock: x.stock ?? [], otros: x.otros ?? [], disp: { ...clon(DEF.disp), ...x.disp } });
 export interface Palo { nom: string; s: string; p0: V3; p1: V3; n: number; l: number; et: number; corte: string; paso?: number }
 export interface Pieza { s: string; nom: string; n: number; l: number; corte: string; tr?: number[] }
 export interface Rev { id: string; nom: string; u: number; det: string }
@@ -85,7 +87,7 @@ export function modelo(S: Estado, rapido = false) {
   const mete = (s: string, nom: string, l: number, c: number, paso?: number, g = 0) => { const ls = largos(s), max = ls[ls.length - 1]; if (!(S.disp[s] ?? []).length) sinL.add(s); if (l > max + 1e-6 && !/^(Viga|Listón|Solera de tab)/.test(nom)) corta.set(`${nom}|${s}`, l); if (!rapido) for (let j = 0; j < c; j++) (l > max + 1e-6 ? tramos(l, max, paso, (g + j) % 2 == 1) : [l]).forEach(q => (tro[s] ??= []).push({ l: Math.min(q, max), nom })); return l > max + 1e-6 ? tramos(l, max, paso) : undefined };
   pLis.l > 0 && mete('LK', pLis.nom, pLis.l, pLis.n) && Object.assign(pLis, { tr: tramos(pLis.l, largos('LK').slice(-1)[0]) });
   palos.forEach((p, i) => { const l = Math.ceil(p.l * 1000 - 1e-6) / 1000, k = `${p.nom}|${p.s}|${l}`, tr = mete(p.s, p.nom, l, p.n, p.paso, i), x = ag.get(k); if (tr && !/tabique/.test(p.nom)) empalmes += (tr.length - 1) * p.n; x ? x.n += p.n : ag.set(k, { s: p.s, nom: p.nom, n: p.n, l, corte: p.corte, tr }) });
-  const piezas = [...ag.values()], compra: Record<string, Compra> = {}; if (!rapido) for (const s in tro) compra[s] = repartir(tro[s], largos(s));
+  const piezas = [...ag.values()], compra: Record<string, Compra> = {}; if (!rapido) for (const s in tro) compra[s] = repartir(tro[s], largos(s), propias(S.stock)[s]);
   const NM = (k: string) => k == 'LK' ? 'listón de reja' : NOM(k);
   if (sinL.size) error(`No marcaste ningún largo para ${[...sinL].map(NM).join(', ')}. Márcalo en «Qué tienes disponible».`); corta.forEach((l, k) => { const [nom, s] = k.split('|'); aviso(`${nom}: mide ${f(l)} m y el largo máximo que marcaste en ${NM(s)} es ${f(largos(s).slice(-1)[0], 1)} m. Consigue un largo mayor o reduce el diámetro.`) });
 
@@ -103,8 +105,14 @@ export function modelo(S: Estado, rapido = false) {
   rev.push({ id: 'cab', nom: 'Cabios', u: Math.max(uF, (fcC / FcC) ** 2 + Mx / rc.Mr), det: `${NOM(S.secCab)}, ${n} de ${f(lc)} m: flexión con compresión de ${fp(Nc / G)} kg` });
   const T = n * empuje / 2 / Math.PI, Tv = KW * .8 * S.viento * R * .3; // el viento también tira del cable
   rev.push({ id: 'cable', nom: 'Cable perimetral', u: Math.max(T, Tv) / (CABLE[S.cable] / FS), det: `Tira ${f(Math.max(T, Tv), 1)} kN y el cable de ${S.cable} mm admite ${f(CABLE[S.cable] / FS, 1)} kN${S.col ? '. Los pilares interiores quitan el empuje' : ''}` });
+  /* nieve a un solo lado: sector de 90° que baja a cero en 22,5° por lado (ASCE 7-10, 7.6.1 y 7.6.4). Todos los cabios apuntan al vértice, así que solo su unión rígida con la corona impide que gire */
+  const nev = (a: number) => { const g = Math.abs(((a * 180 / Math.PI + 540) % 360) - 180); return g <= 45 ? 1 : g >= 67.5 ? 0 : (67.5 - g) / 22.5 }, thN = Array.from({ length: n }, (_, i) => i * 2 * Math.PI / n), rho = r0 / Lh, rN = (gT + pN) / q, m0 = Rar * pN / q * r0 * suma(thN, a => nev(a) * Math.cos(a)) / ((1 + rho) * suma(thN, a => Math.cos(a) ** 2));
+  let M2 = m0; for (let k = 1; k < NI; k++) { const x = r0 + k * dr; M2 = Math.max(M2, rN * (Rar * (x - r0) - suma(rs.filter(r => r < x), r => w(r) * dr * (x - r))) + m0 * (1 - k / NI)) }
+  const eN = (a: number) => empuje / q * (gT + pN * (nev(a) + nev(a + Math.PI)) / 2), a2 = 2 / n * suma(thN, a => eN(a) * Math.cos(2 * a)), mOv = Math.abs(a2) * n * r0 / (6 * Math.PI), ladoN = !S.col && pN > 0;
+  if (ladoN) rev.push({ id: 'cabn', nom: 'Cabios con nieve a un lado', u: ((eN(0) * cos + Vt * rN * sin) / 1000 / A / FcC) ** 2 + M2 / rc.Mr, det: `Un cuarto del techo cargado. La caja de la corona sujeta cada cabio sin dejarlo girar y toma ${f(m0)} kN·m` });
   const bA = S.bAro / 1000, hA = S.hAro / 1000, th = Math.PI / n, mA = empuje * r0 / 2 * (1 / th - 1 / Math.tan(th)), uA = T / 1000 / (bA * hA) / S.fc + mA / 1000 / (hA * bA * bA / 6) / S.fb, mV = Vt * n / Math.max(1, S.col) * (S.col ? 2 * Math.PI * r0 / S.col : 0) / 10;
   rev.push({ id: 'aro', nom: 'Corona', u: uA + (S.col ? mV / 1000 / (bA * hA * hA / 6) / S.fb : 0), det: `Laminada de ${S.bAro} × ${S.hAro} mm${S.col ? `, sobre ${S.col} pilares` : `, comprimida con ${f(T, 1)} kN`}` });
+  if (ladoN) { const N = suma(thN, eN) / 2 / Math.PI; rev.push({ id: 'aron', nom: 'Corona con nieve a un lado', u: N / 1000 / (bA * hA) / S.fc + (mA * eN(0) / empuje + mOv) / 1000 / (hA * bA * bA / 6) / S.fb, det: `La carga despareja la ovala con ${f(mOv)} kN·m` }) }
   /* --- muro --- */
   const Fv = CF * .7 * S.viento * (S.D * S.hm + (S.D + S.dAro) / 2 * sube), Csup = coef(S, 2), Fs = Csup * (kT + kM) * G, Fl = Math.max(KW * Fv, Fs), corteM = Fl / (Math.PI * R), lk = s / 2 / Math.cos(ang), Vm = Vt * (S.col ? .65 : 1), e = cana ? S.dCan / 1000 * Math.sqrt(3) / 2 : S.eList / 1000, NL = (S.refz == 'si' ? 0 : Vm / 2 / Math.sin(ang)) + corteM * s / 2 / Math.cos(ang), Fl1 = pandeo(lk, e, S.fc, cana ? Math.min(CANA.E, S.E) : S.E);
   rev.push({ id: 'reja', nom: 'Listones de la reja', u: NL / 1000 / Alis / Fl1, det: `${cana ? `Colihue de ${S.dCan} mm` : `${S.eList} × ${S.bList} mm`}, cruces cada ${f(lk * 100, 0)} cm: comprime ${fp(NL / G)} kg por carga del techo y empuje de costado` });
@@ -133,7 +141,7 @@ export type Modelo = ReturnType<typeof modelo>;
 export function materiales(S: Estado, M: Modelo): Grupo[] {
   const k = 1 + S.merma / 100, g: Grupo[] = [], G2 = (t: string) => { const o: Grupo = { t, i: [] }; g.push(o); return (id: string, nom: string, c: number, u: string, det = '') => { if (c > 1e-9) o.i.push({ id, nom, c: /^(un|kg|rollos|sacos|planchas)$/.test(u) ? Math.ceil(c - 1e-6) : Math.ceil(c * 10 - 1e-6) / 10, u, det }) } };
   let a = G2('Fundación'); const pm = paraMateriales(S, M.lad); matPilotes(a, pm.S, pm.Pz, M.npil, k, M.lat, pm.alt);
-  a = G2('Plataforma'); const mad = (re: RegExp) => { for (const s of ['LK', ...SECS]) { const c = M.compra[s]; if (!c || !re.test(s)) continue; for (const l of [...new Set(c.bs.map(q => q.cap))].sort((x, y) => x - y)) a(`m${s}-${l}`, s == 'LK' ? `${S.rej == 'colihue' ? `Vara de colihue o quila de ${S.dCan} mm` : `Listón de ${S.eList} × ${S.bList} mm`} de ${f(l, 1)} m` : `Madera ${s} de ${f(l, 1)} m`, c.bs.filter(q => q.cap == l).length, 'un', s == 'LK' ? S.rej == 'colihue' ? 'Madura, seca, derecha y sin grietas. Mide el diámetro en la punta delgada' : 'Veta recta y sin nudos: fresno, raulí o pino seleccionado' : `Sección real ${M.st.b} × ${M.st.h[s]} mm`) } };
+  a = G2('Plataforma'); const mad = (re: RegExp) => { for (const s of ['LK', ...SECS]) { const c = M.compra[s]; if (!c || !re.test(s)) continue; for (const l of [...new Set(c.bs.map(q => q.cap))].sort((x, y) => x - y)) a(`m${s}-${l}`, s == 'LK' ? `${S.rej == 'colihue' ? `Vara de colihue o quila de ${S.dCan} mm` : `Listón de ${S.eList} × ${S.bList} mm`} de ${f(l, 1)} m` : `Madera ${s} de ${f(l, 1)} m`, c.bs.filter(q => q.cap == l && !q.own).length, 'un', s == 'LK' ? S.rej == 'colihue' ? 'Madura, seca, derecha y sin grietas. Mide el diámetro en la punta delgada' : 'Veta recta y sin nudos: fresno, raulí o pino seleccionado' : `Sección real ${M.st.b} × ${M.st.h[s]} mm`) } };
   a('ter', 'Tablero de piso 18 mm (1,22 × 2,44 m)', M.aPiso * 1.18 * k / 2.977, 'un', 'El círculo desperdicia cerca de 18 %'); a('aip', 'Aislamiento de piso', M.aPiso * 1.05, 'm²'); a('cant', 'Tablero flexible de 6 mm para el borde', Math.PI * 2 * M.Rp * k, 'm', 'Tapa el canto de la plataforma y recibe la lona'); a('esq', 'Soporte metálico para viga de piso', M.ypi.length * 2, 'un'); a('emp', 'Placa para empalme sobre apoyo', M.empalmes * 2, 'un'); a('pis', 'Piso terminado', M.aPiso * k * 1.05, 'm²');
   a = G2('Madera'); mad(/./);
   a = G2('Corona, cable y uniones'); a('aro', `Corona laminada de Ø ${f(S.dAro)} m, ${S.bAro} × ${S.hAro} mm`, 1, 'un', `Con ${M.n} cajas para los cabios. Terciado marino en capas encoladas o acero`); a('cup', `Cúpula de policarbonato para corona de Ø ${f(S.dAro)} m`, 1, 'un', 'Que se pueda abrir para ventilar'); a('cab', `Cable de acero galvanizado 7×19 de ${S.cable} mm`, (Math.PI * S.D + 1) * 1.05, 'm', 'Con funda plástica, para no cortar la lona'); a('ten', `Tensor y sujetacables para cable de ${S.cable} mm`, 1, 'juego', 'Un tensor, dos guardacabos y seis sujetacables'); a('rem', 'Remache o perno de 5 mm con golillas para reja', M.nLis * M.cruces / 2 * 1.1, 'un', 'Uno por cruce'); a('per', 'Tornillo de 8 mm de cabio a corona', M.n * 2, 'un'); a('flj', 'Fleje galvanizado de muro a plataforma', M.nAnc, 'un', `Uno bajo cada cabio. Debe resistir ${f(Math.max(.3, M.anc), 1)} kN`);
@@ -141,7 +149,7 @@ export function materiales(S: Estado, M: Modelo): Grupo[] {
   a = G2('Aberturas'); a(`puerta-${S.pw}-${S.ph}`, `Puerta exterior de ${f(S.pw)} × ${f(S.ph)} m`, 1, 'un'); a('vent', `Ventana de PVC cristal con cierre de ${f(VEN.w)} × ${f(VEN.h)} m`, S.nVen, 'un', 'Con mosquitero y tapa de lona'); a('faj', 'Lona reforzada y chapa para paso de cañón de estufa', 1, 'un', 'Por el muro o el techo, con la distancia que pide el fabricante');
   if (M.dis.tab.length) { a = G2('Tabiques'); compraTab(a, M.dis, k) }
   a = G2('Fijaciones (estimado)'); a('clv', 'Clavo estructural', M.aPiso * .35 + M.volMad * 5, 'kg'); a('torn', 'Tornillo para piso y revestimiento', M.aPiso * 28, 'un');
-  return g.filter(x => x.i.length);
+  return conPropias(g, M.compra, S.otros, s => `Madera ${s}`);
 }
 
 export function corrige(S0: Estado): Estado {
@@ -151,9 +159,9 @@ export function corrige(S0: Estado): Estado {
   for (let i = 0; i < 120; i++) {
     const M = modelo(S, true), u = (id: string) => M.rev.find(r => r.id == id)?.u ?? 0; let c = false; const pon = (x: boolean) => { c = x || c }, baja = (k: 'sepC' | 'sepPiso' | 'sepPil', m: number, d: number) => { if (S[k] - d < m - 1e-9) return false; S[k] = red(S[k] - d); return true };
     if (M.av.some(a => /Con esta nieve/.test(a.t))) { S.col = 4; c = true }
-    if (u('cab') > 1) pon(sube('secCab') || baja('sepC', .3, .05) || (!S.col ? (S.col = 4, true) : false));
+    if (Math.max(u('cab'), u('cabn')) > 1) pon(sube('secCab') || baja('sepC', .3, .05) || (!S.col ? (S.col = 4, true) : false));
     if (u('cable') > 1) { const n = Object.keys(CABLE).map(Number).find(x => x > S.cable); if (n) { S.cable = n; c = true } else if (!S.col) { S.col = 4; c = true } }
-    if (u('aro') > 1) { if (S.hAro < 240) { S.hAro += 20; c = true } else if (S.bAro < 120) { S.bAro += 10; c = true } else if (S.col && S.col < 8) { S.col += 2; c = true } }
+    if (Math.max(u('aro'), u('aron')) > 1) { if (S.hAro < 240) { S.hAro += 20; c = true } else if (S.bAro < 120) { S.bAro += 10; c = true } else if (S.col && S.col < 8) { S.col += 2; c = true } }
     if (u('reja') > 1) { if (S.refz == 'no') { S.refz = 'si'; c = true } else if (S.rej == 'colihue' ? S.dCan < 40 : S.eList < 25) { S.rej == 'colihue' ? S.dCan += 2 : S.eList += 2; c = true } else pon(baja('sepC', .3, .05)) }
     if (u('pil') > 1) { if (S.capCol < 3) { S.capCol = 3; c = true } else if (S.col < 8) { S.col += 2; c = true } }
     if (u('piso') > 1) pon(S.nb < 7 ? (S.nb++, true) : sube('secPiso') || baja('sepPiso', .3, .05)); if (u('mae') > 1) pon(sube('secMae') || baja('sepPil', 1, .1));
