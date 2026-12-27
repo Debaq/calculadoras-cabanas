@@ -1,6 +1,6 @@
 :root{
   color-scheme:light;
-  --tinta:#14302b; --tinta2:#54706a; --papel:#ffffff; --mesa:#e4ebe8; --linea:#c4d1cc;
+  --tinta:#14302b; --tinta2:#4a655f; --papel:#ffffff; --mesa:#e4ebe8; --linea:#c4d1cc;
   --tiza:#1b57c4; --pino:#e2bb74; --pino2:#b98a3d; --mal:#b3261e; --ojo:#8a5a00; --bien:#1f7a4d;
   --tit:var(--txt);
   --txt:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -217,3 +217,4 @@ td.n,th.n{text-align:right}
 .volver:focus-visible{outline-color:#fff}
 @media print{.volver{display:none}}
 .cuerpo .riesgo{grid-column:1/-1;margin:10px 0 0;border:1px solid var(--linea)}.riesgo p{margin:0 0 10px;padding:0 12px}
+.der:focus-visible,.desliza:focus-visible,canvas:focus-visible{outline-offset:-3px}

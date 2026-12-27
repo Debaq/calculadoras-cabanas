@@ -1,0 +1,16 @@
+import { chromium } from 'playwright-core';
+import { readFileSync, readdirSync } from 'node:fs';
+// Accesibilidad con axe-core en todas las páginas y pestañas, y pestañas con teclado: node test/acceso.mjs URL carpeta [página,página]
+const U = process.argv[2].replace(/\/$/, ''), solo = process.argv[4]?.split(','), axe = readFileSync('node_modules/axe-core/axe.min.js', 'utf8'), b = await chromium.launch({ executablePath: '/usr/bin/chromium' }), P = readdirSync('.').filter(x => x.endsWith('.html')).map(x => x.slice(0, -5)).filter(x => !solo || solo.includes(x)); let mal = 0; const vistos = new Map(), ok = (t, c, x = '') => { if (!c) mal++; console.log(c ? 'ok   ' : 'FALLA', t, c ? '' : x) };
+const una = async (n, W) => {
+  const c = await b.newContext({ viewport: { width: W, height: 800 }, serviceWorkers: 'block', reducedMotion: 'reduce' }); await c.addInitScript(() => { localStorage.vista ??= '"todo"' }); const p = await c.newPage(); p.setDefaultTimeout(8000);
+  try {
+    await p.goto(`${U}/${n}.html`); await p.waitForTimeout(400); await p.evaluate(axe);
+    const mira = async t => { await p.evaluate(() => document.querySelectorAll('details').forEach(d => d.open = true)); await p.waitForTimeout(80); const r = await p.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'] })).violations.map(v => ({ ...v, nodes: v.nodes.filter(x => !/partially obscured/.test(x.any[0]?.message)) })).filter(v => v.nodes.length).map(v => [v.id, v.nodes.length, v.nodes.slice(0, 3).map(x => x.target.join(' ') + ' | ' + (x.any[0]?.message ?? x.all[0]?.message ?? x.none[0]?.message ?? '').slice(0, 170))])); for (const v of r) { const k = v[0]; if (!vistos.has(k)) vistos.set(k, []); vistos.get(k).push(`${n} ${W} ${t} ×${v[1]}: ${v[2].join(' || ')}`) } ok(`${n} ${W} ${t}`, !r.length, r.map(v => `${v[0]}×${v[1]}`).join(', ')) };
+    const ts = await p.evaluate(() => [...document.querySelectorAll('nav [data-t]')].filter(x => x.offsetWidth).map(x => x.dataset.t)); if (!ts.length) await mira('página'); for (const t of ts) { await p.click(`nav [data-t="${t}"]`); await mira(t) }
+    if (ts.length > 1) { await p.focus(`nav [data-t="${ts[0]}"]`); await p.keyboard.press('ArrowRight'); const s = await p.evaluate(() => [document.activeElement.dataset.t, document.activeElement.getAttribute('aria-selected')]); ok(`${n} ${W} flecha cambia de pestaña`, s[0] == ts[1] && s[1] == 'true', s.join()) }
+    if (ts.includes('medidas') && await p.evaluate(() => !!document.querySelector('#lienzo'))) await p.click('nav [data-t=medidas]'); if (await p.locator('#lienzo').isVisible().catch(() => false)) { const im = () => p.evaluate(() => document.querySelector('#lienzo').toDataURL()); await p.focus('#lienzo'); const a = await im(); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(150); ok(`${n} ${W} flecha gira el 3D`, a != await im()) }
+  } catch (e) { ok(`${n} ${W}`, false, e.message.slice(0, 200)) } await c.close();
+};
+const cola = P.flatMap(n => [[n, 360], [n, 1300]]); await Promise.all(Array.from({ length: 4 }, async () => { for (let x; x = cola.shift();) await una(...x) }));
+for (const [k, l] of vistos) { console.log(`\n${k}: ${l.length}`); l.slice(0, 7).forEach(x => console.log('  ' + x)) } await b.close(); process.exit(mal ? 1 : 0);

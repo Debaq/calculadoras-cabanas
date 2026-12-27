@@ -144,6 +144,11 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 Cada commit en `main` corre las pruebas y, si pasan, publica en GitHub Pages (`.github/workflows/publicar.yml`). La app abierta se actualiza sola.
 - `npm run recorridos` corre todos los recorridos de navegador sobre `dist` (antes, `npm run build`; usa Chromium en `/usr/bin/chromium`). GitHub los corre antes de publicar: si uno falla dos veces, no publica.
 
+## Accesibilidad
+
+- `src/comun/acceso.ts` va en todas las páginas: pestañas con flechas, Inicio y Fin; zonas que se desplazan alcanzables con Tab; cada dibujo toma el nombre de su lámina o sección. El 3D gira con las flechas.
+- `node test/acceso.mjs URL carpeta [páginas]` revisa cada página y pestaña a 360 y 1300 px con axe-core (WCAG 2.2 AA) y prueba el teclado.
+
 ## Licencia
 
 MIT. Ver `LICENSE`. Los resultados son de anteproyecto: la estructura definitiva la calcula un profesional.

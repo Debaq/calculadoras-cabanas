@@ -48,4 +48,6 @@ export function girable(cv: HTMLCanvasElement, cam: Camara, max: number, otra: (
   cv.addEventListener('pointerdown', e => { a = [e.clientX, e.clientY, cam.yaw, cam.pitch]; cv.setPointerCapture(e.pointerId) });
   cv.addEventListener('pointermove', e => { if (!a) return; cam.yaw = a[2] + (e.clientX - a[0]) * .01; if (e.pointerType == 'mouse') cam.pitch = Math.max(.03, Math.min(max, a[3] + (e.clientY - a[1]) * .008)); if (!pide) { pide = true; requestAnimationFrame(() => { pide = false; otra() }) } });
   for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => a = null);
+  cv.tabIndex = 0; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `${(cv.getAttribute('aria-label') ?? 'Vista en tres dimensiones.').replace(/ Desliza.*/, '')} Desliza o usa las flechas para girarla.`);
+  cv.addEventListener('keydown', e => { const y = { ArrowLeft: -.12, ArrowRight: .12 }[e.key] ?? 0, p = { ArrowUp: .08, ArrowDown: -.08 }[e.key] ?? 0; if (!y && !p) return; e.preventDefault(); cam.yaw += y; cam.pitch = Math.max(.03, Math.min(max, cam.pitch + p)); otra() });
 }

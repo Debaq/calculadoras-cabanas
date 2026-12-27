@@ -37,7 +37,7 @@ La app enseña cómo se construye. Cada cifra dice su origen y cada persona ve s
 
 - [ ] Prueba con personas: que alguien sin experiencia llegue de cero a su lista de materiales. (S)
 - [ ] Prueba en teléfonos reales, incluidos iPhone y equipos lentos. Hoy se prueba en Chromium. (S)
-- [ ] Accesibilidad: lector de pantalla, contraste y uso con teclado. (M)
+- [ ] Lector de pantalla con una persona que lo use a diario. Contraste, nombres y teclado ya se revisan solos. (S)
 
 ## 7. Futuro, sin decidir
 
