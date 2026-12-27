@@ -34,3 +34,8 @@ it('fosa y energía compartidas con otras casas', () => {
   const s = c({ src: 'solar' }), d = c({ src: 'solar', wmas: s.Wh, dmas: s.dem }); expect(d.Wh).toBe(s.Wh); expect(d.wp * d.hsp * .7).toBeGreaterThanOrEqual(2 * s.Wh); expect(d.bat).toBeCloseTo(2 * s.bat, 0); expect(d.inv).toBeGreaterThan(s.inv); expect(d.gen).toBe(s.gen);
   const o = { src: 'solar', pmas: 2, wmas: 3000, cfos: 'no', cene: 'no' }, id = materiales({ ...structuredClone(DEF), ...o }, K, c(o)).flatMap(g => g.i).map(x => x.id); for (const x of ['in-fos', 'in-dre', 'in-gra', 'in-geo', 'in-pan', 'in-bat', 'in-inv']) expect(id).not.toContain(x); expect(id).toContain('in-ali'); expect(id).toContain('in-col');
 });
+it('estanque y bomba compartidos con otras casas', () => {
+  const s = c({ ab: 'bomba' }), j = c({ ab: 'bomba', amas: s.Qd, qmas: s.QI, hmas: s.Hb }); expect(j.QdT).toBe(2 * s.Qd); expect(j.est).toBeGreaterThanOrEqual(2 * s.Qd * DEF.dias); expect(j.QB).toBeCloseTo(qmp(2 * s.QI)); expect(j.Hb).toBeCloseTo(s.Hb); expect(j.wb).toBeGreaterThanOrEqual(s.wb); expect(j.Q).toBe(s.Q); expect(j.dExt).toEqual(s.dExt);
+  expect(c({ ab: 'bomba', hmas: 60 }).Hb).toBe(60); expect(c({ ab: 'altura', cae: 30, amas: 3000 }).est).toBeGreaterThanOrEqual((s.Qd + 3000) * DEF.dias); expect(c({ ab: 'red', amas: 3000, qmas: 90, hmas: 40 })).toEqual(c({ ab: 'red' }));
+  const o = { ab: 'bomba', amas: 300, qmas: 60, hmas: 20, cagu: 'no' }, D = c(o), id = materiales({ ...structuredClone(DEF), ...o }, K, D).flatMap(g => g.i).map(x => x.id); for (const x of ['in-est', 'in-bom', 'in-fil']) expect(id).not.toContain(x); expect(id).toContain('in-pe'); expect(D.eq.some(x => x.k == 'bomba')).toBe(false); expect(s.eq.some(x => x.k == 'bomba')).toBe(true);
+});

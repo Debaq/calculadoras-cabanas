@@ -20,34 +20,30 @@ La app enseña cómo se construye. Cada cifra dice su origen y cada persona ve s
 - Muros de fardo, adobe, tierra apisonada y piedra, y techo vivo.
 - Varias casas en Mi terreno, de distinto tipo, sueltas, acercadas o pareadas, con su separación, su sombra y sus avisos.
 - Muro compartido entre casas pareadas de muros rectos: se cuenta una vez en materiales, cortes y costos. Al mover o girar una, las pareadas la siguen.
-- Equipos comunes o de una sola casa. Agua, luz y estufa guarda cada casa, y calcula la fosa y la energía compartidas para todas las que las usan.
+- Equipos comunes o de una sola casa. Agua, luz y estufa guarda cada casa, y calcula la fosa, el agua y la energía compartidas para todas las que las usan.
 - Calendario de la huerta por zona, con la temperatura y las heladas de cada lugar.
 - Giro de la planta y resistencia de las uniones que llevan el empuje.
 - Accesibilidad: teclado, nombres de los dibujos y contraste, revisados en cada página.
 - Respaldo único, uso sin internet y actualización automática.
 
-## 3. Varias casas en Mi terreno
-
-- [ ] Agua común: pozo, estanque y bomba para varias casas. Hoy se calculan para cada una. (M)
-
-## 4. Cálculo: límites conocidos
+## 3. Cálculo: límites conocidos
 
 - [ ] Viento por zona según NCh432:2025. Hoy la presión la escribe la persona. La tabla de zonas solo está en la norma, que se compra en el INN. (M)
 - [ ] Quincha sin tablero: falta una resistencia al corte con respaldo. (Depende de encontrar la fuente)
 
-## 5. Cambiar supuestos por datos
+## 4. Cambiar supuestos por datos
 
 - [ ] Horas de trabajo por tarea, con obras reales. Modo obra ya las mide y las baja en CSV: faltan obras. (M)
 - [ ] Rendimiento de colector, invernadero, estufa rusa y masa. (M)
 - [ ] Revisión de fichas y cálculos por alguien que construya y por una persona de ingeniería estructural. (Fuera de la app)
 
-## 6. Calidad
+## 5. Calidad
 
 - [ ] Prueba con personas: que alguien sin experiencia llegue de cero a su lista de materiales. (S)
 - [ ] Prueba en teléfonos reales, incluidos iPhone y equipos lentos. Hoy se prueba en Chromium. (S)
 - [ ] Lector de pantalla con una persona que lo use a diario. Contraste, nombres y teclado ya se revisan solos. (S)
 
-## 7. Futuro, sin decidir
+## 6. Futuro, sin decidir
 
 - Otros países: normas, medidas de madera, moneda y clima.
 - Otros idiomas.
