@@ -3,7 +3,8 @@ import { compraInt, kgCara } from '../comun/interior';
 import { conPropias } from '../comun/tengo';
 import { empalma, repartir } from '../comun/cortes';
 import { G as G9, admisible, hundimiento, pilote } from '../comun/suelo';
-import { ARR, CF, CLAV, FUNDA, KW, avisosLat, coef, corteTablero, lineas, uLat } from '../comun/lateral';
+import { ARR, CF, CLAV, FUNDA, KW, avisosLat, coef, corteTablero, giro, lineas, uLat } from '../comun/lateral';
+import { CORTA, corte, cuantos, fijas, revFijas } from '../comun/fijaciones';
 import { uViga } from '../comun/viga';
 import { ACERO, CLAVES, NOM, SECS, STD, VIGASA, esA, resiste } from '../comun/secciones';
 import { TIPOS, matPilotes } from '../comun/fundacion';
@@ -221,9 +222,15 @@ export function modelo(S,rapido){
   avisosLadera(S,m.lad).forEach(aviso);
   if(S.tipoPil=='dado'&&m.lad.hMax>.8)aviso('Los dados superficiales no son adecuados para una casa tan elevada: no resisten bien el empuje lateral.');
   // viento lateral y sismo
-  {const R=esA(S.secPar)?3:5.5,ct=corteTablero(S.clav),sano=l=>Math.max(.5,S.L-suma(S.clar.filter(c=>c.lado==l),c=>c.w)),larg=sano('I')+sano('D'),Q=coef(S,R)*cg.arriba,Wl=KW*CF*S.viento*S.W*S.H/2,Wt=KW*CF*S.viento*S.H*m.LR,u=Math.max(Q/ct.s,Wl/ct.w)/larg;
+  {const R=esA(S.secPar)?3:5.5,ct=corteTablero(S.clav),sano=l=>Math.max(.5,S.L-suma(S.clar.filter(c=>c.lado==l),c=>c.w)),Q=coef(S,R)*cg.arriba,Wl=KW*CF*S.viento*S.W*S.H/2,Wt=KW*CF*S.viento*S.H*m.LR,EA=[{d:'y',p:-S.W/4,k:sano('I')},{d:'y',p:S.W/4,k:sano('D')}],gs=giro(EA,'y',0,.1*S.W),gw=giro(EA,'y',0,0),u=Math.max(...EA.map((e,i)=>Math.max(Q*gs[i]/ct.s,Wl*gw[i]/ct.w)/e.k));
+   // uniones: el marco del extremo recibe 1,6 veces el promedio en un sismo (10 % de excentricidad accidental); el pie suma el empuje del techo cargado
+   const Fm=Math.max(1.6*Q/n,Wt/(n-1)),He=S.qTecho*sep*S.W*S.W/8/S.H,mad=!esA(S.secPar),z65=corte(3.1,11,41)*CORTA,zP=corte(12,41,41,{perp:true}),Va=La?S.qAlt*sep*wl/2:0,pls=Math.max(1,S.capasAlt)*(esA(S.secPar)||esA(S.secAlt)?0:1);
+   m.pie={h:.75*He+Fm/2,t:Math.max(0,Fm*S.H*.45/S.W-.6*cg.arriba/n/2)};
+   m.fij=fijas({V:0,nCab:0,v:0,losa:false,sol:false,Vp:Math.max(coef(S,R)*cg.casa*G9,Wt),nVig:esA(S.secPiso)||esA(S.secMae)?0:yj.length*S.nb,Va:Math.max(cg.Vs,Wt),nAnc:esA(S.secMae)?0:npil});
+   const mayor=(t,x)=>{if(x>m.fij.u){m.fij.u=x;m.fij.det=t}};if(mad){m.fij.pcu=cuantos(Fm/2/2,z65,4,14);mayor('la punta del marco',Fm/4/z65/14)}
+   if(pls&&Va){m.fij.tip=cuantos(Va/pls,zP,2,4);mayor('viga de altillo a par',Va/pls/zP/4)}
    const a=apoyosLadera(S,cg.P,m.lad,luzPil,{s:cg.Vs,w:Wt},npil,cg.Nper,cg.Nsis);a.rev.push(...pandeoPoste(S,m.lad,cg.N));
-   m.lat={...a,lin:lineas(S,S.arr=='si'?3:2,cg.Vs,Wt),rev:[{nom:'Techo como muro, a lo largo',u,det:`Los dos faldones reciben ${f(Math.max(Q,Wl),1)} kN. El tablero clavado cada ${S.clav=='75'?'7,5':S.clav/10} cm resiste ${f(ct.s,1)} kN por metro ante sismo`,con:'Clava el tablero más junto o reduce las ventanas de techo.'},...a.rev]};
+   m.lat={...a,lin:lineas(S,S.arr=='si'?3:2,cg.Vs,Wt),rev:[{nom:'Techo como muro, a lo largo',u,det:`Los dos faldones reciben ${f(Math.max(Q,Wl),1)} kN. El tablero clavado cada ${S.clav=='75'?'7,5':S.clav/10} cm resiste ${f(ct.s,1)} kN por metro ante sismo`,con:'Clava el tablero más junto o reduce las ventanas de techo.'},...a.rev,revFijas(m.fij)]};
    m.lat.lin.push(['Empuje en la base de cada marco',`${f(Math.max(Q,Wt)/n/2,1)} kN por lado`]);av.push(...avisosLat(m.lat))}
   // otros avisos
   if(Hi<2.2)error('La altura interior es insuficiente para habitar la planta baja.');
@@ -277,8 +284,8 @@ export function materiales(S,M){
   a('pis','Piso terminado',(M.aPiso+M.aAlt)*k,'m²','Planta baja y altillo');if(M.La)a('bara','Baranda de altillo',(M.yAlt>.05?M.wl:0)+(M.hueco?2*M.run+M.anEsc:0),'m');
   if(S.T>0){a=G('Terraza');a('dec','Tabla para terraza',S.W*S.T*k,'m²');if(S.hPil+S.desn>.6)a('bart','Baranda de terraza',S.W+2*S.T,'m','Descuenta el acceso')}
   a=G('Uniones y fijaciones (estimado)');
-  a('pcu',esA(S.secPar)?'Placa de acero de unión en cumbrera':'Placa de unión en cumbrera',M.n*2,'un','Una por cara de cada marco');a('ppi','Conector de par a piso',M.n*2,'un','Debe resistir empuje y levantamiento por viento');
-  if(!esA(S.secPar))a('per','Perno M12 con tuerca y arandelas',(M.n+M.ysAlt.length)*4+(M.empEst-M.empA)*8,'un',M.empEst>M.empA?'2 por extremo en tirantes y altillo, 8 por empalme con cubrejuntas':'2 por extremo en tirantes y vigas de altillo');
+  a('pcu',esA(S.secPar)?'Placa de acero de unión en cumbrera':'Placa de unión en cumbrera',M.n*2,'un','Una por cara de cada marco');a('ppi','Conector de par a piso',M.n*2,'un',`Debe resistir ${f(M.pie.h,1)} kN de costado y ${f(Math.max(.5,M.pie.t),1)} kN hacia arriba`);
+  if(!esA(S.secPar))a('per','Perno M12 con tuerca y arandelas',M.n*4+M.ysAlt.length*2*(M.fij.tip||2)+(M.empEst-M.empA)*8,'un',`2 por extremo en tirantes${M.ysAlt.length?` y ${M.fij.tip||2} en vigas de altillo`:''}${M.empEst>M.empA?', 8 por empalme con cubrejuntas':''}`);
   a('esq','Soporte metálico para viga de piso',M.yj.length*2,'un');
   const empS=M.empalmes-M.empEst;a('emp','Placa para empalme sobre apoyo',empS*2,'un',`${empS} empalmes sobre pilote, viga o solera. Altérnalos entre piezas vecinas.`);
   const pA=suma(M.piezas.filter(p=>esA(p.s)),p=>p.n),aA=esA(S.secPar)?M.aTecho:0,aFA=esA(S.secPan)?aF:0;

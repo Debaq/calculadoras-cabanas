@@ -43,6 +43,15 @@ export function apoyos(S: { suelo: string; qSuelo: number; arr?: string; tipoPil
 export const lineas = (S: DatosSismo & { viento: number }, R: 2 | 3 | 4 | 5.5, Fs: number, Fw: number): [string, string][] => [
   ['Zona sísmica y suelo', `${S.zsis}, tipo ${S.tsis}`], ['Parte del peso que empuja en un sismo', `${f(coef(S, R) * 100, 0)} %`], ['Empuje de costado por sismo', `${fp(Math.round(Fs / G / 10) * 10)} kg`],
   ['Empuje de costado por viento', `${fp(Math.round(Fw / G / 10) * 10)} kg`], ['Viento de cálculo', `${f(S.viento)} kPa, cerca de ${f(Math.sqrt(S.viento * 1000 / .613) * 3.6, 0)} km/h`]];
+/** Muro que resiste en un sentido, en su posición y con su rigidez. */
+export interface Linea { d: 'x' | 'y'; p: number; k: number }
+/** Parte del empuje en el sentido `dir` que recibe cada muro bajo un techo rígido, con el giro. `c`: dónde actúa; `ac`: corrimiento accidental a cada lado. */
+export function giro(E: Linea[], dir: 'x' | 'y', c: number, ac: number): number[] {
+  const cr = (d: string) => { const a = E.filter(e => e.d == d), k = a.reduce((s, e) => s + e.k, 0); return k > 0 ? a.reduce((s, e) => s + e.k * e.p, 0) / k : 0 }, C = { x: cr('x'), y: cr('y') }, J = E.reduce((s, e) => s + e.k * (e.p - C[e.d]) ** 2, 0), K = E.reduce((s, e) => s + (e.d == dir ? e.k : 0), 0);
+  return E.map(e => Math.max(...[c - ac, c + ac].map(x => Math.abs((e.d == dir && K > 0 ? e.k / K : 0) + (J > 0 ? (x - C[dir]) * e.k * (e.p - C[e.d]) / J : 0)))));
+}
+/** Muro redondo con puerta: cuánto sube el corte máximo por el hueco, el centro corrido y 10 % de excentricidad accidental. */
+export const anillo = (R: number, pw: number) => { const p = 2 * Math.PI * R; return (1 + (.2 * R + R * pw / (p - pw)) / 2 / R) / (1 - pw / p) };
 export const avisosLat = (L: Lateral) => L.rev.filter(r => r.u > 1).map(r => ({ n: 'aviso' as const, t: `Viento y sismo. ${r.nom}: ${f(r.u * 100, 0)} % de lo admisible. ${r.con}` }));
 export const uLat = (L: Lateral, re = /./) => Math.max(0, ...L.rev.filter(r => re.test(r.nom)).map(r => r.u));
 export const FUNDA = /^(Pandeo|Apoyos|Deslizamiento|Suelo|Flexión del pilote)/;

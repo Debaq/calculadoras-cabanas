@@ -3,7 +3,8 @@ import { compraInt } from '../comun/interior';
 import { Otro, Palo0, conPropias, propias } from '../comun/tengo';
 import { Compra, PLANCHA, Trozo, planchasTri, repartir, tramos } from '../comun/cortes';
 import { CONC, G, Pilote, admisible, pilote } from '../comun/suelo';
-import { FUNDA, KW, Lateral, apoyos, avisosLat, coef, corteTablero, lineas, uLat } from '../comun/lateral';
+import { FUNDA, KW, Lateral, anillo, apoyos, avisosLat, coef, corteTablero, lineas, uLat } from '../comun/lateral';
+import { Fijas, corte as enCorte, cuantos, doble, fijas, revFijas } from '../comun/fijaciones';
 import { rectangulo, uViga } from '../comun/viga';
 import { matPilotes } from '../comun/fundacion';
 import { Ladera, apoyosLadera, avisosLadera, corta, ladera, pandeoPoste, paraMateriales } from '../comun/ladera';
@@ -81,7 +82,7 @@ export interface Aviso { n: 'error' | 'aviso'; t: string }
 export interface Plat { r: number; ym: number[]; cm: number[]; pil: [number, number][]; xv: number[]; cv: number[]; luzM: number; luzP: number; nBorde: number }
 export interface Modelo {
   dis: Reparto;
-  lat: Lateral; lad: Ladera | null;
+  lat: Lateral; fij: Fijas; lad: Ladera | null;
   g: Malla; av: Aviso[]; vent: Set<number>; aVent: number; aPuerta: number; aCub: number; aMuro: number; aUtil: number; aPiso: number; vol: number; H: number;
   prof: number; cortadas: number; corte: number[]; piezas: Pieza[]; compra: Record<string, Compra>;
   uso: number[]; N: number[]; caso: string[]; uMax: number; kMax: number; uPerno: number; rev: Rev[]; reac: { baja: number; sube: number; lado: number };
@@ -209,10 +210,15 @@ export function modelo(S: Estado): Modelo {
   /* --- viento lateral y sismo --- */
   const lat: Lateral = { rev: [], lin: [], tens: 0, largoT: 0 }, usoKN = plat ? .25 * Math.max(0, S.qPiso - .5) * Math.PI * plat.r ** 2 : 0, R2 = plat ? S.arr == 'si' ? 3 : 2 : tubo ? 3 : 5.5, Vsis = coef(S, R2) * (casa * G + usoKN), Vw = KW * (empW + S.viento * S.D * (S.muro + (plat ? lad!.hMax : 0)));
   lat.lin = lineas(S, R2, Vsis, Vw);
-  if (S.muro > 0) { const ct = corteTablero(S.clav), lib = Math.max(.2, 1 - S.pw / g.perim), Q = coef(S, 5.5) * (pesoCup + muroKN), Wm = KW * (empW + S.viento * S.D * S.muro), k = 2 / g.perim / lib; lat.rev.push({ nom: 'Muro de arranque', u: Math.max(Q / ct.s, Wm / ct.w) * k, det: `Recibe ${f(Math.max(Q, Wm), 1)} kN. El tablero clavado resiste ${f(ct.s, 1)} kN por metro ante sismo`, con: 'Clava el tablero más junto.' }) }
+  if (S.muro > 0) { const ct = corteTablero(S.clav), Q = coef(S, 5.5) * (pesoCup + muroKN), Wm = KW * (empW + S.viento * S.D * S.muro), k = 2 / g.perim * anillo(g.perim / 2 / Math.PI, S.pw); lat.rev.push({ nom: 'Muro de arranque', u: Math.max(Q / ct.s, Wm / ct.w) * k, det: `Recibe ${f(Math.max(Q, Wm), 1)} kN. El tablero clavado resiste ${f(ct.s, 1)} kN por metro ante sismo`, con: 'Clava el tablero más junto.' }) }
   if (plat && pil) { const kn = (pil.kg - pil.vEnt * 1600) * G, a = apoyosLadera(S, pil, lad!, plat.luzP, { s: Vsis, w: Vw }, napoyo, casa * G / napoyo + kn, S.qPiso * .4 * plat.luzM * plat.luzP + pLin * Math.max(plat.luzM, plat.luzP) * .6 + kn); lat.rev.push(...a.rev, ...pandeoPoste(S, lad!, carga)); lat.tens = a.tens; lat.largoT = a.largoT }
   else if (dado) { const kn = (dado.kg - S.base ** 2 * dado.h * 1600) * G; lat.rev.push(...apoyos({ suelo: S.suelo, qSuelo: S.qSuelo }, { B: S.base, d: S.base, t: dado.h, hondo: dado.h, area: S.base ** 2 }, 0, 1, { s: Vsis, w: Vw }, napoyo, casa * G / napoyo + kn).rev) }
   else if (losa) { const Nl = casa * G + losa.vol * CONC * G; lat.rev.push({ nom: 'Deslizamiento de la losa', u: Math.max(Vw, Vsis) / (.25 * Nl + 15.7 * losa.al ** 2 / 2 * (S.D + 2 * S.borde)), det: 'Roce bajo la losa y tierra contra su borde', con: 'Profundiza el borde o agrega un diente de anclaje bajo la losa.' }) }
+
+  /* --- uniones: nudos con madera entre placas, y placa de base a la madera o a la losa --- */
+  const zN = doble(10, 41) * 1.15, zB = enCorte(12, 6, 82, plat ? { placa: true, perp: true } : { placa: true, losa: true }) * 1.15, fij: Fijas = { ...fijas({ V: 0, nCab: 0, v: 0, losa: false, sol: false, Vp: Math.max(Vsis, Vw), nVig: plat ? plat.xv.length * plat.cm.length : 0, Va: Math.max(Vsis, Vw), nAnc: plat ? napoyo : 0 }), bas: cuantos(reac.lado, zB, 2, 6) }, mayor = (n: string, u: number) => { if (u > fij.u) { fij.u = u; fij.det = n } }; mayor('nodo base', reac.lado / zB / 6);
+  if (!tubo) { fij.nod = cuantos(nMax, zN, 2, 4); rev.push({ nom: 'Nudos de madera', u: nMax / zN / 4, det: `Fuerza máxima en una barra: ${f(nMax, 1)} kN. ${fij.nod} pernos M10 por punta, hasta 4` }) }
+  lat.rev.push(revFijas(fij));
 
   /* --- calefacción --- */
   const R0 = .17, Rf = S.ais == 'reflec' ? .45 : aisl.l ? S.eAis / aisl.l * (tubo ? .95 : .85) : 0, Rc = R0 + Rf + (CUB[S.cub].kg > 10 ? .14 : S.cub == 'poli' ? .13 : .02) + (S.forro == 2 ? .19 : S.forro ? (rig ? .08 : .1) : 0), U = 1 / Rc, Uv = S.vidrio == 'dvh' ? 2.8 : S.vidrio == 'poli' ? 3.3 : 5.6;
@@ -220,7 +226,7 @@ export function modelo(S: Estado): Modelo {
 
   /* --- avisos --- */
   av.push(...avisosLat(lat)); if (lad) avisosLadera(S, lad).forEach(aviso); else if (S.desn > .3) aviso(corta(S.desn, S.fund == 'losa' ? 'la losa' : 'poner dados sin piso'));
-  rev.filter(r => r.u > 1).forEach(r => aviso(`${r.nom}: ${r.nom.startsWith('Pernos') ? 'quedan cortos' : 'la sección elegida queda corta'} (uso ${f(r.u * 100, 0)} %). ${r.det}.`));
+  rev.filter(r => r.u > 1).forEach(r => aviso(`${r.nom}: ${/^Pernos|^Nudos/.test(r.nom) ? 'quedan cortos' : 'la sección elegida queda corta'} (uso ${f(r.u * 100, 0)} %). ${r.det}.`));
   if (tubo) { const t = TB(S.sec), rg = Math.sqrt((t.d ** 2 + (t.d - 2 * t.e) ** 2)) / 4, la = g.tb[g.tb.length - 1].l * 1000 / rg; if (la > 200) aviso(`Las barras son muy esbeltas (relación ${f(la, 0)}, se recomienda hasta 200). Usa un tubo más grueso o sube la frecuencia.`) }
   if (cortadas) aviso(`La puerta interrumpe ${cortadas} ${cortadas == 1 ? 'barra' : 'barras'}. El marco debe tomar esa fuerza, hasta ${f(Math.max(...g.barras.map((x, i) => x.corta ? Math.abs(N[i]) : 0)), 1)} kN por barra: necesita diseño estructural.`);
   if (levPil > 0) aviso(`Viento: ${S.fund == 'losa' ? 'puede levantar la losa' : `puede levantar cada ${S.fund == 'dados' ? 'dado' : 'pilote del borde'}`} con cerca de ${fp(Math.ceil(levPil / G / 10) * 10)} kg más de lo que retiene el peso. Agranda las bases o usa anclajes calculados.`);
@@ -234,7 +240,7 @@ export function modelo(S: Estado): Modelo {
   if (g.H < 2.2) error('La altura interior es insuficiente para habitar el domo.');
   if (S.D > 9 && S.V < 4) aviso('Sobre 9 m de diámetro conviene la frecuencia 4: barras más cortas y livianas.');
   if (S.vent.length && vent.size < S.vent.length) aviso('Algunas ventanas coinciden entre sí o con la puerta y se omitieron.');
-  return { dis, lat, lad, g, av, vent, aVent, aPuerta, aCub, aMuro, aUtil, aPiso, vol: g.vol + g.aBase * S.muro, H: g.H, prof: isFinite(prof) ? prof : 0, cortadas, corte, piezas: pz, compra, uso, N, caso: cs, uMax, kMax, uPerno, rev, reac, V, levNeto, empuje, pesos, casa, plat, pil, dado, losa, napoyo, carga, presion, qAdm: q, uSuelo, levPil, kgBarras, calor: { ug: U, w, partes: partes.map(([t, x]) => [t, x * S.dT]) } };
+  return { fij, dis, lat, lad, g, av, vent, aVent, aPuerta, aCub, aMuro, aUtil, aPiso, vol: g.vol + g.aBase * S.muro, H: g.H, prof: isFinite(prof) ? prof : 0, cortadas, corte, piezas: pz, compra, uso, N, caso: cs, uMax, kMax, uPerno, rev, reac, V, levNeto, empuje, pesos, casa, plat, pil, dado, losa, napoyo, carga, presion, qAdm: q, uSuelo, levPil, kgBarras, calor: { ug: U, w, partes: partes.map(([t, x]) => [t, x * S.dT]) } };
 }
 
 /* ========== MATERIALES ========== */
@@ -259,7 +265,7 @@ export function materiales(S: Estado, M: Modelo): Grupo[] {
   }
   const ni = m.nodos.length - nb;
   if (tubo) { a('per', `Perno de ${S.perno} mm con tuerca de seguridad y 2 golillas`, m.nodos.length * 1.05, 'un', `Uno por nodo. Largo mínimo ${f(Math.ceil((2 * TB(S.sec).e * 6 + 20) / 5) * 5, 0)} mm`); a('zinc', 'Galvanizado en frío para puntas cortadas', m.barras.length * 2 * .008, 'L') }
-  else { a('hub', 'Conector metálico de nodo', ni, 'un', `De 5 y 6 brazos, retiro de ${f(S.hub * 1000, 0)} mm. Debe resistir ${f(Math.max(...M.N.map(Math.abs)), 1)} kN por brazo`); a('hubb', 'Conector metálico de nodo base', nb, 'un'); a('pern', 'Perno M10 con tuerca y golillas', m.barras.length * 4, 'un', '2 por extremo de barra') }
+  else { a('hub', 'Conector metálico de nodo', ni, 'un', `De 5 y 6 brazos, retiro de ${f(S.hub * 1000, 0)} mm. Debe resistir ${f(Math.max(...M.N.map(Math.abs)), 1)} kN por brazo`); a('hubb', 'Conector metálico de nodo base', nb, 'un'); a('pern', 'Perno M10 con tuerca y golillas', m.barras.length * 2 * M.fij.nod!, 'un', `${M.fij.nod} por extremo de barra`) }
   if (M.plat) a('esq', 'Soporte metálico para viga de piso', M.plat.xv.length * 2, 'un');
   a('torn', 'Tornillo estructural', (M.plat ? M.plat.xv.length * M.plat.ym.length * 2 : 0) + suma(M.piezas.filter(p => /muro|puerta|tabique/.test(p.nom)), p => p.n) * 6, 'un');
 
@@ -302,6 +308,7 @@ export function corrige(S0: Estado): Estado {
     if (Math.max(...M.corte) > max && frec()) c = true;
     else if (u('Barras') > 1 && !cambia('sec', esT(S.sec) ? TK : hayS.filter(k => k != '2x10')) && frec()) c = true;
     if (u('Pernos') > 1 && S.perno < 20) { S.perno += S.perno == 10 ? 2 : 4; c = true }
+    if (u('Nudos') > 1 && frec()) c = true;
     if (u('Vigas de piso') > 1 && !cambia('secPiso', hayS) && S.sepMae > 1) { S.sepMae = +(S.sepMae - .1).toFixed(2); c = true }
     if (u('Vigas maestras') > 1 && !cambia('secMae', hayS) && S.sepPil > .9) { S.sepPil = +(S.sepPil - .1).toFixed(2); c = true }
     if (M.uSuelo !== null && M.uSuelo > 1 || M.levPil > 0) {

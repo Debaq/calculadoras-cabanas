@@ -32,9 +32,10 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 - Sismo: NCh433 Of.1996 mod. 2009 con DS 61. Método estático con el coeficiente máximo de la tabla 6.4 y 25 % de la sobrecarga de uso. Sin estudio de suelo se usa tipo E (4.2.2.4).
 - Zona sísmica: tabla 4.1 por comuna entre Coquimbo y La Araucanía. El resto se leyó de los mapas de la norma; en el límite se tomó la zona mayor.
 - Tablero clavado: SDPWS 2015, tabla 4.3A, según el manual de diseño en madera de la UC.
-- Giro de la planta (cabañas, tiny, árbol, palafito y troncos): cada muro recibe lo peor entre la mitad del empuje y un techo rígido que gira. El sismo empuja en el centro de peso, con 10 % de excentricidad accidental (NCh433), y los muros resisten en proporción a su largo entero.
+- Giro de la planta (cabañas, tiny, árbol, palafito y troncos): cada muro recibe lo peor entre la mitad del empuje y un techo rígido que gira. El sismo empuja en el centro de peso, con 10 % de excentricidad accidental (NCh433), y los muros resisten en proporción a su largo entero. En casa en A gira entre los dos faldones y en container entre las planchas de cada nivel. En domo y yurta, el corte del muro redondo sube por la puerta y la excentricidad (`anillo`).
 - Uniones que llevan el empuje (cabio a muro, muro a piso o losa, viga de piso a maestra, maestra a pilote): `src/comun/fijaciones.ts`, ecuaciones de fluencia de la NDS 12.3 con densidad 0,45, factor 1,6 por viento o sismo y 0,83 en clavo diagonal. Perno a losa con hormigón de 7.500 psi de aplastamiento. La maestra se toma con dos pernos de 12 mm en doble corte.
-- Plancha de containers: cargas de ensayo de ISO 1496-1 con factor 1,5, reducidas por las aberturas.
+- Uniones propias: punta del marco, altillo a par y conector de pie en casa en A (el pie suma el empuje del techo cargado); pernos M10 entre placas y placa de base en domo; fleje y tornillos de corona en yurta; cordón de esquina y unión entre pisos en container, con filete de 5 mm y electrodo de 415 MPa.
+- Plancha de containers: cargas de ensayo de ISO 1496-1 con factor 1,5, reducidas por las aberturas. Una cara abierta en más de la mitad no cuenta. El piso y la mitad baja de cada nivel empujan directo abajo.
 - Apoyos: poste enterrado del IBC 1807.3.2.1 o base que no vuelca, el mayor.
 - Viento: la presión la escribe quien usa la app. NCh432:2025 trae zonas de velocidad; faltan en la app.
 
@@ -235,4 +236,4 @@ MIT. Ver `LICENSE`. Los resultados son de anteproyecto: la estructura definitiva
 - `src/uniones`: `fichas.ts` (qué uniones lleva cada casa, según sus piezas y materiales, sin DOM), `dibujos.ts` (perspectiva en SVG) y `ver.ts` (ventana). Salen en Armado, Modo obra y la impresión. Pruebas: `test/uniones.test.ts` y `node test/uniones.mjs URL carpeta`.
 - Clavos: tabla R602.3(1) del IRC, con el clavo chileno igual o más grueso (90 × 3,9, 75 × 3,5 y 65 × 3,1 mm). Clavo en diagonal: manual de CORMA.
 - Larguero y postes de baranda: DCA 6 del American Wood Council. Perno a la punta de la pieza: 7 diámetros en tracción (NDS).
-- Cada fijación dice su origen. Se calculan: cabio con tirante, larguero, postes de baranda y, en las casas de muros rectos, las que llevan el empuje de viento y sismo (`M.fij`): si la tabla no alcanza, la ficha sube la cantidad. Falta en casa en A, domo, yurta y container.
+- Cada fijación dice su origen. Se calculan: cabio con tirante, larguero, postes de baranda y las que llevan el empuje de viento y sismo (`M.fij`): si la tabla no alcanza, la ficha sube la cantidad.

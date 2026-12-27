@@ -2,12 +2,12 @@
  *  Ejes: x de izquierda a derecha, y del frente hacia atrás, z desde el piso terminado. */
 import { VARA, compraInt, kgCara } from '../comun/interior';
 import { clon, f, fp, red, suma } from '../comun/util';
-import { Fijas, fijas } from '../comun/fijaciones';
+import { Fijas, fijas, revFijas } from '../comun/fijaciones';
 import { Otro, Palo0, aparta, conPropias, propias } from '../comun/tengo';
 import { ESB, NAT, VUELA, compraNat, natural } from '../comun/natural';
 import { Compra, Trozo, repartir, tramos } from '../comun/cortes';
 import { CONC, G, Pilote, SUELOS, admisible, hundimiento, pilote } from '../comun/suelo';
-import { CF, FUNDA, KW, Lateral, apoyos, avisosLat, coef, corteTablero, lineas, uLat } from '../comun/lateral';
+import { CF, FUNDA, KW, Lateral, Linea, apoyos, avisosLat, coef, corteTablero, giro, lineas, uLat } from '../comun/lateral';
 import { rectangulo, uViga } from '../comun/viga';
 import { ACERO, CLAVES, NOM, SECS, STD, VIGASA, esA, resiste } from '../comun/secciones';
 import { matConcreto, matPilotes } from '../comun/fundacion';
@@ -294,8 +294,8 @@ export function modelo(S0: Estado, rapido = false) {
   const qa = Math.max(0, S.qAlt - .5), qp = Math.max(0, S.qPiso - .5), Rs = troncos ? 2 : acero ? 3 : 5.5, ct = troncos ? { s: PIN / S.sepPin, w: PIN / S.sepPin } : corteTablero(S.clav), alM = zR + vuelo, lat: Lateral = { rev: [], lin: [], tens: 0, largoT: 0 }, sup = (kT + kM + kA - (nat?.kg ?? 0) + .25 * qa * aAlt / G) * G, gru = (c: Lado) => (nat?.kg ?? 0) * G * muros[c].lar / (2 * (W + L)), Csup = Math.max(coef(S, Rs as 2 | 3 | 5.5), rue ? .5 : 0);
   let tiron = 0, nHD = 0, vMax = 0, Vsup = 0, fij: Fijas | null = null;
   // giro de la planta: el peso empuja en su centro y los muros resisten en el suyo. Techo rígido con 10 % de excentricidad accidental (NCh433), o repartido por mitades; vale lo peor
-  const alto_ = mas.filter(m => m.zo != 'piso' && m.t != 'Muro grueso'), kAlto = suma(alto_, m => m.kg), cmx = suma(alto_, m => m.kg * m.x) / kAlto, cmy = suma(alto_, m => m.kg * m.y) / kAlto, sn = (c: Lado) => Math.max(.001, muros[c].sano), crx = W / 2 * (sn('D') - sn('I')) / (sn('D') + sn('I')), cry = L * sn('P') / (sn('F') + sn('P')), dG = { F: -cry, P: L - cry, I: -W / 2 - crx, D: W / 2 - crx } as Record<Lado, number>, J = suma(['F', 'P', 'I', 'D'] as Lado[], c => sn(c) * dG[c] ** 2);
-  const parte = (c: Lado, sismo: boolean) => { const fp_ = c == 'F' || c == 'P', cs = (fp_ ? ['F', 'P'] : ['I', 'D']) as Lado[], e = sismo ? (fp_ ? cmy - cry : cmx - crx) : (fp_ ? L / 2 - cry : -crx), ac = sismo ? .1 * (fp_ ? L : W) : 0, k = sn(c), dir = k / (sn(cs[0]) + sn(cs[1])); return Math.max(...[e - ac, e + ac].map(x => Math.abs(dir + x * k * dG[c] / J))) };
+  const alto_ = mas.filter(m => m.zo != 'piso' && m.t != 'Muro grueso'), kAlto = suma(alto_, m => m.kg), cmx = suma(alto_, m => m.kg * m.x) / kAlto, cmy = suma(alto_, m => m.kg * m.y) / kAlto, sn = (c: Lado) => Math.max(.001, muros[c].sano), EG: Linea[] = [{ d: 'x', p: 0, k: sn('F') }, { d: 'x', p: L, k: sn('P') }, { d: 'y', p: -W / 2, k: sn('I') }, { d: 'y', p: W / 2, k: sn('D') }];
+  const parte = (c: Lado, sismo: boolean) => { const fr = c == 'F' || c == 'P'; return giro(EG, fr ? 'x' : 'y', fr ? sismo ? cmy : L / 2 : sismo ? cmx : 0, sismo ? .1 * (fr ? L : W) : 0)['FPID'.indexOf(c)] };
   for (const [cs, nom, exp] of [['FP', 'Muros de frente y atrás', L], ['ID', 'Muros de los costados', W]] as ['FP' | 'ID', string, number][]) {
     const Qs = Csup * (sup / 2 + gru(cs == 'FP' ? 'I' : 'F') / 2), Qw = KW * CF * S.viento * exp * (alM - S.hm * .5) / 2; let peor = { u: 0, c: 'F' as Lado, F: 0, g: 0 };
     for (const c of cs as unknown as Iterable<Lado>) { const m = muros[c], s = Math.max(m.sano, .001), ps = Math.max(.5, parte(c, true)), pw = Math.max(.5, parte(c, false)), Fs = 2 * Qs * ps, Fw = 2 * Qw * pw, u = Math.min(9.99, Math.max(Fs / ct.s, Fw / ct.w) / s); if (u >= peor.u) peor = { u, c, F: Math.max(Fs, Fw), g: Math.max(Fs / Qs, Fw / Qw) - 1 }; const v = Math.max(Fs, Fw) / s, tk = v * S.hm - .6 * (pMuro * S.hm * G + (lad(c) ? gT * W / 4 : 0)) * Math.min(...m.trozos.map(t => t[1] - t[0]), 9) / 2; if (m.trozos.length) { tiron = Math.max(tiron, tk); if (tk > 1) nHD += 2 * m.trozos.length; vMax = Math.max(vMax, v) } } Vsup = Math.max(Vsup, 2 * Math.max(Qs, Qw));
@@ -304,7 +304,7 @@ export function modelo(S0: Estado, rapido = false) {
   if (nat && NAT[nat.k].tau) { let p = { u: 0, c: 'F' as Lado, l: 0, q: 0 }; for (const c of ['F', 'P', 'I', 'D'] as Lado[]) { const l = Math.max(.01, muros[c].lar + 2 * eN - suma(S.vanos.filter(v => v.c == c && v.z < nat.h), v => v.w)), q = coef(S, 2) * gru(c), u = q / (l * eN * NAT[nat.k].tau); if (u > p.u) p = { u, c, l, q } } lat.rev.push({ nom: 'Muro grueso', u: p.u, det: `${LADO[p.c]} resiste a lo largo ${f(p.q, 1)} kN de su propio peso con ${f(p.l)} m de muro entero`, con: 'Angosta aberturas o hazlas menos.' }) }
   if (!acero && !rue) {
     const Cp = coef(S, 2), Va = Math.max(Cp * (casa - (nat?.kg ?? 0)) * G, KW * CF * S.viento * H * LR); fij = fijas({ V: Vsup, nCab: 2 * yc.length, v: vMax, losa, sol: !troncos, Vp: Vsup + (losa ? 0 : Csup * kP * G), nVig: losa ? 0 : ypi.length * xj.length, Va, nAnc: cg0 && npil ? npil : 0 });
-    lat.rev.push({ nom: 'Uniones ante el empuje', u: fij.u, det: `La más exigida es ${fij.det}, con el máximo de clavos o pernos que cabe. Las cantidades están en Uniones`, con: 'Agrega tramos de muro entero, o refuerza esa unión con escuadras metálicas calculadas.' });
+    lat.rev.push(revFijas(fij));
   }
   /* --- fundación --- */
   const HH = H, Fv = CF * S.viento * HH * LR, res = { casa, fund: 0, uso: 0, nieve: pLosa * (W + 2 * S.al) * LR / G, N: 0, s: 0, q: admisible(S), u: null as number | null, as: 0, lev: 0, porSismo: false }; let Pz: Pilote | null = null, PzM: Pilote | null = null, socav = 0, empAgua = 0, lo: { area: number; per: number; an: number; al: number; vol: number } | null = null;

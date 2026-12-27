@@ -23,7 +23,6 @@ La app enseña cómo se construye. Cada cifra dice su origen y cada persona ve s
 ## 4. Cálculo: límites conocidos
 
 - [ ] Viento por zona según NCh432:2025. Hoy la presión la escribe la persona. La tabla de zonas solo está en la norma, que se compra en el INN. (M)
-- [ ] Resistencia de cada unión y giro de la planta en casa en A, domo, yurta y container. Las casas de muros rectos ya lo tienen. (M)
 - [ ] Quincha sin tablero: falta una resistencia al corte con respaldo. (Depende de encontrar la fuente)
 
 ## 5. Cambiar supuestos por datos
