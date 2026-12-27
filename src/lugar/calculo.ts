@@ -75,11 +75,11 @@ export function mejorFrente(sup: Sup[], lat: number, g: P, w: number, l: number,
 /* ========== DÓNDE CONSTRUIR ========== */
 export interface Lugar { p: P; nota: number; pend: number; sol: number; alto: number; acc: number | null }
 /** Recorre el terreno y califica: pendiente 40 %, sol de invierno 35 %, que no sea un bajo 15 % y cercanía al acceso 10 %. */
-export function buscar(m: Malla, lejos: number[], des: P[], lat: number, o: { w: number; l: number; retiro: number; arb: number; acc: P | null }): Lugar[] {
+export function buscar(m: Malla, lejos: number[], des: P[], lat: number, o: { w: number; l: number; retiro: number; arb: number; acc: P | null; otras?: Puesta[]; /** metros libres entre casas */ sep?: number }): Lugar[] {
   const xs = des.map(p => p[0]), ys = des.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), W = Math.max(...xs) - x0, H = Math.max(...ys) - y0, paso = Math.max(3, Math.sqrt(W * H / 350)), libre = o.retiro + Math.hypot(o.w, o.l) / 2, n = invierno(lat), dia = largoDia(lat, n), out: Lugar[] = [];
   for (let x = x0 + paso / 2; x < x0 + W; x += paso) for (let y = y0 + paso / 2; y < y0 + H; y += paso) {
-    const p: P = [x, y]; if (!dentro(des, p) || aBorde(des, p) < libre) continue;
-    const pend = Math.hypot(...gradiente(m, p)), s = horasSol(lat, n, horizonte(m, lejos, des, p, o.arb)).horas, r = 40, alto = altura(m, p) - [0, 45, 90, 135, 180, 225, 270, 315].reduce((t, a) => t + altura(m, [x + r * Math.sin(a * R), y + r * Math.cos(a * R)]), 0) / 8, acc = o.acc ? dist(p, o.acc) : null;
+    const p: P = [x, y]; if (!dentro(des, p) || aBorde(des, p) < libre || o.otras?.some(k => dist(p, k.c) < Math.hypot(o.w, o.l) / 2 + Math.hypot(k.w, k.l) / 2 + (o.sep ?? 0))) continue;
+    const pend = Math.hypot(...gradiente(m, p)), s = horasSol(lat, n, entreCasas(horizonte(m, lejos, des, p, o.arb), m, p, o.otras)).horas, r = 40, alto = altura(m, p) - [0, 45, 90, 135, 180, 225, 270, 315].reduce((t, a) => t + altura(m, [x + r * Math.sin(a * R), y + r * Math.cos(a * R)]), 0) / 8, acc = o.acc ? dist(p, o.acc) : null;
     out.push({ p, pend, sol: s, alto, acc, nota: .4 * lim(1 - pend / .35) + .35 * lim(s / dia) + .15 * lim(.5 + alto / 4) + .1 * (acc === null ? .5 : lim(1 - acc / 200)) });
   }
   return out.sort((a, b) => b.nota - a.nota);
@@ -134,38 +134,63 @@ export const AUTO: Eq[] = ['pan', 'gen', 'eol', 'fos', 'hue', 'inv', 'gal', 'com
 export const TAM: Partial<Record<Eq, [number, number]>> = { hue: [10, 8], inv: [3, 4], gal: [3, 9], com: [2, 1], est: [2, 2], len: [4, 1], cam: [12, 8], toa: [1, 1] };
 const radio = (q: string, t = TAM) => { const x = t[q as Eq] ?? TAM[q as Eq]; return x ? Math.hypot(...x) / 2 : 0 };
 export type Equipos = Partial<Record<Eq, P>>;
-export interface Puesta { c: P; az: number; w: number; l: number; alto: number }
+export interface Puesta { c: P; az: number; w: number; l: number; alto: number; redonda?: boolean; /** metros a los que se acercó a otra, si se pidió */ cer?: number | null }
 /** Suma al horizonte la sombra de la casa, como un cilindro que la contiene. */
 export function conCasa(t: Tapa, p: P, k: Puesta, dz = 0): Tapa { const d = dist(p, k.c), r = Math.hypot(k.w, k.l) / 2, az = rumbo(p, k.c), m = Math.asin(lim(r / Math.max(d, r + .01))) / R, h = Math.atan2(k.alto + dz - 1, Math.max(1, d - r)) / R; return a => { const q = Math.abs(((a - az + 540) % 360) - 180); return q < m ? Math.max(t(a), h) : t(a) } }
+/** Lo mismo con varias casas a la vez. */
+export const conCasas = (t: Tapa, m: Malla, p: P, ks: Puesta[] = []): Tapa => ks.reduce((a, k) => conCasa(a, p, k, altura(m, k.c) - altura(m, p)), t);
+const huella = (k: Puesta): P[] => k.redonda ? Array.from({ length: 48 }, (_, i): P => [k.c[0] + k.w / 2 * Math.cos(i / 24 * Math.PI), k.c[1] + k.w / 2 * Math.sin(i / 24 * Math.PI)]) : esquinas(k.c, k.az, k.w, k.l);
+/** Metros libres entre dos casas, de muro a muro. Cero si están pareadas; negativo si se montan. */
+export function separacion(a: Puesta, b: Puesta) {
+  const A = huella(a), B = huella(b), hueco = (q: P[]) => Math.max(...q.map((p, i) => { const r = q[(i + 1) % q.length], g = dist(p, r), v = (x: P) => (x[0] * (r[1] - p[1]) + x[1] * (p[0] - r[0])) / g, x = A.map(v), y = B.map(v); return Math.max(Math.min(...y) - Math.max(...x), Math.min(...x) - Math.max(...y)) })), g = Math.max(hueco(A), hueco(B));
+  return g > 1e-6 ? Math.min(...A.map(p => aBorde(B, p)), ...B.map(p => aBorde(A, p))) : g;
+}
+/** Holgura para dar dos casas por pareadas (m). */
+export const PAREO = .05;
+/** Centro de una casa de `w` × `l` pegada al costado derecho (1) o izquierdo (-1) de otra, con los frentes alineados. */
+export const parea = (o: Puesta, w: number, l: number, lado: 1 | -1): P => { const { f, d } = ejes(o.az), a = lado * (o.w + w) / 2, b = (o.l - l) / 2; return [o.c[0] + d[0] * a + f[0] * b, o.c[1] + d[1] * a + f[1] * b] };
+/** Centro de `k` para quedar a `d` metros de `o`, de muro a muro, sin girarla. Llega por el lado en que está; si `cabe` no lo acepta, por el más cercano a ese. */
+export function acerca(k: Puesta, o: Puesta, d: number, cabe: (p: Puesta) => boolean = () => true): P | null {
+  const a0 = dist(k.c, o.c) > .01 ? Math.atan2(k.c[1] - o.c[1], k.c[0] - o.c[0]) : 0;
+  for (let i = 0; i < 48; i++) {
+    const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 7.5 * R, en = (t: number): Puesta => ({ ...k, c: [o.c[0] + t * Math.cos(a), o.c[1] + t * Math.sin(a)] }); let x = 0, y = Math.hypot(k.w, k.l) + Math.hypot(o.w, o.l) + d;
+    for (let j = 0; j < 40; j++) { const t = (x + y) / 2; if (separacion(en(t), o) < d) x = t; else y = t }
+    if (cabe(en(y))) return en(y).c;
+  } return null;
+}
+/** Sombra de las casas vecinas vista desde el centro de otra, con su planta real: sirve también pareadas. */
+export const entreCasas = (t: Tapa, m: Malla, p: P, ks: Puesta[] = []): Tapa => { const v = ks.map(k => ({ q: huella(k), h: k.alto + altura(m, k.c) - altura(m, p) - 1 })); return v.length ? a => v.reduce((x, { q, h }) => { const d = rayo(q, p, a); return isFinite(d) ? Math.max(x, Math.atan2(h, Math.max(1, d)) / R) : x }, t(a)) : t };
 export const inclinacion = (lat: number) => Math.min(70, Math.abs(lat) + 15);
 export const alSol = (lat: number) => lat < 0 ? 0 : 180;
 /** Busca un punto para un equipo. Devuelve null si nada cumple. */
-export function ubica(q: Eq, m: Malla, lejos: number[], des: P[], lat: number, k: Puesta, e: Equipos, o: { arb: number; torre: number; tam?: typeof TAM }): P | null {
-  const r = Math.hypot(k.w, k.l) / 2, z0 = altura(m, k.c), { f } = ejes(k.az), n = invierno(lat); let mejor: P | null = null, nota = -Infinity;
+export function ubica(q: Eq, m: Malla, lejos: number[], des: P[], lat: number, k: Puesta, e: Equipos, o: { arb: number; torre: number; tam?: typeof TAM; otras?: Puesta[] }): P | null {
+  const r = Math.hypot(k.w, k.l) / 2, z0 = q == 'fos' ? Math.min(...[k, ...o.otras ?? []].map(x => altura(m, x.c))) : altura(m, k.c), { f } = ejes(k.az), n = invierno(lat); let mejor: P | null = null, nota = -Infinity;
   const rq = radio(q, o.tam), [a, b] = q == 'pan' ? [r + 4, r + 50] : q == 'gen' ? [r + 8, r + 25] : q == 'fos' ? [r + 5, r + 30] : q == 'gal' ? [r + 10 + rq, r + 60] : q == 'com' ? [r + 8, r + 45] : q == 'hue' || q == 'inv' ? [r + 3 + rq, r + 60] : q == 'cam' ? [r + 2 + rq, r + 60] : q == 'toa' ? [r + 8, r + 40] : q == 'est' || q == 'len' ? [r + 1 + rq, r + 20] : [r + o.torre, r + 120];
   for (let d = a; d <= b; d += q == 'eol' ? 8 : 4) for (let az = 0; az < 360; az += 15) {
-    const p: P = [k.c[0] + d * Math.sin(az * R), k.c[1] + d * Math.cos(az * R)]; if (!dentro(des, p) || aBorde(des, p) < (q == 'eol' ? o.torre : 3 + (rq > 1.5 ? rq - 1.5 : 0))) continue;
+    const p: P = [k.c[0] + d * Math.sin(az * R), k.c[1] + d * Math.cos(az * R)]; if (!dentro(des, p) || aBorde(des, p) < (q == 'eol' ? o.torre : 3 + (rq > 1.5 ? rq - 1.5 : 0)) || o.otras?.some(x => dist(p, x.c) < Math.hypot(x.w, x.l) / 2 + a - r)) continue;
     if (Object.entries(e).some(([i, x]) => i != q && x && i != 'acc' && dist(p, x) < Math.max(4, rq + radio(i, o.tam) + 1, lejosDe(q, i as Eq)))) continue; const dz = altura(m, p) - z0;
-    const v = q == 'pan' ? radiacion(lat, n, alSol(lat), inclinacion(lat), conCasa(horizonte(m, lejos, des, p, o.arb), p, k, -dz)).E * (1 - .004 * d)
+    const v = q == 'pan' ? radiacion(lat, n, alSol(lat), inclinacion(lat), conCasas(horizonte(m, lejos, des, p, o.arb), m, p, [k, ...o.otras ?? []])).E * (1 - .004 * d)
       : q == 'gen' ? -((p[0] - k.c[0]) * f[0] + (p[1] - k.c[1]) * f[1]) / d - .02 * d : q == 'fos' ? -Math.abs(dz + .03 * d) - .02 * d - (dz > 0 ? 5 : 0)
-      : q == 'hue' || q == 'inv' ? horasSol(lat, 258, conCasa(horizonte(m, lejos, des, p, o.arb), p, k, -dz)).horas - 25 * Math.hypot(...gradiente(m, p, 6)) - .04 * d : q == 'gal' ? -10 * Math.hypot(...gradiente(m, p, 6)) - .04 * d - (dz > 1 ? 1 : 0) : q == 'com' ? -.03 * d - (e.hue ? .1 * dist(p, e.hue) : 0) : q == 'est' ? .3 * Math.min(dz, 3) - .05 * d : q == 'len' ? -.05 * d : q == 'cam' ? -20 * Math.hypot(...gradiente(m, p, 6)) - .05 * d : q == 'toa' ? -.05 * Math.abs(d - r - 24) - (dz < -1 ? .5 : 0) : dz - .02 * d;
+      : q == 'hue' || q == 'inv' ? horasSol(lat, 258, conCasas(horizonte(m, lejos, des, p, o.arb), m, p, [k, ...o.otras ?? []])).horas - 25 * Math.hypot(...gradiente(m, p, 6)) - .04 * d : q == 'gal' ? -10 * Math.hypot(...gradiente(m, p, 6)) - .04 * d - (dz > 1 ? 1 : 0) : q == 'com' ? -.03 * d - (e.hue ? .1 * dist(p, e.hue) : 0) : q == 'est' ? .3 * Math.min(dz, 3) - .05 * d : q == 'len' ? -.05 * d : q == 'cam' ? -20 * Math.hypot(...gradiente(m, p, 6)) - .05 * d : q == 'toa' ? -.05 * Math.abs(d - r - 24) - (dz < -1 ? .5 : 0) : dz - .02 * d;
     if (v > nota) { nota = v; mejor = p }
   } return mejor;
 }
 /** Separaciones mínimas entre ellos (m). */
 export function lejosDe(a: Eq, b: Eq) { const j = (x: Eq, y: Eq) => a == x && b == y || a == y && b == x; return j('fos', 'poz') || j('gal', 'poz') || j('com', 'poz') ? 20 : j('fos', 'hue') || j('fos', 'inv') || j('fos', 'cam') ? 5 : j('toa', 'fos') || j('toa', 'gal') || j('toa', 'com') || j('toa', 'gen') ? 10 : 0 }
 export interface Rev { ok: boolean; t: string }
-export function revisa(des: P[], m: Malla, k: Puesta, e: Equipos, o: { retiro: number; torre: number }): Rev[] {
-  const r: Rev[] = [], pon = (ok: boolean, t: string) => r.push({ ok, t }), n1 = (x: number) => x.toLocaleString('es', { maximumFractionDigits: x < 10 ? 1 : 0 }), dc = (p: P) => Math.max(0, dist(p, k.c) - Math.hypot(k.w, k.l) / 2), q = esquinas(k.c, k.az, k.w, k.l), b = Math.min(...q.map(p => dentro(des, p) ? aBorde(des, p) : -1));
-  pon(b >= o.retiro - .05, b < 0 ? 'La casa se sale del deslinde.' : `La casa queda a ${n1(b)} m del deslinde${b < o.retiro - .05 ? `, menos que los ${n1(o.retiro)} m que pediste` : ''}.`);
+/** `t` y `otras`: nombre de esta casa y las demás del terreno. */
+export function revisa(des: P[], m: Malla, k: Puesta, e: Equipos, o: { retiro: number; torre: number; t?: string; otras?: (Puesta & { t: string })[]; sep?: number }): Rev[] {
+  const r: Rev[] = [], pon = (ok: boolean, t: string) => r.push({ ok, t }), n1 = (x: number) => x.toLocaleString('es', { maximumFractionDigits: x < 10 ? 1 : 0 }), L = [{ ...k, t: o.t ?? 'la casa' }, ...o.otras ?? []], may = (t: string) => t[0].toUpperCase() + t.slice(1), dx = (p: P, x: Puesta) => Math.max(0, dist(p, x.c) - Math.hypot(x.w, x.l) / 2), cerca = (p: P) => L.reduce((a, x) => dx(p, x) < dx(p, a) ? x : a), dc = (p: P) => dx(p, cerca(p));
+  for (const x of L) { const b = Math.min(...esquinas(x.c, x.az, x.w, x.l).map(p => dentro(des, p) ? aBorde(des, p) : -1)); pon(b >= o.retiro - .05, b < 0 ? `${may(x.t)} se sale del deslinde.` : `${may(x.t)} queda a ${n1(b)} m del deslinde${b < o.retiro - .05 ? `, menos que los ${n1(o.retiro)} m que pediste` : ''}.`) }
+  if (L.length > 1) { const sep = o.sep ?? 0, par = L.flatMap((x, i) => L.slice(i + 1).map(y => ({ x, y, s: separacion(x, y), pide: Math.min(sep, x.cer ?? sep, y.cer ?? sep) }))), junta = par.filter(v => Math.abs(v.s) <= PAREO), mal = par.filter(v => v.s < -PAREO || v.s > PAREO && v.s < v.pide - .05); for (const { x, y } of junta) pon(true, `${may(x.t)} y ${y.t} están pareadas.`); for (const { x, y, s, pide } of mal) pon(false, s < 0 ? `${may(x.t)} y ${y.t} se montan una sobre otra.` : `Entre ${x.t} y ${y.t} hay ${n1(s)} m, menos que los ${n1(pide)} m que pediste.`); if (!mal.length && junta.length < par.length && sep > 0) pon(true, `Entre ${junta.length ? 'las demás' : 'las casas'} quedan ${n1(Math.min(sep, ...par.filter(v => v.s > PAREO).map(v => v.s)))} m o más.`) }
   const N: Record<Eq, string> = { acc: 'El acceso', emp: 'El empalme', pan: 'Los paneles', gen: 'El generador', eol: 'La torre de viento', tom: 'La toma de agua', tur: 'La turbina', poz: 'El pozo', fos: 'La fosa', hue: 'La huerta', inv: 'El invernadero', gal: 'El gallinero', com: 'La compostera', est: 'El estanque', len: 'La leñera', cam: 'El campo de tubos', toa: 'La toma de aire' };
   for (const i of ['pan', 'gen', 'eol', 'fos', 'poz', 'hue', 'inv', 'gal', 'com', 'est', 'len', 'cam', 'toa'] as Eq[]) if (e[i] && !dentro(des, e[i]!)) pon(false, `${N[i]} queda fuera del deslinde.`);
-  if (e.gen) { const d = dc(e.gen); pon(d >= 6, `El generador queda a ${n1(d)} m de la casa${d < 6 ? '. Déjalo a 6 m o más, por el ruido y el monóxido' : ''}.`) }
-  if (e.eol) { const d = Math.min(dc(e.eol), aBorde(des, e.eol)); pon(d >= o.torre, d >= o.torre ? 'Si la torre cae, no alcanza la casa ni al vecino.' : `La torre mide ${n1(o.torre)} m y tiene solo ${n1(d)} m libres hasta la casa o el deslinde.`) }
-  if (e.fos) { const d = altura(m, k.c) - altura(m, e.fos), h = dc(e.fos); pon(d >= .02 * h, d >= .02 * h ? 'La fosa queda más abajo que la casa: el agua corre sola.' : 'La fosa queda casi al nivel de la casa o más arriba. Muévela cerro abajo o suma una bomba.') }
+  if (e.gen) { const d = dc(e.gen); pon(d >= 6, `El generador queda a ${n1(d)} m de ${cerca(e.gen).t}${d < 6 ? '. Déjalo a 6 m o más, por el ruido y el monóxido' : ''}.`) }
+  if (e.eol) { const d = Math.min(dc(e.eol), aBorde(des, e.eol)); pon(d >= o.torre, d >= o.torre ? `Si la torre cae, no alcanza ${L.length > 1 ? 'ninguna casa' : 'la casa'} ni al vecino.` : `La torre mide ${n1(o.torre)} m y tiene solo ${n1(d)} m libres hasta la casa o el deslinde.`) }
+  if (e.fos) { const p = e.fos, so = (x: Puesta) => altura(m, x.c) - altura(m, p) - .02 * dx(p, x), x = L.reduce((a, y) => so(y) < so(a) ? y : a), bien = so(x) >= 0; pon(bien, bien ? `La fosa queda más abajo que ${L.length > 1 ? 'todas las casas' : 'la casa'}: el agua corre sola.` : `La fosa queda casi al nivel de ${x.t} o más arriba. Muévela cerro abajo o suma una bomba.`) }
   if (e.fos && e.poz) { const d = dist(e.fos, e.poz); pon(d >= 20, `Entre la fosa y el pozo hay ${n1(d)} m${d < 20 ? '. El mínimo es 20 m' : ''}.`) }
   for (const i of ['gal', 'com'] as Eq[]) if (e[i] && e.poz) { const d = dist(e[i]!, e.poz); pon(d >= 20, `${N[i]} queda a ${n1(d)} m del pozo${d < 20 ? '. Déjalo a 20 m o más' : ''}.`) }
-  if (e.gal) { const d = dc(e.gal); pon(d >= 8, `El gallinero queda a ${n1(d)} m de la casa${d < 8 ? '. A menos de 8 m se sienten el olor y las moscas' : ''}.`) }
+  if (e.gal) { const d = dc(e.gal); pon(d >= 8, `El gallinero queda a ${n1(d)} m de ${cerca(e.gal).t}${d < 8 ? '. A menos de 8 m se sienten el olor y las moscas' : ''}.`) }
   if (e.toa) for (const i of ['fos', 'gal', 'com', 'gen'] as Eq[]) if (e[i] && dist(e.toa, e[i]!) < 10) pon(false, `La toma de aire queda a ${n1(dist(e.toa, e[i]!))} m: muy cerca de ${{ fos: 'la fosa', gal: 'el gallinero', com: 'la compostera', gen: 'el generador' }[i as string]}. Sepárala 10 m o más.`);
   if (e.cam && e.fos && dist(e.cam, e.fos) < 5) pon(false, 'El campo de tubos queda sobre los drenes de la fosa. Sepáralos 5 m o más.');
   if (e.hue && e.fos && dist(e.hue, e.fos) < 5) pon(false, 'La huerta queda sobre los drenes de la fosa. Sepáralos 5 m o más.');

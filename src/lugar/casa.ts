@@ -12,8 +12,9 @@ import { arma3D as armaA } from '../casa-a/vista3d.js';
 import * as CM from '../container/modelo.js';
 import { ponM as ponMC, ponS as ponSC } from '../container/estado.js';
 import { arma3D as armaC } from '../container/vista3d.js';
-import { CLAVE, Casa, guardadas, manual } from '../confort/casas';
+import { CLAVE, Casa, deEstado, guardadas, manual } from '../confort/casas';
 import { lee } from '../comun/util';
+import { CASAS } from '../comun/respaldo';
 import type { Cara, V3 } from '../comun/tres';
 import type { Caida, Muro2, P, Vano } from './calculo';
 
@@ -29,10 +30,14 @@ function bloque(x0: number, x1: number, y0: number, y1: number, H: number): Cara
 const enLadera = (S: any, q: { desn: number; baja: string } | null) => q ? { ...S, desn: Math.min(4, q.desn), bajaA: q.baja } : S;
 const tabA = (m: any): Muro2[] => { if (!m.zonas) return []; const h = m.hTab, a = m.anchoInt(0) , y = m.L ?? 0; return [{ a: [-a / 2, y - m.Dz], b: [a / 2, y - m.Dz], h }, { a: [m.xdiv, y - m.Dz], b: [m.xdiv, y], h: Math.min(h, m.altInt(m.xdiv)) }] };
 export const casas = () => guardadas();
-export function trae(k: string, man: number[]): Puesta3 {
-  const K = k == 'M' ? null : guardadas()[k];
+const proyectos = (k: string): any[] => { const v = lee(CLAVE[k] + '-proy'); return Array.isArray(v) ? v.filter(p => p?.id && p.S) : [] };
+/** Versiones guardadas en cada calculadora, con clave «letra:id». */
+export const versiones = (): Record<string, string> => Object.fromEntries(Object.keys(CLAVE).flatMap(k => proyectos(k).map(p => [`${k}:${p.id}`, `${CASAS[CLAVE[k]]}: ${p.n} (versión guardada)`])));
+/** `clave`: letra de la calculadora, «letra:id» de una versión, o M con medidas a mano. */
+export function trae(clave: string, man: number[]): Puesta3 { return { ...arma(clave, man), k: clave } }
+function arma(clave: string, man: number[]): Puesta3 {
+  const [k, id] = clave.split(':'); let S0: any = null, K: Casa | null = null; try { S0 = k == 'M' ? null : id ? proyectos(k).find(p => String(p.id) == id)?.S : lee(CLAVE[k])?.S; if (S0) { K = deEstado(k, S0); if (id) K.n = proyectos(k).find(p => String(p.id) == id).n } } catch { /* proyecto de otra versión */ }
   if (K) try {
-    const S0 = lee(CLAVE[k]).S;
     if ('RTBPK'.includes(k)) {
       const S = RM.completa(S0), { W, L } = S, M0 = RM.modelo(S, true), T = M0.T, inclina = S.apoyo != 'ruedas';
       const vanos = S.vanos.filter(vidrio).map((v): Vano => v.c == 'F' ? { x: v.x - W / 2, y: 0, n: [0, -1], w: v.w, z: v.z, h: v.h } : v.c == 'P' ? { x: v.x - W / 2, y: L, n: [0, 1], w: v.w, z: v.z, h: v.h } : { x: v.c == 'I' ? -W / 2 : W / 2, y: v.x, n: [v.c == 'I' ? -1 : 1, 0], w: v.w, z: v.z, h: v.h });

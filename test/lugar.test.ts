@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { coordenadas, lee as leeSitios } from '../src/lugar/buscador';
-import { Malla, P, aBorde, aLocal, aMapa, altura, area, buscar, caida, cerco, dentro, ejes, entra, esquinas, gradiente, horasSol, horizonte, horizonteLejano, delante, luz, mancha, manchas, mejorFrente, sombraLado, perimetro, rayo, revisa, rumbo, separados, solCasa, ubica } from '../src/lugar/calculo';
+import { Malla, P, aBorde, aLocal, acerca, aMapa, altura, area, buscar, caida, cerco, conCasas, dentro, dist, ejes, entra, entreCasas, esquinas, gradiente, horasSol, horizonte, horizonteLejano, delante, luz, mancha, manchas, mejorFrente, parea, sombraLado, perimetro, rayo, revisa, rumbo, separacion, separados, solCasa, ubica } from '../src/lugar/calculo';
 import { largoDia, radiacion, sol } from '../src/confort/calculo';
 const Q: P[] = [[0, 0], [100, 0], [100, 80], [0, 80]], cero = Array(72).fill(0), nada = () => 0, malla = (z: (x: number, y: number) => number): Malla => { const n = 61, paso = 6, x0 = -130, y0 = -140; return { n, paso, x0, y0, z: Array.from({ length: n * n }, (_, k) => z(x0 + k % n * paso, y0 + Math.floor(k / n) * paso)) } };
 it('deslinde a mano', () => {
@@ -50,4 +50,25 @@ it('alero: tapa el sol alto y deja el bajo; la cuenta da lo mismo que a mano', (
   const area = (l: P[][]) => l.reduce((a, q) => a + Math.abs(q.reduce((x, p, i) => { const r = q[(i + 1) % q.length]; return x + p[0] * r[1] - r[0] * p[1] }, 0)) / 2, 0), caja: [number, number, number, number] = [-3, 3, 0, 9], libre = area(manchas(w, s(40), caja)); expect(area(manchas(w, s(40), caja, t))).toBeCloseTo(libre * luz(w, s(40), t, 2, 400), 1);
   expect(area(manchas(w, s(20), caja, [], [{ a: [-3, 20], b: [3, 20], h: 2.4 }]))).toBeCloseTo(area(manchas(w, s(20), caja)), 5); expect(area(manchas(w, s(20), caja, [], [{ a: [-3, 1], b: [3, 1], h: 2.4 }]))).toBe(0); expect(area(manchas(w, s(20), caja, [], [{ a: [0, 1], b: [3, 1], h: 2.4 }]))).toBeCloseTo(area(manchas(w, s(20), caja)) / 2, 0);
   const L = sombraLado([w], [al]), f = L(0)!; expect(L(90)).toBeUndefined(); expect(f(0, 75)).toBeLessThan(f(0, 30)); const sup = [{ t: 'muro' as const, az: 0, inc: 90, area: 9, vid: 1, pta: 0 }], e = (d: number, l?: typeof L) => entra(sup, -39.3, d, 0, nada, .75, l); expect(e(172, L) / e(172)).toBeGreaterThan(e(355, L) / e(355)); expect(e(355, L)).toBeLessThan(e(355));
+});
+it('varias casas: separación, sombra, lugar libre y avisos', () => {
+  const m = malla((_, y) => 100 + .08 * y), k = (x: number, y: number, az = 0, redonda = false) => ({ c: [x, y] as P, az, w: 6, l: redonda ? 6 : 8, alto: 5, redonda }), a = k(50, 40);
+  expect(separacion(a, k(60, 40))).toBeCloseTo(4); expect(separacion(a, k(60, 40, 90))).toBeCloseTo(3); expect(separacion(a, k(60, 40, 0, true))).toBeCloseTo(4, 1); expect(separacion(a, k(63, 52))).toBeCloseTo(Math.hypot(7, 4)); expect(separacion(a, k(52, 41, 45))).toBeLessThan(-1); expect(separacion({ ...a, w: 1, l: 20 }, { ...a, w: 1, l: 20, az: 90 })).toBeLessThan(-1);
+  const t = conCasas(nada, m, [50, 28], [a]); expect(t(0)).toBeGreaterThan(20); expect(t(180)).toBe(0); expect(conCasas(nada, m, [50, 28])(0)).toBe(0);
+  const o = { w: 6, l: 8, retiro: 5, arb: 0, acc: null }, l = buscar(m, cero, Q, -39.3, { ...o, otras: [a], sep: 6 }); expect(l.length).toBeGreaterThan(5); expect(l.length).toBeLessThan(buscar(m, cero, Q, -39.3, o).length); l.forEach(x => expect(separacion(a, { ...a, c: x.p, az: 45 })).toBeGreaterThanOrEqual(6));
+  const dos = { retiro: 5, torre: 10, t: 'la casa 1', sep: 6 }, mal = (x: P, e = {}) => revisa(Q, m, a, e, { ...dos, otras: [{ ...k(...x), t: 'la casa 2' }] }).filter(r => !r.ok).map(r => r.t);
+  expect(mal([70, 40])).toEqual([]); expect(mal([58, 40])[0]).toMatch(/casa 1 y la casa 2 hay 2 m/); expect(mal([52, 40])[0]).toMatch(/se montan/); expect(mal([98, 40])[0]).toMatch(/^La casa 2 se sale/);
+  expect(mal([70, 40], { gen: [78, 40] })[0]).toMatch(/generador .* de la casa 2/); expect(mal([70, 15], { fos: [50, 25] })[0]).toMatch(/nivel de la casa 2/);
+  const e: any = {}, otras = [k(66, 40), k(34, 40)]; for (const q of ['pan', 'gen', 'fos', 'hue', 'gal'] as const) { e[q] = ubica(q, m, cero, Q, -39.3, a, e, { arb: 0, torre: 10, otras }); expect(e[q], q).not.toBeNull(); for (const x of otras) expect(dist(e[q], x.c)).toBeGreaterThan(8) }
+});
+it('acercar: deja los metros pedidos de muro a muro, sin girar y por el lado en que está', () => {
+  const m = malla(() => 100), o = { c: [50, 40] as P, az: 20, w: 6, l: 8, alto: 5 }; for (const redonda of [false, true]) for (const az of [20, 65, 110]) for (const c of [[75, 45], [30, 20], [50, 40]] as P[]) for (const d of [.1, 1, 2.5, 8]) { const k = { c, az, w: 5, l: 5, alto: 4, redonda }, q = acerca(k, o, d)!; expect(separacion({ ...k, c: q }, o)).toBeCloseTo(d, 3); if (dist(c, o.c) > 1) expect(rumbo(o.c, q)).toBeCloseTo(rumbo(o.c, c), 3) }
+  const k = { c: [75, 45] as P, az: 0, w: 5, l: 5, alto: 4 }; expect(acerca(k, o, 2, p => p.c[0] < 50)![0]).toBeLessThan(50); expect(acerca(k, o, 2, () => false)).toBeNull();
+  const mal = (cer: number | null) => revisa(Q, m, { ...k, c: acerca(k, o, 2)!, cer }, {}, { retiro: 5, torre: 10, sep: 6, otras: [{ ...o, t: 'la casa 2' }] }).filter(x => !x.ok).length; expect(mal(null)).toBe(1); expect(mal(2)).toBe(0); expect(mal(4)).toBe(1);
+});
+it('casas pareadas: se tocan sin montarse, con los frentes alineados y a cualquier distancia pedida', () => {
+  const m = malla(() => 100); for (const az of [0, 37, 90, 215]) for (const l of [1, -1] as const) { const a = { c: [50, 40] as P, az, w: 6, l: 8, alto: 5 }, b = { ...a, w: 4, l: 10, c: parea(a, 4, 10, l) }; expect(separacion(a, b)).toBeCloseTo(0, 6); const fr = (k: typeof a) => { const { f } = ejes(az); return k.c[0] * f[0] + k.c[1] * f[1] + k.l / 2 }; expect(fr(b)).toBeCloseTo(fr(a), 6);
+    for (const sep of [0, 2, 6]) { const r = revisa(Q, m, a, {}, { retiro: 5, torre: 10, t: 'la casa 1', sep, otras: [{ ...b, t: 'la casa 2' }] }); expect(r.filter(x => !x.ok)).toEqual([]); expect(r.some(x => /pareadas/.test(x.t))).toBe(true) } }
+  const a = { c: [50, 40] as P, az: 0, w: 6, l: 8, alto: 5 }, b = { ...a, c: [59, 40] as P }, mal = (sep: number) => revisa(Q, m, a, {}, { retiro: 5, torre: 10, sep, otras: [{ ...b, t: 'la casa 2' }] }).filter(x => !x.ok).length; expect(mal(6)).toBe(1); expect(mal(3)).toBe(0); expect(mal(0)).toBe(0);
+  const t = entreCasas(nada, m, a.c, [{ ...a, c: parea(a, 6, 8, 1) }]); expect(t(270)).toBeCloseTo(Math.atan2(4, 3) * 180 / Math.PI, 3); expect(t(0)).toBe(0); expect(t(90)).toBe(0); expect(t(180)).toBe(0);
 });

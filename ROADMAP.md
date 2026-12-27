@@ -18,6 +18,7 @@ La app enseña cómo se construye. Cada cifra dice su origen y cada persona ve s
 - Muebles y altillos: cama, camarote, mesón, mesa, banca, estante y altillo, con planos, cortes de madera y de plancha, y materiales.
 - Construir con lo que hay: de tu lista de maderas, tubos, aberturas y tableros a una casa calculada.
 - Muros de fardo, adobe, tierra apisonada y piedra, y techo vivo.
+- Varias casas en Mi terreno, de distinto tipo, sueltas, acercadas o pareadas, con su separación, su sombra y sus avisos.
 - Respaldo único, uso sin internet y actualización automática.
 
 ## 4. Cálculo: límites conocidos

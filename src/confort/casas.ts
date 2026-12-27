@@ -49,6 +49,7 @@ export function casaY(S0: any): Casa {
 export const CLAVE: Record<string, string> = { A: 'casaA', C: 'casaC', D: 'domo', R: 'cabana', T: 'tiny', B: 'arbol', P: 'palafito', K: 'troncos', Y: 'yurta' };
 const LEE: Record<string, (s: any) => Casa> = { A: casaA, C: casaC, D: casaDomo, Y: casaY };
 export const manual = (L: number, W: number, H: number, v: number[]): Casa => ({ n: 'Casa a mano', tipo: 'Rectangular', piso: L * W, vol: L * W * H, sup: [...[[0, W], [90, L], [180, W], [270, L]].map(([az, l], i) => ({ t: 'muro' as const, az, inc: 90, area: l * H, vid: Math.min(v[i], l * H), pta: i ? 0 : 1.9 })), { t: 'techo', az: 0, inc: 0, area: L * W, vid: 0, pta: 0 }], apoyo: 'ventilado', dorm: 1, banos: 1, alto: H });
+export const deEstado = (k: string, s: any): Casa => (LEE[k] ?? casaR)(s);
 export function guardadas(): Record<string, Casa> {
-  const o: Record<string, Casa> = {}; for (const k in CLAVE) { const s = lee(CLAVE[k]); if (s) try { o[k] = (LEE[k] ?? casaR)(s) } catch { /* proyecto de otra versión */ } } return o;
+  const o: Record<string, Casa> = {}; for (const k in CLAVE) { const s = lee(CLAVE[k]); if (s) try { o[k] = deEstado(k, s) } catch { /* proyecto de otra versión */ } } return o;
 }

@@ -20,3 +20,5 @@
 @media (min-width:1000px){body.lugar{display:block;height:auto}.lugar #medidas{display:none;border:0;max-width:1000px;margin:0 auto;overflow:visible}.lugar #medidas.activo{display:block}.lugar nav{position:sticky;top:0}.lugar nav button[data-t=medidas]{display:block}.lugar .panel{max-width:1000px}.lugar .der{overflow:visible}#v3{top:61px}}
 @media print{#cajamapa,#v3{display:none}.lugar #final{display:block!important}}
 .oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.pin.otra{background:#7b6a5c}.filac{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:stretch;margin-bottom:8px}.filac .opcion{margin:0}.filac .opcion i{background:#a5602a}.filac .boton{margin:0;min-width:46px}
+#losol .seg{margin:10px 0;flex-wrap:wrap}
