@@ -1,7 +1,7 @@
 /** Vista 3D en un canvas, sin librerías: caras planas ordenadas por fondo y cotas legibles. Común a todas las casas. */
 export type V3 = [number, number, number];
 /** `ni`: capa de dibujo; `enc`: adelanta la cara; `frente`: pasa atrás cuando se mira desde el fondo. */
-export type Cara = { ni: number; /** capa cuando se mira desde el fondo */ tras?: number; enc?: number; frente?: boolean; /** sentido en que la pieza queda fuera de la casa: pasa atrás si mira al lado contrario de la cámara */ fuera?: [number, number]; tenue?: boolean } & ({ p: V3[]; col: number[]; n: number[]; dim?: boolean; fino?: boolean } | { a: V3; b: V3; col: number[]; w: number; corta?: boolean });
+export type Cara = { ni: number; /** capa cuando se mira desde el fondo */ tras?: number; enc?: number; frente?: boolean; /** sentido en que la pieza queda fuera de la casa: pasa atrás si mira al lado contrario de la cámara */ fuera?: [number, number]; tenue?: boolean; /** es de la casa que ya estaba, en una ampliación; 2 si es de la anterior a esa */ ant?: number } & ({ p: V3[]; col: number[]; n: number[]; dim?: boolean; fino?: boolean } | { a: V3; b: V3; col: number[]; w: number; corta?: boolean });
 export interface Cota3 { a: V3; b: V3; t: string; ref?: [V3, V3][]; /** solo el texto, sin línea */ solo?: boolean }
 export interface Camara { yaw: number; pitch: number }
 export interface Escena {

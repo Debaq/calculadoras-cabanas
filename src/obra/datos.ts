@@ -6,7 +6,7 @@ import * as D from '../domo/modelo';
 import * as E from '../escala/modelo';
 import * as R from '../recta/modelo';
 import * as Y from '../yurta/modelo';
-import { CLAVE, Casa } from '../confort/casas';
+import { CLAVE, Casa, casaR } from '../confort/casas';
 import { G, guardada } from '../huerta/datos';
 import { NAT } from '../comun/natural';
 import { obraCalor } from '../calor/datos';
@@ -21,7 +21,7 @@ export function base(k: string, S0: any): Partial<Datos> {
 }
 export const deCasa = (k: string, c: Casa, b: Partial<Datos> = {}): Datos => { const s = (t: string) => c.sup.filter(x => x.t == t), v = suma(c.sup, x => x.vid + x.pta); return { k, n: c.n, tipo: c.tipo, ...(c.tab ? { tab: c.tab } : {}), piso: c.piso, muro: Math.max(0, suma(s('muro'), x => x.area - x.vid - x.pta)), techo: Math.max(0, suma(s('techo'), x => x.area - x.vid)), vanos: v, banos: c.banos, dorm: c.dorm, apoyos: Math.max(6, Math.ceil(c.piso / 3)), losa: 0, kg: c.piso * 180, kgF: c.piso * 90, ...b } };
 export function obras(): Record<string, Datos> {
-  const o: Record<string, Datos> = {}, g = G; for (const k in g) try { o[k] = deCasa(k, g[k], base(k, lee(CLAVE[k]).S)) } catch { /* proyecto de otra versión */ }
+  const o: Record<string, Datos> = {}, g = G; for (const k in g) try { const S = lee(CLAVE[k]).S; o[k] = deCasa(k, S.ant ? casaR(S, true) : g[k], base(k, S)) } catch { /* proyecto de otra versión */ }
   const s = lee('escala')?.S; if (s) try { const S = E.completa(s), M = E.modelo(S, true); o.E = { k: 'E', n: S.nombre, tipo: 'Escalera o terraza', piso: 0, muro: 0, techo: 0, vanos: 0, banos: 0, dorm: 0, apoyos: M.npil, losa: 0, kg: M.res.casa, kgF: M.res.fund, ter: M.aTer, pel: M.nC, bar: M.lBar } } catch { /* proyecto de otra versión */ }
   return o;
 }

@@ -20,6 +20,7 @@ La app enseña cómo se construye. Cada cifra dice su origen y cada persona ve s
 - Muros de fardo, adobe, tierra apisonada y piedra, y techo vivo.
 - Varias casas en Mi terreno, de distinto tipo, sueltas, acercadas o pareadas, con su separación, su sombra y sus avisos.
 - Muro compartido entre casas pareadas de muros rectos: se cuenta una vez en materiales, cortes y costos. Al mover o girar una, las pareadas la siguen.
+- Ampliar una cabaña o tiny house fija hacia atrás, las veces que haga falta: cada parte es un proyecto con sus materiales, planos, armado y costos, y revisa el muro donde se abre el paso.
 - Equipos comunes o de una sola casa. Agua, luz y estufa guarda cada casa, y calcula la fosa, el agua y la energía compartidas para todas las que las usan.
 - Calendario de la huerta por zona, con la temperatura y las heladas de cada lugar.
 - Giro de la planta y resistencia de las uniones que llevan el empuje.
@@ -49,7 +50,6 @@ La app enseña cómo se construye. Cada cifra dice su origen y cada persona ve s
 - Otros idiomas.
 - Exportar a DXF o IFC para llevar los planos a otros programas.
 - Más construcciones: bodega, baño seco, sauna, galpón e invernadero grande.
-- Ampliar una casa existente por etapas.
 - Ver la casa en el terreno con la cámara del teléfono.
 - Galería de casas terminadas que la gente quiera mostrar. Necesita servidor y moderación.
 

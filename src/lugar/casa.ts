@@ -39,7 +39,7 @@ export type Mc = 'no' | 'pone' | 'usa';
 export const murosCom = (clave: string): Record<'I' | 'D', string> => { const S = estadoR(clave); return { I: S ? RM.muroCom(S, 'I') : 'no', D: S ? RM.muroCom(S, 'D') : 'no' } };
 /** Por qué el costado `la` de `a` y el opuesto de `b` no pueden ser un solo muro; vacío si pueden. */
 export function porQueNo(a: string, b: string, la: 'I' | 'D'): string {
-  const A = estadoR(a), B = estadoR(b), lb = la == 'I' ? 'D' : 'I'; if (!A || !B || !RM.comparte(A) || !RM.comparte(B)) return 'solo pueden las casas de marco sobre pilotes o losa, sin muro grueso'; if (a == b) return 'las dos usan el mismo proyecto. Guarda una como versión en su calculadora y elígela aquí';
+  const A = estadoR(a), B = estadoR(b), lb = la == 'I' ? 'D' : 'I'; if (A?.ant || B?.ant) return 'una de las dos tiene una ampliación'; if (!A || !B || !RM.comparte(A) || !RM.comparte(B)) return 'solo pueden las casas de marco sobre pilotes o losa, sin muro grueso'; if (a == b) return 'las dos usan el mismo proyecto. Guarda una como versión en su calculadora y elígela aquí';
   const ha = RM.altoMuro(A, la, 0), hb = RM.altoMuro(B, lb, 0); if (Math.abs(A.L - B.L) > .05 || Math.abs(A.T - B.T) > .05) return `tienen que medir lo mismo de largo y de terraza (${f(A.L)} y ${f(A.T)} m contra ${f(B.L)} y ${f(B.T)} m)`; if (Math.abs(ha - hb) > .05) return `ese muro mide ${f(ha)} m de alto en una y ${f(hb)} m en la otra`;
   if (Math.abs(RM.grueso(A) - RM.grueso(B)) > .001) return 'los muros tienen distinto grueso'; const n = A.vanos.filter(v => v.c == la).length + B.vanos.filter(v => v.c == lb).length; return n ? `en ese muro hay ${n} ${n == 1 ? 'abertura' : 'aberturas'}. Muévelas a otro lado en su calculadora` : '';
 }
@@ -54,7 +54,7 @@ function arma(clave: string, man: number[]): Puesta3 {
   const [k, id] = clave.split(':'); let S0: any = null, K: Casa | null = null; try { S0 = k == 'M' ? null : id ? proyectos(k).find(p => String(p.id) == id)?.S : lee(CLAVE[k])?.S; if (S0) { K = deEstado(k, S0); if (id) K.n = proyectos(k).find(p => String(p.id) == id).n } } catch { /* proyecto de otra versión */ }
   if (K) try {
     if ('RTBPK'.includes(k)) {
-      const S = RM.completa(S0), { W, L } = S, M0 = RM.modelo(S, true), T = M0.T, inclina = S.apoyo != 'ruedas';
+      const S = RM.entera(RM.completa(S0)), { W, L } = S, M0 = RM.modelo(S, true), T = M0.T, inclina = S.apoyo != 'ruedas';
       const vanos = S.vanos.filter(vidrio).map((v): Vano => v.c == 'F' ? { x: v.x - W / 2, y: 0, n: [0, -1], w: v.w, z: v.z, h: v.h } : v.c == 'P' ? { x: v.x - W / 2, y: L, n: [0, 1], w: v.w, z: v.z, h: v.h } : { x: v.c == 'I' ? -W / 2 : W / 2, y: v.x, n: [v.c == 'I' ? -1 : 1, 0], w: v.w, z: v.z, h: v.h });
       return { ...K, k, w: W, l: L + T, cx: 0, cy: (L - T) / 2, caja: [-W / 2, W / 2, 0, L], redonda: false, vanos, real: true, tabs: M0.tab.map(t => ({ a: [t.x0, t.y0], b: [t.x1, t.y1], h: M0.hTab })), inclina, arma(q) { const s = inclina && q ? { ...S, desn: Math.min(4, q.desn), bajaA: q.baja } : S, M = RM.modelo(s, true); return { caras: escenaR(s, M, 'terminada'), base: M.zt } } };
     }

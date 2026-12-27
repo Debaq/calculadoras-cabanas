@@ -255,5 +255,5 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
     armaVista(!g?.S); eventos(); o.calcula(); otrosHTML(); armaForm(); if (matchMedia('(min-width:1000px)').matches) $('nav [data-t=planos]').click(); render();
     const hay = !!g?.S, llega = () => recibe<E>(o.app, S => o.sana({ zsis: terreno()?.zsis ?? '3', arr: 'no', ...S } as unknown as E), S => `${esc(S.nombre)}. ${o.ficha(S)}`, hay, S => { if (hay) { guardaVersion(`${o.S().nombre}, antes del enlace`) } aplica(S, `Abriste «${esc(S.nombre)}».`); $('nav [data-t=medidas]').click(); proyHTML() }); llega(); addEventListener('hashchange', llega);
   }
-  return { arranca, render, actualiza, limpia, aplica, armaForm, muestraCambios, recuerda, presupuesto, din, dibujaPlanos };
+  return { guardaVersion, /** ya hay una versión guardada igual */ tiene: (S: E) => Pr.some(p => { const { nombre: _, ...a } = o.completa(p.S) as any, { nombre: __, ...b } = S as any; return JSON.stringify(a) == JSON.stringify(b) }), arranca, render, actualiza, limpia, aplica, armaForm, muestraCambios, recuerda, presupuesto, din, dibujaPlanos };
 }
