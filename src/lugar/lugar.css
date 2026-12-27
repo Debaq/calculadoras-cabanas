@@ -21,4 +21,5 @@
 @media print{#cajamapa,#v3{display:none}.lugar #final{display:block!important}}
 .oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .pin.otra{background:#7b6a5c}.filac{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:stretch;margin-bottom:8px}.filac .opcion{margin:0}.filac .opcion i{background:#a5602a}.filac .boton{margin:0;min-width:46px}
-#losol .seg{margin:10px 0;flex-wrap:wrap}
+#losol .seg,#loeq .seg{margin:10px 0;flex-wrap:wrap}
+.eqf .due{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;font-size:13.5px;color:var(--tinta2)}.eqf .due select{min-height:42px;width:100%;border:1px solid var(--tinta2);border-radius:6px;background:#fff;font-size:15px;padding:0 8px}

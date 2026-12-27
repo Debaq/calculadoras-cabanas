@@ -29,3 +29,8 @@ it('fuentes propias combinadas', () => {
     expect(id.includes('in-tur')).toBe(fhid == 'si'); expect(id.includes('in-aer')).toBe(feol == 'si'); expect(id.includes('in-gru')).toBe(fgen == 'si') }
   expect(c({ src: 'solar', feol: 'si' }).npan).toBeLessThanOrEqual(c({ src: 'solar' }).npan); expect(c({ src: 'red', fhid: 'si' }).hid).toBeNull();
 });
+it('fosa y energía compartidas con otras casas', () => {
+  const j = c({ pers: 2, pmas: 4 }), sola = c({ pers: 6 }); expect(j.fosa).toBe(sola.fosa); expect(j.dren).toBe(sola.dren); expect(j.Qd).toBe(c({ pers: 2 }).Qd); expect(j.dExt).toEqual(c({ pers: 2 }).dExt);
+  const s = c({ src: 'solar' }), d = c({ src: 'solar', wmas: s.Wh, dmas: s.dem }); expect(d.Wh).toBe(s.Wh); expect(d.wp * d.hsp * .7).toBeGreaterThanOrEqual(2 * s.Wh); expect(d.bat).toBeCloseTo(2 * s.bat, 0); expect(d.inv).toBeGreaterThan(s.inv); expect(d.gen).toBe(s.gen);
+  const o = { src: 'solar', pmas: 2, wmas: 3000, cfos: 'no', cene: 'no' }, id = materiales({ ...structuredClone(DEF), ...o }, K, c(o)).flatMap(g => g.i).map(x => x.id); for (const x of ['in-fos', 'in-dre', 'in-gra', 'in-geo', 'in-pan', 'in-bat', 'in-inv']) expect(id).not.toContain(x); expect(id).toContain('in-ali'); expect(id).toContain('in-col');
+});

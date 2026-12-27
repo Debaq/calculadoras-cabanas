@@ -45,6 +45,10 @@ export function casaY(S0: any): Casa {
   const S = completaY(S0), M = modeloY(S, true), inc = Math.round(S.pend), vid = [0, 0, 0, 0]; M.ven.forEach(a => vid[((Math.round(-a / (Math.PI / 2)) % 4) + 4) % 4] += M.aVen / M.ven.length);
   return { n: S.nombre, tipo: 'Yurta', piso: M.aPiso, vol: M.vol, sup: [...[0, 90, 180, 270].map((az, i): Sup => ({ t: 'muro', az, inc: 90, area: Math.PI * S.D * S.hm / 4, vid: vid[i], pta: i ? 0 : S.pw * S.ph })), ...[0, 90, 180, 270].map((az): Sup => ({ t: 'techo', az, inc, area: Math.PI * (M.R + M.r0) * (M.R - M.r0) / M.cos / 4, vid: 0, pta: 0 })), { t: 'techo', az: 0, inc: 0, area: M.aCup, vid: M.aCup, pta: 0 }], apoyo: 'ventilado', dorm: S.dist == 'dorm2' ? 2 : 1, banos: 1, alto: M.H, ...(M.dis.area ? { tab: M.dis.area } : {}) };
 }
+/** Versiones guardadas en cada calculadora, con clave «letra:id». */
+export function guardadasV(): Record<string, Casa> {
+  const o: Record<string, Casa> = {}; for (const k in CLAVE) try { const v = JSON.parse(localStorage.getItem(CLAVE[k] + '-proy') || 'null'); if (Array.isArray(v)) for (const p of v) if (p?.id && p.S) try { o[`${k}:${p.id}`] = { ...deEstado(k, p.S), n: `${p.n} (versión guardada)` } } catch { /* proyecto de otra versión */ } } catch { /* dañado */ } return o;
+}
 /** Dónde guarda su proyecto cada calculadora de casas. */
 export const CLAVE: Record<string, string> = { A: 'casaA', C: 'casaC', D: 'domo', R: 'cabana', T: 'tiny', B: 'arbol', P: 'palafito', K: 'troncos', Y: 'yurta' };
 const LEE: Record<string, (s: any) => Casa> = { A: casaA, C: casaC, D: casaDomo, Y: casaY };

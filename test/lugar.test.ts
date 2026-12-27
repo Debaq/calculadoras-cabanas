@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { coordenadas, lee as leeSitios } from '../src/lugar/buscador';
-import { Malla, P, aBorde, aLocal, acerca, aMapa, altura, area, buscar, caida, cerco, conCasas, dentro, dist, ejes, entra, entreCasas, esquinas, gradiente, horasSol, horizonte, horizonteLejano, delante, luz, mancha, manchas, mejorFrente, parea, pegadas, sigue, sombraLado, perimetro, rayo, revisa, rumbo, separacion, separados, solCasa, ubica } from '../src/lugar/calculo';
+import { Eq, Equipos, Malla, P, Suyo, aBorde, aparta, equiposDe, ordena, reune, aLocal, acerca, aMapa, altura, area, buscar, caida, cerco, conCasas, dentro, dist, ejes, entra, entreCasas, esquinas, gradiente, horasSol, horizonte, horizonteLejano, delante, luz, mancha, manchas, mejorFrente, parea, pegadas, sigue, sombraLado, perimetro, rayo, revisa, rumbo, separacion, separados, solCasa, ubica } from '../src/lugar/calculo';
 import { largoDia, radiacion, sol } from '../src/confort/calculo';
 const Q: P[] = [[0, 0], [100, 0], [100, 80], [0, 80]], cero = Array(72).fill(0), nada = () => 0, malla = (z: (x: number, y: number) => number): Malla => { const n = 61, paso = 6, x0 = -130, y0 = -140; return { n, paso, x0, y0, z: Array.from({ length: n * n }, (_, k) => z(x0 + k % n * paso, y0 + Math.floor(k / n) * paso)) } };
 it('deslinde a mano', () => {
@@ -75,4 +75,18 @@ it('casas pareadas: se tocan sin montarse, con los frentes alineados y a cualqui
     for (const sep of [0, 2, 6]) { const r = revisa(Q, m, a, {}, { retiro: 5, torre: 10, t: 'la casa 1', sep, otras: [{ ...b, t: 'la casa 2' }] }); expect(r.filter(x => !x.ok)).toEqual([]); expect(r.some(x => /pareadas/.test(x.t))).toBe(true) } }
   const a = { c: [50, 40] as P, az: 0, w: 6, l: 8, alto: 5 }, b = { ...a, c: [59, 40] as P }, mal = (sep: number) => revisa(Q, m, a, {}, { retiro: 5, torre: 10, sep, otras: [{ ...b, t: 'la casa 2' }] }).filter(x => !x.ok).length; expect(mal(6)).toBe(1); expect(mal(3)).toBe(0); expect(mal(0)).toBe(0);
   const t = entreCasas(nada, m, a.c, [{ ...a, c: parea(a, 6, 8, 1) }]); expect(t(270)).toBeCloseTo(Math.atan2(4, 3) * 180 / Math.PI, 3); expect(t(0)).toBe(0); expect(t(90)).toBe(0); expect(t(180)).toBe(0);
+});
+it('equipos comunes y de una sola casa', () => {
+  const u = (): Suyo => ({ suyo: [], pro: {} }), us = [u(), u()], com: Equipos = { fos: [50, 10], pan: [30, 30], emp: [10, 10], acc: [0, 0] };
+  expect(equiposDe(com, us[0])).toEqual(com); expect(aparta(com, us, 1, 'fos')).toEqual(['fos']); us[1].pro.fos = [70, 10]; expect(equiposDe(com, us[0]).fos).toEqual([50, 10]); expect(equiposDe(com, us[1])).toEqual({ ...com, fos: [70, 10] });
+  expect(aparta(com, us, 0, 'fos')).toEqual([]); expect(com.fos).toBeUndefined(); expect(us[0].pro.fos).toEqual([50, 10]); reune(com, us, 0, 'fos'); expect(com.fos).toEqual([50, 10]); expect(us[0]).toEqual(u());
+  // la electricidad se aparta completa: el empalme común no llega a la casa que tiene paneles propios
+  expect(aparta(com, us, 1, 'luz').sort()).toEqual(['emp', 'pan']); us[1].pro.pan = [80, 30]; const e = equiposDe(com, us[1]); expect(e.emp).toBeUndefined(); expect(e.pan).toEqual([80, 30]); expect(e.acc).toEqual([0, 0]);
+  // al quedar una sola casa todo vuelve a ser común, con lo suyo
+  const una = [us[1]]; ordena(com, una); expect(com).toEqual({ acc: [0, 0], fos: [70, 10], pan: [80, 30] }); expect(una[0]).toEqual(u());
+});
+it('avisos con equipos de cada casa', () => {
+  const m = malla((_, y) => 100 + .08 * y), a = { c: [50, 60] as P, az: 0, w: 5, l: 8, alto: 5 }, b = { ...a, c: [80, 20] as P, t: 'la casa 2' }, o = { retiro: 5, torre: 10, t: 'la casa 1', otras: [b], sep: 6 }, com: Equipos = { fos: [50, 40], poz: [20, 75] }, t = (pro?: Suyo[]) => revisa(Q, m, a, com, { ...o, pro }).filter(x => !x.ok).map(x => x.t);
+  expect(t().join()).toMatch(/fosa queda casi al nivel de la casa 2/); expect(t([{ suyo: [], pro: {} }, { suyo: ['fos'], pro: { fos: [80, 7] } }]).join()).toBe(''); expect(t([{ suyo: [], pro: {} }, { suyo: ['fos', 'poz'], pro: { fos: [80, 7], poz: [80, 12] } }])).toEqual(['Entre la fosa de la casa 2 y el pozo de la casa 2 hay 5 m. El mínimo es 20 m.']);
+  const mas: [Eq, P][] = [['fos', [50, 45]]], p = ubica('fos', m, cero, Q, -39.3, a, {}, { arb: 0, torre: 10, sirve: [], mas })!; expect(p).not.toBeNull(); expect(dist(p, mas[0][1])).toBeGreaterThanOrEqual(4);
 });

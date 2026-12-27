@@ -2,6 +2,7 @@
 import { clon, lee, suma } from '../comun/util';
 import { terreno } from '../comun/terreno';
 import { CLAVE, Casa as CasaG, guardadas, manual } from '../confort/casas';
+import { instalDe } from '../instal/guardado';
 import { CUL, Casa, Clima, DEF, Est, LIM, MOD, Mod, TECHO, calcula } from './calculo';
 import { ZONA, porLat } from './siembra';
 export const G = guardadas();
@@ -16,7 +17,7 @@ export function sano(g: any): Est {
 /** Techo que junta agua, visto desde arriba, y leña al año de Agua, luz y estufa. */
 export function casaDe(S: Est): Casa {
   const K: CasaG = S.casa == 'M' ? manual(S.man[0], S.man[1], S.man[2], [3, 3, 2, 1]) : G[S.casa], s = S.casa == 'M' ? null : lee(CLAVE[S.casa])?.S, cub = s?.cub, a = suma(K.sup.filter(x => x.inc < 85), x => x.area * Math.cos(x.inc * Math.PI / 180));
-  const I = lee('instal'), lena = I?.casa == S.casa && typeof I.m3 == 'number' ? Math.max(0, I.m3) : 8;
+  const I = instalDe(S.casa), lena = typeof I?.m3 == 'number' ? Math.max(0, I.m3) : 8;
   return { n: K.n, aTecho: Math.round(a), techo: cub == 'paja' ? 'paja' : cub == 'teja' || cub == 'madera' || cub == 'asfalto' ? 'teja' : 'liso', lena };
 }
 /** Huerta guardada y resuelta, o nada si nunca se abrió. */

@@ -8,6 +8,7 @@ import { CLAVE } from '../confort/casas';
 import { CUL, GAL, INV, LIM, MOD, Mod, Res, TECHO, avisos, calcula, materiales, tam } from './calculo';
 import { PLASTICO, ZONA, heladas } from './siembra';
 import { G, casaDe, sano } from './datos';
+import { instalDe } from '../instal/guardado';
 import { bajaClima, busca } from './clima';
 const MES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 let S = sano(lee('huerta')), R: Res, bajando = false;
@@ -20,7 +21,7 @@ function armaForm() {
   $('#fhue').innerHTML = n0('pct', 'Parte de las verduras que quieres producir (%)') + n0('ancho', 'Ancho del bancal (m)') + n0('largo', 'Largo del bancal (m)') + `<div class="cul">${Object.entries(CUL).map(([k, x]) => `<label><input type="checkbox" data-cul="${k}" ${S.cul.includes(k) ? 'checked' : ''}>${x.n}<span data-m2="${k}"></span></label>`).join('')}</div>`;
   $('#finv').innerHTML = sel('cub', 'Cubierta del invernadero', [['poli', 'Polietileno'], ['alv', 'Policarbonato']]) + n0('nieve', 'Nieve (kPa)') + n0('viento', 'Viento (kPa)');
   $('#fgal').innerHTML = n0('gal', 'Gallinas') + n0('m2g', 'Patio por gallina (m²)') + sel('par', 'Muros de la caseta', [['madera', 'Tabla'], ['quila', 'Varas de quila o colihue']]);
-  $('#fotro').innerHTML = n0('frut', 'Frutales') + n0('lena', `Leña al año, m³ (0 = ${f(K.lena, 1)}, ${lee('instal')?.casa == S.casa ? 'de Agua, luz y estufa' : 'supuesto'})`) + n0('mer', 'Pérdidas al cortar (%)');
+  $('#fotro').innerHTML = n0('frut', 'Frutales') + n0('lena', `Leña al año, m³ (0 = ${f(K.lena, 1)}, ${instalDe(S.casa) ? 'de Agua, luz y estufa' : 'supuesto'})`) + n0('mer', 'Pérdidas al cortar (%)');
 }
 const pasos = (t: string, l: string[]) => `<div class="grupo"><h3>${t}</h3><ol>${l.map(x => `<li>${x}</li>`).join('')}</ol></div>`, nohay = (m: Mod, t = 'está apagado') => `<p>${MOD[m]} ${t}. Actívalo en Datos.</p>`, ml = (l: number) => l >= 1000 ? `${f(l / 1000, 1)} m³` : `${fp(l)} L`;
 function lluviaHTML() {
