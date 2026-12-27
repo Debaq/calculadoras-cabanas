@@ -149,6 +149,10 @@ export function separacion(a: Puesta, b: Puesta) {
 export const PAREO = .05;
 /** Centro de una casa de `w` × `l` pegada al costado derecho (1) o izquierdo (-1) de otra, con los frentes alineados. */
 export const parea = (o: Puesta, w: number, l: number, lado: 1 | -1): P => { const { f, d } = ejes(o.az), a = lado * (o.w + w) / 2, b = (o.l - l) / 2; return [o.c[0] + d[0] * a + f[0] * b, o.c[1] + d[1] * a + f[1] * b] };
+/** Casas pareadas con la `i`, directamente o a través de otra. */
+export function pegadas(ks: (Puesta | null)[], i: number): number[] { const v = [i]; for (const a of v) ks.forEach((k, j) => { if (k && ks[a] && !v.includes(j) && Math.abs(separacion(ks[a]!, k)) <= PAREO) v.push(j) }); return v.slice(1) }
+/** Dónde queda `k` si acompaña a una casa que pasó de `a` a `b`, como un solo bloque. */
+export function sigue(k: { c: P; az: number }, a: { c: P; az: number }, b: { c: P; az: number }): { c: P; az: number } { const g = (b.az - a.az) * R, s = Math.sin(g), c = Math.cos(g), x = k.c[0] - a.c[0], y = k.c[1] - a.c[1]; return { c: [b.c[0] + x * c + y * s, b.c[1] - x * s + y * c], az: (k.az + b.az - a.az + 720) % 360 } }
 /** Centro de `k` para quedar a `d` metros de `o`, de muro a muro, sin girarla. Llega por el lado en que está; si `cabe` no lo acepta, por el más cercano a ese. */
 export function acerca(k: Puesta, o: Puesta, d: number, cabe: (p: Puesta) => boolean = () => true): P | null {
   const a0 = dist(k.c, o.c) > .01 ? Math.atan2(k.c[1] - o.c[1], k.c[0] - o.c[0]) : 0;

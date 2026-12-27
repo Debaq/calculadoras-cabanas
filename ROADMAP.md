@@ -19,7 +19,7 @@ La app enseña cómo se construye. Cada cifra dice su origen y cada persona ve s
 - Construir con lo que hay: de tu lista de maderas, tubos, aberturas y tableros a una casa calculada.
 - Muros de fardo, adobe, tierra apisonada y piedra, y techo vivo.
 - Varias casas en Mi terreno, de distinto tipo, sueltas, acercadas o pareadas, con su separación, su sombra y sus avisos.
-- Muro compartido entre casas pareadas de muros rectos: se cuenta una vez en materiales, cortes y costos.
+- Muro compartido entre casas pareadas de muros rectos: se cuenta una vez en materiales, cortes y costos. Al mover o girar una, las pareadas la siguen.
 - Calendario de la huerta por zona, con la temperatura y las heladas de cada lugar.
 - Giro de la planta y resistencia de las uniones que llevan el empuje.
 - Accesibilidad: teclado, nombres de los dibujos y contraste, revisados en cada página.
@@ -27,7 +27,6 @@ La app enseña cómo se construye. Cada cifra dice su origen y cada persona ve s
 
 ## 3. Varias casas en Mi terreno
 
-- [ ] Mover o girar una casa pareada y que la otra la siga. (S)
 - [ ] Equipos por casa: hoy hay un solo juego para todo el terreno, y Agua, luz y estufa calcula solo la casa elegida. (L)
 
 ## 4. Cálculo: límites conocidos

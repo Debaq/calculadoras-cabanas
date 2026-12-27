@@ -10,7 +10,7 @@ import { ponTerreno, terreno } from '../comun/terreno';
 import { radiacion, sol } from '../confort/calculo';
 import { CLAVE } from '../confort/casas';
 import { DEF, Est, calcula } from '../instal/calculo';
-import { AUTO, Luz, PAREO, V3, Caida, DIA, TAM, Eq, Equipos, Lugar, MES, Malla, P, Puesta, Tapa, aBorde, aLocal, acerca, aMapa, alSol, altura, area, buscar, caida, cerco, conCasas, deCaida, dentro, dist, ejes, entra, entreCasas, esquinas, gradiente, horasSol, horizonte, inclinacion, invierno, delante, manchas, mejorFrente, parea, sombraLado, perimetro, revisa, separacion, separados, solCasa, ubica } from './calculo';
+import { AUTO, Luz, PAREO, V3, Caida, DIA, TAM, Eq, Equipos, Lugar, MES, Malla, P, Puesta, Tapa, aBorde, aLocal, acerca, aMapa, alSol, altura, area, buscar, caida, cerco, conCasas, deCaida, dentro, dist, ejes, entra, entreCasas, esquinas, gradiente, horasSol, horizonte, inclinacion, invierno, delante, manchas, mejorFrente, parea, pegadas, sigue, sombraLado, perimetro, revisa, separacion, separados, solCasa, ubica } from './calculo';
 import { bajaAlturas } from './alturas';
 import { Sitio, busca, coordenadas } from './buscador';
 import { Mc, Puesta3, casas, murosCom, ponMuro, porQueNo, trae, versiones } from './casa';
@@ -44,6 +44,10 @@ const varias = () => S.lote.length > 1, casaN = (i: number) => `la casa ${i + 1}
 const enPlanta = (u: Uni): Puesta => { const k = kDe(u); return { c: u.c!, az: u.az, w: k.w, l: k.l, alto: k.alto, redonda: k.redonda, cer: u.cer } };
 /** Las casas ya puestas, menos una. */
 const otras = (i = S.act) => S.lote.flatMap((u, j) => { const x = j == S.act ? S : u; return j == i || !x.c ? [] : [{ ...enPlanta(x), t: casaN(j), j, u: x as Uni }] });
+/** Casas pareadas con la elegida. */
+const grupo = () => S.c ? pegadas(S.lote.map((u, j) => { const x = j == S.act ? S : u; return x.c ? enPlanta(x) : null }), S.act) : [];
+/** Mueve o gira la elegida y lleva con ella a las pareadas. */
+function juntoCon(mueve: () => void) { const g = grupo(), a = { c: S.c!, az: S.az }; mueve(); if (S.c) for (const j of g) { const u = S.lote[j]; Object.assign(u, sigue({ c: u.c!, az: u.az }, a, { c: S.c, az: S.az })) } }
 const puesta = (): Puesta => enPlanta(S), pronto = () => S.listo && !!S.malla && !!S.c;
 function instal() { const I = { ...clon(DEF), ...(lee('instal') ?? {}) } as Est; I.art = { ...DEF.art, ...I.art }; I.eq = { ...DEF.eq, ...I.eq }; return { I, D: calcula({ ...I, src: 'solar', fsol: 'si', feol: S.eq.eol ? 'si' : 'no', fhid: S.eq.tur ? 'si' : 'no' }, { piso: K.piso, alto: K.alto, dorm: K.dorm, banos: K.banos, inc: 20, redondo: K.redonda, calor: 3000, lat: S.lat }) } }
 function cuenta() {
@@ -120,7 +124,7 @@ function pintaUna(u: Uni, i: number) {
   const k = kDe(u), on = i == S.act, c = u.c!, e = esquinas(c, u.az, k.w, k.l), borde = k.redonda ? Array.from({ length: 32 }, (_, j): P => [c[0] + k.w / 2 * Math.cos(j / 16 * Math.PI), c[1] + k.w / 2 * Math.sin(j / 16 * Math.PI)]) : e, fr: P = [(e[0][0] + e[1][0]) / 2, (e[0][1] + e[1][1]) / 2], a = u.az * Math.PI / 180;
   const pol = L.polygon(borde.map(ll), { color: '#fff', weight: 2, fillColor: on ? '#a5602a' : '#7b6a5c', fillOpacity: .85, interactive: false }).addTo(gCasa), fl = L.polyline([ll(fr), ll([fr[0] + 5 * Math.sin(a), fr[1] + 5 * Math.cos(a)])], { color: '#ffd35c', weight: 4, interactive: false }).addTo(gCasa);
   const m = L.marker(ll(c), { icon: pin(on ? 'casa' : 'casa otra', varias() ? `⌂${i + 1}` : '⌂', 32, 32), draggable: visible() == 'casa', keyboard: false, zIndexOffset: on ? 100 : 0 }).addTo(gCasa); m.on('click', () => activa(i)); m.on('dragstart', () => { pol.remove(); fl.remove() });
-  m.on('dragend', () => { const p = xy(m.getLatLng()); if (!dentro(S.des, p)) { toast('Déjala dentro del deslinde'); pintaCasa(); return } if (i != S.act) { sinc(); carga(i); S.c = p; formCasa() } else S.c = p; render(); const t = otras().find(o => separacion(puesta(), o) < -PAREO); if (t) toast(`Quedó encima de ${t.t}`) });
+  m.on('dragend', () => { const p = xy(m.getLatLng()); if (!dentro(S.des, p)) { toast('Déjala dentro del deslinde'); pintaCasa(); return } if (i != S.act) { sinc(); carga(i); formCasa() } const g = grupo(), v = S.c!; juntoCon(() => { S.c = p }); if (g.some(j => !dentro(S.des, S.lote[j].c!))) { juntoCon(() => { S.c = v }); render(); toast('La pareada quedaría fuera del deslinde'); return } render(); const mv = [S.act, ...g], t = mv.flatMap(j => otras(j).filter(o => !mv.includes(o.j) && separacion(enPlanta(j == S.act ? S : S.lote[j]), o) < -PAREO))[0]; if (t) toast(`Quedó encima de ${t.t}`) });
 }
 function pintaOps() { gOps.clearLayers(); if (visible() != 'casa' || !S.ops.length) return; const a = S.ops[S.ops.length - 1].nota, b = S.ops[0].nota, col = (n: number) => { const t = (n - a) / Math.max(.01, b - a); return `hsl(${Math.round(8 + 120 * t)} 75% 45%)` }; S.ops.forEach(o => L.circleMarker(ll(o.p), { radius: 5, stroke: false, fillColor: col(o.nota), fillOpacity: .6, interactive: false }).addTo(gOps)); mejores().forEach((o, i) => L.marker(ll(o.p), { icon: pin('num', String(i + 1)), keyboard: false }).addTo(gOps).on('click', () => elige(o))) }
 function pintaEq() { gEq.clearLayers(); if (!pronto() || visible() == 'medidas') return; if (S.eq.tom && S.eq.tur) L.polyline([ll(S.eq.tom), ll(S.eq.tur)], { color: '#6fc3ff', weight: 4, dashArray: '6 6', interactive: false }).addTo(gEq); for (const [k, t] of EQS) { const p = S.eq[k]; if (!p) continue; const m = L.marker(ll(p), { icon: pin('eq', t), draggable: visible() == 'equipos', keyboard: false }).addTo(gEq); m.on('dragend', () => { S.eq[k] = xy(m.getLatLng()); render() }) } }
@@ -139,15 +143,16 @@ $('#buscador').addEventListener('submit', e => { e.preventDefault(); buscaLugar(
 /* ========== ACCIONES ========== */
 async function alturas() {
   if (bajando) return; bajando = true; render(); const id = JSON.stringify(S.des);
-  try { const r = await bajaAlturas(S, S.des); if (id == JSON.stringify(S.des)) { S.malla = r.malla; S.lejos = r.lejos; ponTerreno({ lat: S.lat }); if (!S.c || !dentro(S.des, S.c)) { const o = mejorLugar(); if (o.length) { S.c = o[0].p; cuenta(); S.az = mejorFrente(K.sup, S.lat, gradiente(S.malla, S.c), K.w, K.l, tapa, sombras().luz) } } } }
+  try { const r = await bajaAlturas(S, S.des); if (id == JSON.stringify(S.des)) { S.malla = r.malla; S.lejos = r.lejos; ponTerreno({ lat: S.lat }); if (!S.c || !dentro(S.des, S.c)) { const o = mejorLugar(); if (o.length) { juntoCon(() => { S.c = o[0].p }); juntoCon(orienta) } } } }
   catch { toast('No se pudieron bajar las alturas. Revisa internet') } finally { bajando = false; render() }
 }
-const mejorLugar = () => S.ops = buscar(S.malla!, S.lejos, S.des, S.lat, { w: K.w, l: K.l, retiro: S.retiro, arb: S.arb, acc: S.eq.acc ?? null, otras: otras(), sep: S.sep }), mejores = () => separados(S.ops, Math.max(10, Math.sqrt(area(S.des)) / 5));
+/** Con casas pareadas busca espacio para todas, alrededor de la elegida. */
+const mejorLugar = () => { const g = grupo(), r = Math.max(Math.hypot(K.w, K.l) / 2, ...g.flatMap(j => { const x = enPlanta(S.lote[j]); return esquinas(x.c, x.az, x.w, x.l).map(q => dist(q, S.c!)) })); return S.ops = buscar(S.malla!, S.lejos, S.des, S.lat, { w: 2 * r, l: 0, retiro: S.retiro, arb: S.arb, acc: S.eq.acc ?? null, otras: otras().filter(o => !g.includes(o.j)), sep: S.sep }) }, mejores = () => separados(S.ops, Math.max(10, Math.sqrt(area(S.des)) / 5));
 /** Lo que da sombra en las ventanas: el techo y las partes de la casa, tal como se dibujan. */
 let som: { k: Puesta3; caras: V3[][]; t: V3[][][]; luz: Luz } | null = null;
 const sombras = () => { if (som?.k != K) { const caras = K.real ? K.arma(null).caras.flatMap(c => 'p' in c ? [c.p] : []) : []; som = { k: K, caras, t: K.vanos.map(v => delante(v, caras)), luz: sombraLado(K.vanos, caras) } } return som };
 const orienta = () => { cuenta(); S.az = mejorFrente(K.sup, S.lat, gradiente(S.malla!, S.c!), K.w, K.l, tapa, sombras().luz) };
-const elige = (o: Lugar) => { S.c = o.p; orienta(); render() };
+const elige = (o: Lugar) => { juntoCon(() => { S.c = o.p }); juntoCon(orienta); render() };
 function cambiaDes() { if (S.listo) { S.malla = null; S.ops = []; alturas() } else render() }
 
 /* ========== PANTALLA ========== */
@@ -167,7 +172,7 @@ function formCasa() {
 }
 const LADO = { F: 'el frente', P: 'atrás', I: 'la izquierda', D: 'la derecha' };
 function pareaHTML() {
-  const l = pareos(), p = puesta(), t = tapadas(), hay = otras().some(o => Math.abs(separacion(p, o)) <= PAREO); return (varias() ? `<div class="botones">${otras().map(o => `<button class="boton" data-junto="${o.j}">Acercar a ${o.t}, a ${n1(S.ac)} m</button>`).join('')}</div>` : '') + (l.length ? `<div class="botones">${l.map((x, i) => dist(x.c, S.c!) < .05 && S.az == x.o.az ? '' : `<button class="boton" data-parea="${i}">Parear con ${x.o.t}, a su ${x.l > 0 ? 'derecha' : 'izquierda'}</button>`).join('')}</div>` : '') + (hay ? `<p class="nota">El muro entre casas pareadas va sin ventanas y es cortafuego: la resistencia se consulta en la Dirección de Obras.${t ? ` <b>Aquí ${t == 1 ? 'queda 1 ventana tapada' : `quedan ${t} ventanas tapadas`}.</b>` : ''}</p>` : '');
+  const l = pareos(), p = puesta(), t = tapadas(), hay = otras().some(o => Math.abs(separacion(p, o)) <= PAREO); return (varias() ? `<div class="botones">${otras().map(o => `<button class="boton" data-junto="${o.j}">Acercar a ${o.t}, a ${n1(S.ac)} m</button>`).join('')}</div>` : '') + (l.length ? `<div class="botones">${l.map((x, i) => dist(x.c, S.c!) < .05 && S.az == x.o.az ? '' : `<button class="boton" data-parea="${i}">Parear con ${x.o.t}, a su ${x.l > 0 ? 'derecha' : 'izquierda'}</button>`).join('')}</div>` : '') + (hay ? `<p class="nota">El muro entre casas pareadas va sin ventanas y es cortafuego: la resistencia se consulta en la Dirección de Obras. Al mover o girar una, las pareadas la siguen; para separarlas usa «Acercar».${t ? ` <b>Aquí ${t == 1 ? 'queda 1 ventana tapada' : `quedan ${t} ventanas tapadas`}.</b>` : ''}</p>` : '');
 }
 function casaHTML() {
   loteHTML();  $<HTMLButtonElement>('#busca').disabled = !S.malla || !S.listo; if (!pronto()) { $('#lugares').innerHTML = !S.listo || !S.malla ? falta : S.ops.length ? '' : `<p>No hay espacio para esta casa con esa distancia al deslinde${varias() ? ' y a las demás' : ''}.</p>`; $('#bajo').innerHTML = ''; return }
@@ -232,18 +237,18 @@ document.addEventListener('click', e => {
   if (d.t) ve(d.t); else if (d.casa) activa(+d.casa); else if (d.fuera) saca(+d.fuera); else if (d.a == 'agrega') agrega(); else if (d.junto) arrima(+d.junto); else if (d.muro) muroUno(d.muro as Cos, !!d.une); else if (d.parea) { const x = pareos()[+d.parea]; if (x) { pega(x); render(); toast(`Pareada con ${x.o.t}`) } } else if (d.capa) { for (const k in CAPA) CAPA[k].remove(); CAPA[capa = d.capa].addTo(mapa); $$('[data-capa]').forEach(x => x.setAttribute('aria-pressed', String(x == b))); rotula() } else if (b.id == 'nombres') { conNom = !conNom; rotula() } else if (d.va) va(+d.va); else if (b.id == 'centra') encuadra();
   else if (d.z) { zoom = d.z; $$('[data-z]').forEach(x => x.setAttribute('aria-pressed', String(x == b))); pinta3() } else if (b.id == 'anda') { if (reloj) { para(); return } if (!pronto()) return; b.textContent = 'Parar'; const h = horasSol(S.lat, DIA[S.mes], () => 0); S.hora = Math.floor(h.desde * 4) / 4; reloj = window.setInterval(() => { S.hora += .25; if (S.hora > h.hasta) { S.hora = 12; para() } solHTML(false) }, 180) }
   else if (b.id == 'gps') navigator.geolocation?.getCurrentPosition(p => mapa.setView([p.coords.latitude, p.coords.longitude], 18), () => toast('No se pudo leer el GPS'), { enableHighAccuracy: true, timeout: 15000 });
-  else if (b.id == 'busca') { cuenta(); const o = mejorLugar(); if (!o.length) { S.c = null; render() } else elige(o[0]) } else if (d.op) elige(mejores()[+d.op])
+  else if (b.id == 'busca') { cuenta(); const o = mejorLugar(); if (!o.length) { if (grupo().length) toast('No hay otro lugar donde quepan juntas'); else S.c = null; render() } else elige(o[0]) } else if (d.op) elige(mejores()[+d.op])
   else if (d.pon) { const k = d.pon as Eq, q = AUTO.includes(k) ? ubica(k, S.malla!, S.lejos, S.des, S.lat, puesta(), S.eq, { arb: S.arb, torre: instal().I.hv, tam: TM, otras: otras() }) : ponCentro(k); if (q) { S.eq[k] = q; render(); toast(AUTO.includes(k) ? 'Puesto. Puedes arrastrarlo' : 'Arrástralo hasta su lugar') } else toast(k == 'eol' ? 'No cabe: la torre caería sobre la casa o el vecino' : 'No encontré un lugar que cumpla') }
   else if (d.saca) { delete S.eq[d.saca as Eq]; render() }
   else if (d.a == 'cierra') { S.listo = true; S.malla = null; alturas() } else if (d.a == 'quita') { S.des.pop(); render() } else if (d.a == 'abre') { S.listo = false; render() } else if (d.a == 'alturas') alturas(); else if (d.a == 'sigue') ve('casa');
   else if (d.a == 'borra') { if (d.ok) { S = { ...S, des: [], listo: false, malla: null, c: null, eq: {}, ops: [], lote: [], act: 0 }; render() } else { d.ok = '1'; b.textContent = 'Toca otra vez para borrar' } }
-  else if (d.a == 'alsol' && pronto()) { orienta(); render() } else if (d.a == 'cuarto') { S.az = (S.az + 90) % 360; render() }
+  else if (d.a == 'alsol' && pronto()) { juntoCon(orienta); render() } else if (d.a == 'cuarto') { juntoCon(() => { S.az = (S.az + 90) % 360 }); render() }
   else if (d.a == 'ubica' || d.a == 'ubicah') { const o = { arb: S.arb, torre: instal().I.hv, tam: TM, otras: otras() }, no: string[] = []; for (const k of (d.a == 'ubicah' ? ['est', 'hue', 'inv', 'gal', 'com', 'len'] : ['pan', 'gen', 'fos']) as Eq[]) { const q = ubica(k, S.malla!, S.lejos, S.des, S.lat, puesta(), S.eq, o); if (q) S.eq[k] = q; else no.push(k) } render(); toast(no.length ? 'Alguno no cabe con esas distancias' : 'Listos. Puedes arrastrarlos') }
   else if (d.a == 'pasa') toast(pasaCasa() ? 'Pendiente pasada a la casa' : 'Guarda primero la casa en su calculadora'); else if (d.a == 'pasatodo') pasaTodo(); else if (d.a == 'imprime') print();
 });
 const ponCentro = (k: Eq): P => { const c = mapa.getCenter(), p = xy(c); return Object.entries(S.eq).some(([i, q]) => i != k && q && dist(q, p) < 2) ? [p[0] + 6, p[1] - 6] : p };
 document.addEventListener('input', e => {
-  const t = e.target as HTMLInputElement, d = t.dataset; if (t.id == 'mes') { S.mes = +t.value; solHTML(); guarda() } else if (t.id == 'hora') { para(); S.hora = +t.value; solHTML(false); guarda() } else if (t.id == 'az') { S.az = +t.value; render() }
+  const t = e.target as HTMLInputElement, d = t.dataset; if (t.id == 'mes') { S.mes = +t.value; solHTML(); guarda() } else if (t.id == 'hora') { para(); S.hora = +t.value; solHTML(false); guarda() } else if (t.id == 'az') { juntoCon(() => { S.az = +t.value }); render() }
   else if (d.c) { const v = num(t.value, d.c == 'hcer' ? [.5, 3] : [0, 12]); if (v !== null) { S[d.c as 'hcer'] = v; cercoHTML(); guarda() } }
   else if (d.n) { const v = num(t.value, [d.n == 'ac' ? .1 : 0, 50]); if (v !== null) { (S as any)[d.n] = v; if (d.n != 'ac') S.ops = []; render() } } else if (d.m) { const v = num(t.value, [2, 30]); if (v !== null) { S.man[+d.m] = v; olvida(); K = kDe(S); S.ops = []; render() } } else if (d.e) { const v = num(t.value, [-10, 10]); if (v !== null) { S.esq[+d.e] = v; render() } }
 });

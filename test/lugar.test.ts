@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { coordenadas, lee as leeSitios } from '../src/lugar/buscador';
-import { Malla, P, aBorde, aLocal, acerca, aMapa, altura, area, buscar, caida, cerco, conCasas, dentro, dist, ejes, entra, entreCasas, esquinas, gradiente, horasSol, horizonte, horizonteLejano, delante, luz, mancha, manchas, mejorFrente, parea, sombraLado, perimetro, rayo, revisa, rumbo, separacion, separados, solCasa, ubica } from '../src/lugar/calculo';
+import { Malla, P, aBorde, aLocal, acerca, aMapa, altura, area, buscar, caida, cerco, conCasas, dentro, dist, ejes, entra, entreCasas, esquinas, gradiente, horasSol, horizonte, horizonteLejano, delante, luz, mancha, manchas, mejorFrente, parea, pegadas, sigue, sombraLado, perimetro, rayo, revisa, rumbo, separacion, separados, solCasa, ubica } from '../src/lugar/calculo';
 import { largoDia, radiacion, sol } from '../src/confort/calculo';
 const Q: P[] = [[0, 0], [100, 0], [100, 80], [0, 80]], cero = Array(72).fill(0), nada = () => 0, malla = (z: (x: number, y: number) => number): Malla => { const n = 61, paso = 6, x0 = -130, y0 = -140; return { n, paso, x0, y0, z: Array.from({ length: n * n }, (_, k) => z(x0 + k % n * paso, y0 + Math.floor(k / n) * paso)) } };
 it('deslinde a mano', () => {
@@ -65,6 +65,10 @@ it('acercar: deja los metros pedidos de muro a muro, sin girar y por el lado en 
   const m = malla(() => 100), o = { c: [50, 40] as P, az: 20, w: 6, l: 8, alto: 5 }; for (const redonda of [false, true]) for (const az of [20, 65, 110]) for (const c of [[75, 45], [30, 20], [50, 40]] as P[]) for (const d of [.1, 1, 2.5, 8]) { const k = { c, az, w: 5, l: 5, alto: 4, redonda }, q = acerca(k, o, d)!; expect(separacion({ ...k, c: q }, o)).toBeCloseTo(d, 3); if (dist(c, o.c) > 1) expect(rumbo(o.c, q)).toBeCloseTo(rumbo(o.c, c), 3) }
   const k = { c: [75, 45] as P, az: 0, w: 5, l: 5, alto: 4 }; expect(acerca(k, o, 2, p => p.c[0] < 50)![0]).toBeLessThan(50); expect(acerca(k, o, 2, () => false)).toBeNull();
   const mal = (cer: number | null) => revisa(Q, m, { ...k, c: acerca(k, o, 2)!, cer }, {}, { retiro: 5, torre: 10, sep: 6, otras: [{ ...o, t: 'la casa 2' }] }).filter(x => !x.ok).length; expect(mal(null)).toBe(1); expect(mal(2)).toBe(0); expect(mal(4)).toBe(1);
+});
+it('las pareadas siguen a la que se mueve o gira, como un bloque', () => {
+  const a = { c: [50, 40] as P, az: 20, w: 6, l: 8, alto: 5 }, b = { ...a, w: 4, c: parea(a, 4, 8, 1) }, d = { ...b, w: 5, c: parea(b, 5, 8, 1) }, x = { ...a, c: [90, 40] as P }; expect(pegadas([a, b, d, x, null], 0)).toEqual([1, 2]); expect(pegadas([a, b, d, x], 3)).toEqual([]);
+  for (const az of [20, 21, 110, 0, 359]) { const n = { ...a, c: [30, 55] as P, az }, m = [b, d].map(k => ({ ...k, ...sigue(k, a, n) })); expect(m[0].az).toBeCloseTo(az, 9); expect(dist(m[0].c, parea(n, 4, 8, 1))).toBeCloseTo(0, 9); expect(dist(m[1].c, parea(m[0], 5, 8, 1))).toBeCloseTo(0, 9); expect(pegadas([n, ...m], 2).sort()).toEqual([0, 1]) }
 });
 it('casas pareadas: se tocan sin montarse, con los frentes alineados y a cualquier distancia pedida', () => {
   const m = malla(() => 100); for (const az of [0, 37, 90, 215]) for (const l of [1, -1] as const) { const a = { c: [50, 40] as P, az, w: 6, l: 8, alto: 5 }, b = { ...a, w: 4, l: 10, c: parea(a, 4, 10, l) }; expect(separacion(a, b)).toBeCloseTo(0, 6); const fr = (k: typeof a) => { const { f } = ejes(az); return k.c[0] * f[0] + k.c[1] * f[1] + k.l / 2 }; expect(fr(b)).toBeCloseTo(fr(a), 6);
