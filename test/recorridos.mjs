@@ -10,6 +10,6 @@ const corre = ([n, ...a]) => new Promise(fin => { const t = Date.now(), args = a
 const sirve = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PU), '--strictPort'], { stdio: 'ignore' }); let caido = false; sirve.on('exit', () => { caido = true }); process.on('exit', () => sirve.kill());
 for (let i = 0; ; i++) { if (caido || i > 60) { console.log(`No se pudo abrir ${U}. ¿Está ocupado el puerto o falta npm run build?`); process.exit(1) } try { if ((await fetch(U)).ok) break } catch { /* todavía no */ } await new Promise(r => setTimeout(r, 250)) }
 const cola = [...L], malos = []; let mal = 0; const dice = (x, r, e = '') => console.log(`${r.c ? 'FALLA' : 'ok   '} ${x[0]}${typeof x[1] == 'string' && x[1] != dir ? ' ' + x[1] : x[2] ? ' ' + x[2] : ''}, ${r.t} s${e}`);
-await Promise.all(Array.from({ length: N }, async () => { for (let x; x = cola.shift();) { const r = await corre(x); dice(x, r, r.c ? ', se repite' : ''); if (r.c) malos.push(x) } }));
+await Promise.all(Array.from({ length: N }, async () => { for (let x; x = cola.shift();) { const r = await corre(x); dice(x, r, r.c ? ', se repite' : ''); if (r.c) { malos.push(x); console.log(r.s.split('\n').filter(l => l && !/^ok/.test(l)).slice(0, 6).join('\n')) } } }));
 for (const x of malos) { const r = await corre(x); dice(x, r); if (r.c) { mal++; console.log(r.s.split('\n').filter(l => !/^ok/.test(l)).slice(0, 25).join('\n')) } }
 console.log(mal ? `${mal} con fallas` : `${L.length} recorridos bien`); process.exit(mal ? 1 : 0);

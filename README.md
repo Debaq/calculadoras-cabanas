@@ -80,7 +80,9 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 - Riego: evapotranspiración de referencia, 30 mm de reserva en el suelo y goteo al 85 % (supuestos).
 - Gallinas: 100 g de alimento, 0,25 L de agua y 0,6 huevos al día, y un nido cada 4 (INTA). 4 por m² de caseta, 25 cm de percha y 4 m² de patio son supuestos.
 - Compost: mitad verde y mitad café, llenado a 2/3 y 5 a 6 meses (guía del Ministerio del Medio Ambiente). 0,35 kg de restos por persona al día y 0,5 kg/L son supuestos. Dosis: 3 kg por m², entre los 2 y 5 de la FAO.
-- Rendimientos, consumo por persona y calendario de la huerta: supuestos para el sur de Chile.
+- Rendimientos y consumo por persona de la huerta: supuestos para el sur de Chile.
+- Calendario (`src/huerta/siembra.ts`): un mes sirve para sembrar si su temperatura media está en el rango del cultivo y, desde ahí, junta el calor que pide sin pasar por más heladas o calor de lo que aguanta. Clima: el bajado de Open-Meteo, o el de doce zonas medidas igual (2021 a 2025).
+- Calor por cultivo: despejado de las fechas de la «Matriz de labores de cultivos por macro zonas» (Odepa, 2017) y ajustado. Tolerancia a heladas: grupos de Purdue HO-186 y FAO. Los rangos de temperatura, los almácigos y los 4 °C que gana el invernadero son supuestos. `test/siembra.test.ts` exige calzar con Odepa en 47 de 52 siembras y cosechas.
 - Invernadero: poste empotrado con 0,8 de la presión del viento, y cabio con nieve; flexión admisible de 7 MPa más 15 %.
 - En «Mi terreno»: gallinero y compostera a 20 m del pozo, gallinero a 8 m de la casa y huerta a 5 m de la fosa (supuestos).
 

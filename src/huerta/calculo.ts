@@ -2,10 +2,11 @@
 import type { Grupo, Item } from '../comun/precios';
 import { STD } from '../comun/secciones';
 import { f, fp, suma } from '../comun/util';
+import { Lugar, ZONA, cuando, porLat } from './siembra';
 
 /* ========== CLIMA ========== */
 /** Lluvia y evapotranspiración diarias en décimas de mm, desde el 1 de enero de `ano`. */
-export interface Clima { n: string; lat: number; ano: number; ll: number[]; et: number[]; hel: number[] }
+export interface Clima { n: string; lat: number; ano: number; ll: number[]; et: number[]; hel: number[]; /** temperatura media por mes; falta en lo guardado antes de tenerla */ tm?: number[] }
 /** Mes (0 a 11) de cada día de la serie. */
 export const mesDe = (ano: number, i: number) => new Date(Date.UTC(ano, 0, 1 + i)).getUTCMonth();
 const LL = [100, 75, 169, 298, 324, 547, 370, 380, 330, 186, 171, 94], ET = [149, 126, 90, 52, 37, 25, 30, 41, 57, 90, 110, 143], DM = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -18,14 +19,14 @@ export function porMes(c: Clima) { const ll = Array(12).fill(0), et = Array(12).
 
 /* ========== ESTADO ========== */
 export interface Est {
-  casa: string; man: number[]; lugar: string; mm: number; clima: Clima | null; hace: Record<Mod, boolean>;
+  casa: string; man: number[]; lugar: string; /** zona de siembra si no se baja el clima */ zona: string; mm: number; clima: Clima | null; hace: Record<Mod, boolean>;
   pers: number; aTecho: number; techo: string; est: number; lcasa: number;
   pct: number; cul: string[]; ancho: number; largo: number; frut: number; cub: string; nieve: number; viento: number;
   gal: number; m2g: number; par: string; lena: number; mer: number;
 }
 export type Mod = 'llu' | 'hue' | 'inv' | 'gal' | 'com' | 'fru' | 'len';
 export const MOD: Record<Mod, string> = { llu: 'Juntar agua de lluvia', hue: 'Huerta', inv: 'Invernadero', gal: 'Gallinero', com: 'Compostera', fru: 'Frutales', len: 'Leñera' };
-export const DEF: Est = { casa: '', man: [8, 6, 2.5], lugar: '', mm: 2000, clima: null, hace: { llu: true, hue: true, inv: true, gal: true, com: true, fru: true, len: true }, pers: 2, aTecho: 0, techo: '', est: 0, lcasa: 0, pct: 50, cul: ['papa', 'lechuga', 'acelga', 'zanahoria', 'cebolla', 'ajo', 'haba', 'arveja', 'poroto', 'repollo', 'betarraga', 'zapallo', 'zapallito', 'tomate', 'pepino'], ancho: 1.2, largo: 5, frut: 4, cub: 'poli', nieve: .5, viento: .7, gal: 6, m2g: 4, par: 'madera', lena: 0, mer: 10 };
+export const DEF: Est = { casa: '', man: [8, 6, 2.5], lugar: '', zona: 'pucon', mm: 2000, clima: null, hace: { llu: true, hue: true, inv: true, gal: true, com: true, fru: true, len: true }, pers: 2, aTecho: 0, techo: '', est: 0, lcasa: 0, pct: 50, cul: ['papa', 'lechuga', 'acelga', 'zanahoria', 'cebolla', 'ajo', 'haba', 'arveja', 'poroto', 'repollo', 'betarraga', 'zapallo', 'zapallito', 'tomate', 'pepino'], ancho: 1.2, largo: 5, frut: 4, cub: 'poli', nieve: .5, viento: .7, gal: 6, m2g: 4, par: 'madera', lena: 0, mer: 10 };
 export const LIM: Record<string, [number, number]> = { mm: [10, 6000], pers: [1, 20], aTecho: [0, 1000], est: [0, 100000], lcasa: [0, 200], pct: [5, 100], ancho: [.6, 1.5], largo: [1, 20], frut: [0, 200], nieve: [0, 8], viento: [.2, 3], gal: [1, 100], m2g: [1, 30], lena: [0, 60], mer: [0, 30] };
 /** Parte de la lluvia que llega al estanque. FAO: techos 0,75 a 0,95, plástico 0,90, teja 0,75. Paja: supuesto. */
 export const TECHO: Record<string, { n: string; c: number }> = { liso: { n: 'Metal o lona', c: .9 }, teja: { n: 'Teja asfáltica o tejuela', c: .75 }, paja: { n: 'Paja', c: .5 } };
@@ -50,17 +51,16 @@ export function simula(c: Clima, A: number, C: number, V: number, fijo: number, 
 export function recomienda(g: (V: number) => number) { const c = ESTANQUES.map(g); for (let i = 0; i < c.length; i++) if (c[i] >= .95 || i == c.length - 1 || c[c.length - 1] - c[i] < .03) return ESTANQUES[i]; return ESTANQUES[0] }
 
 /* ========== HUERTA ========== */
-/** kg por m² y por temporada, kg por persona al año. Meses de siembra y cosecha para el sur de Chile (0 = enero). */
-export interface Cultivo { n: string; r: number; k: number; s: [number, number]; c: [number, number]; inv?: boolean }
+/** kg por m² y por temporada, kg por persona al año. Los meses salen de `siembra.ts`. */
+export interface Cultivo { n: string; r: number; k: number; inv?: boolean }
 export const CUL: Record<string, Cultivo> = {
-  papa: { n: 'Papa', r: 2.5, k: 50, s: [8, 10], c: [1, 3] }, lechuga: { n: 'Lechuga', r: 2.5, k: 6, s: [8, 2], c: [10, 4] }, acelga: { n: 'Acelga', r: 4, k: 8, s: [8, 1], c: [10, 5] }, zanahoria: { n: 'Zanahoria', r: 3, k: 9, s: [8, 1], c: [11, 6] },
-  cebolla: { n: 'Cebolla', r: 3, k: 12, s: [7, 9], c: [1, 2] }, ajo: { n: 'Ajo', r: .8, k: 1, s: [3, 6], c: [11, 0] }, haba: { n: 'Haba', r: 1.2, k: 4, s: [3, 7], c: [10, 0] }, arveja: { n: 'Arveja', r: .8, k: 3, s: [6, 9], c: [10, 0] },
-  poroto: { n: 'Poroto verde', r: 1.2, k: 5, s: [10, 11], c: [0, 2] }, repollo: { n: 'Repollo y kale', r: 4, k: 6, s: [8, 1], c: [11, 6] }, betarraga: { n: 'Betarraga', r: 3, k: 4, s: [8, 0], c: [11, 4] }, zapallo: { n: 'Zapallo de guarda', r: 2, k: 10, s: [9, 10], c: [2, 3] }, zapallito: { n: 'Zapallo italiano', r: 4, k: 6, s: [9, 11], c: [0, 2] },
-  frutilla: { n: 'Frutilla', r: 1.5, k: 4, s: [3, 6], c: [10, 2] }, tomate: { n: 'Tomate', r: 6, k: 18, s: [7, 9], c: [0, 3], inv: true }, pimenton: { n: 'Pimentón', r: 3, k: 3, s: [7, 8], c: [1, 3], inv: true }, pepino: { n: 'Pepino', r: 5, k: 3, s: [9, 10], c: [0, 2], inv: true }
+  papa: { n: 'Papa', r: 2.5, k: 50 }, lechuga: { n: 'Lechuga', r: 2.5, k: 6 }, acelga: { n: 'Acelga', r: 4, k: 8 }, zanahoria: { n: 'Zanahoria', r: 3, k: 9 },
+  cebolla: { n: 'Cebolla', r: 3, k: 12 }, ajo: { n: 'Ajo', r: .8, k: 1 }, haba: { n: 'Haba', r: 1.2, k: 4 }, arveja: { n: 'Arveja', r: .8, k: 3 },
+  poroto: { n: 'Poroto verde', r: 1.2, k: 5 }, repollo: { n: 'Repollo y kale', r: 4, k: 6 }, betarraga: { n: 'Betarraga', r: 3, k: 4 }, zapallo: { n: 'Zapallo de guarda', r: 2, k: 10 }, zapallito: { n: 'Zapallo italiano', r: 4, k: 6 },
+  frutilla: { n: 'Frutilla', r: 1.5, k: 4 }, tomate: { n: 'Tomate', r: 6, k: 18, inv: true }, pimenton: { n: 'Pimentón', r: 3, k: 3, inv: true }, pepino: { n: 'Pepino', r: 5, k: 3, inv: true }
 };
-export const enMes = ([a, b]: [number, number], m: number) => a <= b ? m >= a && m <= b : m >= a || m <= b;
-/** Corre el calendario medio año en el hemisferio norte y un mes antes al norte del Biobío. */
-export const corre = (r: [number, number], lat: number): [number, number] => { const d = lat > 0 ? 6 : lat > -36.5 ? 11 : 0; return [(r[0] + d) % 12, (r[1] + d) % 12] };
+/** Clima para la siembra: el que se bajó, o el de la zona elegida. */
+export const lugarDe = (S: Est): Lugar => S.clima?.tm ? { lat: S.clima.lat, tm: S.clima.tm, hel: S.clima.hel } : S.clima ? porLat(S.clima.lat) : ZONA[S.zona] ?? ZONA.pucon;
 
 /* ========== INVERNADERO ========== */
 /** Dos aguas a 35° de 3 m de ancho. Elige pie derecho y cabio 2x4 o 2x6 y la separación según nieve y viento. */
@@ -81,21 +81,22 @@ export const GAL = { come: .1, bebe: .25, pone: .6, dorm: 4, percha: .25, nido: 
 export const COM = { cocina: .35, dens: .5, baja: .5, queda: .35 };
 export function calcula(S: Est, K: Casa) {
   const c = S.clima ?? supuesto(S.mm), M = porMes(c), h = S.hace, A = S.aTecho || K.aTecho, C = TECHO[S.techo || K.techo] ?? TECHO.liso;
-  const cul = Object.entries(CUL).filter(([k, x]) => S.cul.includes(k) && (x.inv ? h.inv : h.hue)).map(([k, x]) => ({ id: k, ...x, m2: S.pers * x.k * S.pct / 100 / x.r, kg: S.pers * x.k * S.pct / 100 }));
+  const L = lugarDe(S), elige = Object.entries(CUL).filter(([k, x]) => S.cul.includes(k) && (x.inv ? h.inv : h.hue)).map(([k, x]) => ({ id: k, ...x, m2: S.pers * x.k * S.pct / 100 / x.r, kg: S.pers * x.k * S.pct / 100 }));
+  const sie = cuando(elige, L), cul = elige.filter((_, i) => sie[i].s.includes(true)); // lo que no madura aquí no ocupa terreno
   const aHue = suma(cul.filter(x => !x.inv), x => x.m2), aInv = suma(cul.filter(x => x.inv), x => x.m2), nB = aHue ? Math.ceil(aHue / S.ancho / S.largo - 1e-6) : 0, fil = Math.max(1, Math.round(Math.sqrt(nB * (S.largo + .6) / (S.ancho + .4)))), col = Math.ceil(nB / fil);
   const hue = { n: nB, fil, col, area: nB * S.ancho * S.largo, w: fil * (S.ancho + .4) + .4, l: col * (S.largo + .6) + .6 }, inv = aInv ? invernadero(aInv, S.nieve, S.viento) : null;
   const ng = h.gal ? S.gal : 0, nf = h.fru ? S.frut : 0, fijo = ng * GAL.bebe + S.lcasa * S.pers, riego = (h.hue ? aHue : 0) + nf * 3, bajo = aInv, sim = (V: number) => simula(c, A, C.c, V, fijo, riego, bajo), rec = recomienda(V => sim(V).cub), V = S.est || rec, llu = { A, C: C.c, V, rec, ...sim(V), fijo, riego, bajo, tabla: ESTANQUES.map(v => ({ v, cub: sim(v).cub })), primer: A * PRIMERAS, d: V <= 1000 ? 1.1 : V <= 3400 ? 1.6 : V <= 10000 ? 2.3 : 3 };
   const gw = ng > 10 ? 2 : 1.5, gl = Math.max(1.2, Math.ceil(ng / GAL.dorm / gw * 10 - 1e-6) / 10), cw = Math.max(gl, 3), cl = Math.max(2, Math.ceil(ng * S.m2g / cw * 2) / 2), gal = ng ? { n: ng, w: gw, l: gl, cw, cl, patio: cw * cl, malla: 2 * cl + 2 * cw - gl, percha: Math.max(gl, ng * GAL.percha), nidos: Math.ceil(ng / GAL.nido), huevos: ng * GAL.pone * 7, come: ng * GAL.come * 30 } : null;
   const verde = S.pers * COM.cocina + ng * .1 + (h.hue ? aHue : 0) * 1.5 / 365, dia = verde / COM.dens * 2, vol = dia * 90 * COM.baja, lado = [.8, 1, 1.2, 1.5].find(x => x ** 3 * 2 / 3 * 1000 >= vol) ?? 1.5, nC = 2 * Math.ceil(vol / (lado ** 3 * 2 / 3 * 1000) - 1e-9), da = dia * 365 * COM.queda * .6, com = h.com ? { verde, lado, n: nC, kg: da, m2: da / 3, cafe: verde / COM.dens * 7 } : null;
   const m3 = S.lena || K.lena, len = h.len && m3 > 0 ? { m3, l: Math.max(1.2, Math.ceil(m3 / 1.8 / .8 * 10 - 1e-6) / 10), p: .8, h: 1.8 } : null;
-  return { c, M, cul, hue, aHue, inv, aInv, llu, gal, com, nf, len, K };
+  return { L, sie, c, M, cul, hue, aHue, inv, aInv, llu, gal, com, nf, len, K };
 }
 export type Res = ReturnType<typeof calcula>;
 /** Medidas para ponerlos en «Mi terreno» (m). */
 export type Tam = Partial<Record<'hue' | 'inv' | 'gal' | 'com' | 'est' | 'len', [number, number]>>;
 export const tam = (S: Est, R: Res): Tam => ({ ...(R.hue.n ? { hue: [R.hue.w, R.hue.l] } : {}), ...(R.inv ? { inv: [R.inv.w, R.inv.l] } : {}), ...(R.gal ? { gal: [R.gal.cw, R.gal.cl + R.gal.w] } : {}), ...(R.com ? { com: [R.com.lado * R.com.n, R.com.lado] } : {}), ...(S.hace.llu ? { est: [R.llu.d, R.llu.d] } : {}), ...(R.len ? { len: [R.len.l, R.len.p] } : {}) }) as Tam;
 export function avisos(S: Est, R: Res): string[] {
-  const o: string[] = []; if (S.hace.llu && !S.clima) o.push('La lluvia es un supuesto. Baja la de tu zona en la pestaña Lluvia.'); if (S.hace.llu && !R.llu.A) o.push('Falta la superficie del techo que junta agua.'); if (S.hace.llu && R.llu.A && R.llu.cub < .8) o.push(`El estanque cubre ${f(R.llu.cub * 100, 0)} % del agua que piden. Suma otro techo, riega menos o cuenta con el pozo.`);
+  const o: string[] = []; if (S.hace.llu && !S.clima) o.push('La lluvia es un supuesto. Baja la de tu zona en la pestaña Lluvia.'); { const no = R.sie.filter(x => !x.s.includes(true)); if (no.length) o.push(`En tu zona no se da${no.length > 1 ? 'n' : ''} ${no.map(x => x.n.toLowerCase()).join(', ')}. No ocupa${no.length > 1 ? 'n' : ''} terreno en el cálculo.`) } if (S.hace.llu && !R.llu.A) o.push('Falta la superficie del techo que junta agua.'); if (S.hace.llu && R.llu.A && R.llu.cub < .8) o.push(`El estanque cubre ${f(R.llu.cub * 100, 0)} % del agua que piden. Suma otro techo, riega menos o cuenta con el pozo.`);
   if (S.hace.llu && S.lcasa > 0) o.push('El agua de techo sirve para inodoro, lavado y riego. Para beber hay que filtrarla y desinfectarla.'); if (R.inv && !R.inv.ok) o.push('Con esa nieve o viento el invernadero no resiste ni con 2x6 cada 50 cm. Hazlo más angosto o bota la nieve.'); if (R.gal && S.m2g < 2) o.push('Con menos de 2 m² por gallina el patio queda pelado. Divídelo en dos y ve rotando.'); if (R.com && R.gal && R.com.kg > 0 && R.gal.n > 20) o.push('Con tantas gallinas, composta el guano aparte y déjalo madurar seis meses.');
   return o;
 }

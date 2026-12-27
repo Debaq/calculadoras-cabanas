@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { Clima, DEF, Est, avisos, calcula, corre, enMes, invernadero, materiales, porMes, recomienda, simula, supuesto, tam } from '../src/huerta/calculo';
+import { Clima, DEF, Est, avisos, calcula, invernadero, materiales, porMes, recomienda, simula, supuesto, tam } from '../src/huerta/calculo';
 import * as A0 from '../src/casa-a/modelo.js';
 import * as C0 from '../src/container/modelo.js';
 import * as D from '../src/domo/modelo';
@@ -22,7 +22,6 @@ it('huerta, animales y compost', () => {
   const m = materiales(s, R), ids = m.flatMap(g => g.i.map(i => i.id)); expect(new Set(ids).size).toBe(ids.length); expect(m.length).toBe(7); expect(m.flatMap(g => g.i).every(i => isFinite(i.c) && i.c > 0)).toBe(true); expect(Object.keys(tam(s, R)).length).toBe(6); expect(avisos(s, R).some(x => /supuesto/.test(x))).toBe(true);
   const h = { llu: false, hue: false, inv: false, gal: false, com: false, fru: false, len: false }, o = calcula(S({ hace: h }), K); expect(materiales(S({ hace: h }), o)).toEqual([]); expect(tam(S({ hace: h }), o)).toEqual({});
 });
-it('calendario', () => { expect(enMes([10, 1], 0)).toBe(true); expect(enMes([10, 1], 5)).toBe(false); expect(corre([8, 10], 40)).toEqual([2, 4]); expect(corre([0, 1], -33)).toEqual([11, 0]) });
 it('invernadero: más carga, más madera', () => { const a = invernadero(6, .5, .7), b = invernadero(6, 3, 1.2); expect(a.ok).toBe(true); expect(Math.max(a.u.cab, a.u.pie)).toBeLessThanOrEqual(1); expect(b.n).toBeGreaterThan(a.n); expect(invernadero(6, .5, 3).ok).toBe(false); expect(a.vHoyo * 24 * .9).toBeGreaterThanOrEqual(.7 * a.sep * 1.5 - 1e-6) });
 const cant = (g: any[], id: string) => g.flatMap(x => x.i).find((i: any) => i.id == id)?.c ?? 0;
 it('quila y quincha en casa en A, container, domo y yurta', () => {

@@ -29,7 +29,6 @@ La app enseña cómo se construye. Cada cifra dice su origen y cada persona ve s
 
 - [ ] Horas de trabajo por tarea, con obras reales. Modo obra ya las mide y las baja en CSV: faltan obras. (M)
 - [ ] Rendimiento de colector, invernadero, estufa rusa y masa. (M)
-- [ ] Huerta por zona: hoy el calendario es del sur de Chile. (M)
 - [ ] Revisión de fichas y cálculos por alguien que construya y por una persona de ingeniería estructural. (Fuera de la app)
 
 ## 6. Calidad
