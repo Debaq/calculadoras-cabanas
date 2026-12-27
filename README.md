@@ -37,7 +37,8 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 - Uniones propias: punta del marco, altillo a par y conector de pie en casa en A (el pie suma el empuje del techo cargado); pernos M10 entre placas y placa de base en domo; fleje y tornillos de corona en yurta; cordón de esquina y unión entre pisos en container, con filete de 5 mm y electrodo de 415 MPa.
 - Plancha de containers: cargas de ensayo de ISO 1496-1 con factor 1,5, reducidas por las aberturas. Una cara abierta en más de la mitad no cuenta. El piso y la mitad baja de cada nivel empujan directo abajo.
 - Apoyos: poste enterrado del IBC 1807.3.2.1 o base que no vuelca, el mayor.
-- Viento: la presión la escribe quien usa la app. NCh432:2025 trae zonas de velocidad; faltan en la app.
+- Viento: la presión la escribe quien usa la app.
+- **Falta la norma NCh432:2025.** Trae la tabla de viento por zona, que se compra en el INN. Con ella la app podría proponer la presión según el lugar.
 
 ## Materiales naturales
 
