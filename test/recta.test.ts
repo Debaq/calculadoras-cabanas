@@ -61,3 +61,21 @@ it('árbol: la copa suma esfuerzo al tronco con el viento, no con el sismo', () 
   const u = (x: Partial<Estado>) => modelo(S({ ...MODELOS.arbol[2].s, ...x })).lat.rev.find(r => r.nom == 'Tronco')!.u, v = { viento: 1.5, zsis: '1' }; expect(u({ ...v, hCop: 0 })).toBeLessThan(u({ ...v, hoja: 'ancha' })); expect(u({ ...v, hoja: 'ancha' })).toBeLessThan(u(v)); expect(u({ ...v, hArb: 20 })).toBeGreaterThan(u(v));
   const F = .6 * 1.5 * .4 * Math.PI / 4 * 5 * 3.5, d = u({ ...v }) - u({ ...v, hCop: 0 }), Mr = Math.PI * .35 ** 3 / 32 * 8000; expect(d).toBeLessThanOrEqual(F * 7.5 / Mr + 1e-9); expect(u({ viento: .01, aCop: 9 })).toBeCloseTo(u({ viento: .01, aCop: 1 }), 9);
 });
+describe('muro compartido', () => {
+  const p = { ...MODELOS.cabana[1].s, vanos: DEF.vanos.filter(v => v.c == 'F').concat([{ c: 'P', t: 'ventana', w: 1.2, h: 1, z: .95, x: 1.2 }]) }, cu = (s: Estado) => { const M = modelo(s), i = materiales(s, M).flatMap(g => g.i); return { M, c: (id: string) => i.find(x => x.id == id)?.c ?? 0, mad: M.volMad } };
+  it('las dos casas suman un muro menos de estructura, tablero y aislante, y dos menos de forro', () => {
+    for (const apoyo of ['pilotes', 'losa']) for (const secMuro of ['2x4', 'A4']) {
+      const q = { ...p, apoyo, secMuro, La: 0 }, a = cu(S(q)), b = cu(S({ ...q, mcD: 'pone' })), c = cu(S({ ...q, mcI: 'usa' })), m = a.M.muros.D.area;
+      expect(b.M.aEst + c.M.aEst).toBeCloseTo(2 * a.M.aEst - m, 6); expect(b.M.aFor + c.M.aFor).toBeCloseTo(2 * a.M.aFor - 2 * m, 6); expect(b.M.aMuros).toBeCloseTo(a.M.aMuros, 6); expect(b.c('rev')).toBe(a.c('rev')); expect(b.c('sid') + c.c('sid')).toBeLessThan(2 * a.c('sid') - 2 * m); expect(b.c('osbf') + c.c('osbf')).toBeLessThan(2 * a.c('osbf'));
+      const muro = (M: typeof a.M, l: string) => M.palos.filter(x => x.m == l).length; expect(muro(b.M, 'D')).toBe(muro(a.M, 'D')); expect(muro(c.M, 'I')).toBe(0); expect(muro(c.M, 'D')).toBe(muro(a.M, 'D')); expect(c.M.items.reduce((s, x) => s + x[1], 0)).toBeCloseTo(c.M.res.casa, 6);
+    }
+  });
+  it('el que lo construye carga el techo de las dos y ese muro frena la mitad para cada una', () => {
+    for (const apoyo of ['pilotes', 'losa']) { const q = { ...p, apoyo }, a = modelo(S(q)), b = modelo(S({ ...q, mcD: 'pone' })), u = (M: typeof a, id: string) => M.rev.find(r => r.id == id)?.u ?? 0; expect(b.res.s).toBeGreaterThan(a.res.s); expect(u(b, 'pie')).toBeGreaterThan(u(a, 'pie')); if (apoyo == 'pilotes') { const n = { ...q, nb: 5, nieve: 2 }; expect(u(modelo(S({ ...n, mcD: 'pone' })), 'mae')).toBeGreaterThan(u(modelo(S(n)), 'mae')) } expect(b.muros.D.sano).toBeCloseTo(a.muros.D.sano / 2, 9); expect(b.muros.I.sano).toBe(a.muros.I.sano) }
+  });
+  it('sin aberturas, y no cambia nada donde no se puede compartir', () => {
+    expect(modelo(S({ ...MODELOS.cabana[1].s, mcD: 'pone' })).av.some(a => a.n == 'error' && /muro compartido/.test(a.t))).toBe(true);
+    for (const m of [MODELOS.troncos[0], MODELOS.arbol[0], MODELOS.tiny[0], MODELOS.cabana[4]]) { const a = modelo(S(m.s)), b = modelo(S({ ...m.s, mcI: 'usa', mcD: 'pone' })); expect(b.piezas).toEqual(a.piezas); expect(b.res).toEqual(a.res); expect(b.aFor).toBe(b.aMuros) }
+  });
+  it('corregir la deja dentro de los límites', () => { for (const x of [{ mcD: 'pone' }, { mcI: 'usa' }, { mcI: 'usa', mcD: 'pone' }]) for (const La of [0, 3]) for (const nieve of [.5, 2]) { const M = modelo(corrige(S({ ...p, hm: 2.9, hl: 2.5, La, nieve, ...x }))); expect([...M.rev, ...M.lat.rev].filter(r => r.u > 1).map(r => `${JSON.stringify(x)} ${La} ${nieve} ${r.nom} ${r.u.toFixed(2)}`)).toEqual([]) } });
+});

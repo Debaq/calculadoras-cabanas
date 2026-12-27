@@ -6,7 +6,7 @@ import { caja } from '../comun/muebles';
 import { CORTO } from '../comun/calor3d';
 import { ZOC } from '../comun/natural';
 import { muebles } from './muebles';
-import { APOYO, BARANDA, HOLGURA, DIST, ESP, Estado, LADO, Lado, Modelo, NOM, Palo, RUTA, VTRO, esA } from './modelo';
+import { APOYO, BARANDA, HOLGURA, DIST, ESP, Estado, LADO, Lado, Modelo, NOM, Palo, RUTA, VTRO, esA, muroCom } from './modelo';
 type P2 = [number, number];
 /** Muro grueso: relleno, línea y alto de hilada (m). */
 const GRU: Record<string, [string, string, number]> = { fardo: ['#dcc690', '#b89a55', 0], adobe: ['#c99a6e', '#a6764b', .23], tapial: ['#cfa67c', '#b18457', .3], piedra: ['#bdbab4', '#8f8c86', .35] };
@@ -146,7 +146,7 @@ export function laminas(S: Estado, M: Modelo): Lamina[] {
     { t: 'Planta', nota: `${f(M.aPiso, 1)} m² interiores. ${DIST[S.dist]}.`, d: w => planta(S, M, w) },
     { t: 'Corte transversal', nota: `La figura mide 1,70 m. Techo de ${f(S.pend, 0)}°.`, d: w => corte(S, M, w) },
     ...(['F', 'D', 'P', 'I'] as Lado[]).map(c => ({ t: `Fachada ${{ F: 'frontal', D: 'derecha', P: 'de atrás', I: 'izquierda' }[c]}`, nota: `${v(c) ? `${v(c)} ${v(c) == 1 ? 'abertura' : 'aberturas'}` : 'Sin aberturas'}. Alturas desde el ${M.losa ? 'piso' : 'terreno'}.`, d: (w: number) => fachada(S, M, c, w) })),
-    ...(['F', 'P', 'I', 'D'] as Lado[]).map(c => ({ t: `${M.troncos ? 'Troncos' : 'Entramado'}, ${LADO[c].toLowerCase()}`, nota: `${M.troncos ? `${Math.round(S.hm / M.hil)} hiladas de ${f(M.hil * 100, 1)} cm` : `${NOM(S.secMuro)} cada ${f(S.sepM)} m como máximo`}, visto desde afuera. En verde, los tramos que frenan viento y sismo.`, d: (w: number) => muro(S, M, c, w) })),
+    ...(['F', 'P', 'I', 'D'] as Lado[]).filter(c => muroCom(S, c) != 'usa').map(c => ({ t: `${M.troncos ? 'Troncos' : 'Entramado'}, ${LADO[c].toLowerCase()}`, nota: `${M.troncos ? `${Math.round(S.hm / M.hil)} hiladas de ${f(M.hil * 100, 1)} cm` : `${NOM(S.secMuro)} cada ${f(S.sepM)} m como máximo`}, visto desde afuera. En verde, los tramos que frenan viento y sismo.`, d: (w: number) => muro(S, M, c, w) })),
     { t: 'Estructura de techo', nota: `${M.yc.length} líneas de cabios ${NOM(S.secTecho)}. La línea azul es el muro.`, d: w => techo(S, M, w) },
     { t: M.rue ? 'Remolque y piso' : M.losa ? 'Losa' : M.arb ? 'Árbol, apoyos y piso' : 'Fundación y piso', nota: M.rue ? `${S.ejes} ${S.ejes == 1 ? 'eje' : 'ejes'}. La cota de los ejes es al centro del grupo.` : M.losa ? '' : M.arb ? `Deja ${f(HOLGURA * 100, 0)} cm libres alrededor del tronco. En gris, los travesaños que lo abrazan.` : `${M.desn ? `El número junto a cada pilote es su altura sobre el terreno. Baja ${f(M.desn)} m ${{ F: 'hacia el frente', P: 'hacia atrás', I: 'hacia la izquierda', D: 'hacia la derecha' }[S.bajaA]}. ` : ''}${M.npil} pilotes. ${APOYO[S.apoyo]} con vigas ${NOM(S.secMae)} dobles y vigas de piso ${NOM(S.secPiso)} cada ${f(M.sj)} m.`, d: w => piso(S, M, w) },
     ...(M.rem ? [{ t: 'Pesos en el camino', nota: `La lanza lleva ${f(M.rem.pct * 100, 0)} % del peso.`, d: (w: number) => camino(S, M, w) }] : [])

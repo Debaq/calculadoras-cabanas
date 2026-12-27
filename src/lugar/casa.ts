@@ -13,7 +13,7 @@ import * as CM from '../container/modelo.js';
 import { ponM as ponMC, ponS as ponSC } from '../container/estado.js';
 import { arma3D as armaC } from '../container/vista3d.js';
 import { CLAVE, Casa, deEstado, guardadas, manual } from '../confort/casas';
-import { lee } from '../comun/util';
+import { f, graba, lee } from '../comun/util';
 import { CASAS } from '../comun/respaldo';
 import type { Cara, V3 } from '../comun/tres';
 import type { Caida, Muro2, P, Vano } from './calculo';
@@ -33,6 +33,21 @@ export const casas = () => guardadas();
 const proyectos = (k: string): any[] => { const v = lee(CLAVE[k] + '-proy'); return Array.isArray(v) ? v.filter(p => p?.id && p.S) : [] };
 /** Versiones guardadas en cada calculadora, con clave «letra:id». */
 export const versiones = (): Record<string, string> => Object.fromEntries(Object.keys(CLAVE).flatMap(k => proyectos(k).map(p => [`${k}:${p.id}`, `${CASAS[CLAVE[k]]}: ${p.n} (versión guardada)`])));
+const estadoR = (clave: string) => { const [k, id] = clave.split(':'), s = !'RTBPK'.includes(k) ? null : id ? proyectos(k).find(p => String(p.id) == id)?.S : lee(CLAVE[k])?.S; return s ? RM.completa(s) : null };
+export type Mc = 'no' | 'pone' | 'usa';
+/** Muros compartidos que cuenta el proyecto de esta casa. */
+export const murosCom = (clave: string): Record<'I' | 'D', string> => { const S = estadoR(clave); return { I: S ? RM.muroCom(S, 'I') : 'no', D: S ? RM.muroCom(S, 'D') : 'no' } };
+/** Por qué el costado `la` de `a` y el opuesto de `b` no pueden ser un solo muro; vacío si pueden. */
+export function porQueNo(a: string, b: string, la: 'I' | 'D'): string {
+  const A = estadoR(a), B = estadoR(b), lb = la == 'I' ? 'D' : 'I'; if (!A || !B || !RM.comparte(A) || !RM.comparte(B)) return 'solo pueden las casas de marco sobre pilotes o losa, sin muro grueso'; if (a == b) return 'las dos usan el mismo proyecto. Guarda una como versión en su calculadora y elígela aquí';
+  const ha = RM.altoMuro(A, la, 0), hb = RM.altoMuro(B, lb, 0); if (Math.abs(A.L - B.L) > .05 || Math.abs(A.T - B.T) > .05) return `tienen que medir lo mismo de largo y de terraza (${f(A.L)} y ${f(A.T)} m contra ${f(B.L)} y ${f(B.T)} m)`; if (Math.abs(ha - hb) > .05) return `ese muro mide ${f(ha)} m de alto en una y ${f(hb)} m en la otra`;
+  if (Math.abs(RM.grueso(A) - RM.grueso(B)) > .001) return 'los muros tienen distinto grueso'; const n = A.vanos.filter(v => v.c == la).length + B.vanos.filter(v => v.c == lb).length; return n ? `en ese muro hay ${n} ${n == 1 ? 'abertura' : 'aberturas'}. Muévelas a otro lado en su calculadora` : '';
+}
+/** Escribe en el proyecto o la versión quién construye el muro de un costado. */
+export function ponMuro(clave: string, c: 'I' | 'D', v: Mc): boolean {
+  const [k, id] = clave.split(':'), d = { [c == 'I' ? 'mcI' : 'mcD']: v }; if (id) { const l = proyectos(k), p = l.find(p => String(p.id) == id); return !!p && graba(CLAVE[k] + '-proy', l.map(q => q == p ? { ...p, S: { ...p.S, ...d } } : q)) }
+  const g = lee(CLAVE[k]); return !!g?.S && graba(CLAVE[k], { ...g, S: { ...g.S, ...d } });
+}
 /** `clave`: letra de la calculadora, «letra:id» de una versión, o M con medidas a mano. */
 export function trae(clave: string, man: number[]): Puesta3 { return { ...arma(clave, man), k: clave } }
 function arma(clave: string, man: number[]): Puesta3 {
