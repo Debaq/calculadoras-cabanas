@@ -134,7 +134,7 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
 
   /* ---- guía de armado ---- */
   let U: Union[] = [];
-  const datosU = (): DatosU => { const M = o.M() as any; return { mat: Mat, pz: M.piezas ?? [], clavosT: M.clavosT } };
+  const datosU = (): DatosU => { const M = o.M() as any; return { mat: Mat, pz: M.piezas ?? [], clavosT: M.clavosT, fij: M.fij } };
   function etapaHTML(e: Etapa, i: number) {
     const L = (a: Etapa['ii']) => `<ul>${a.map(([t, c, tot]) => `<li><span>${t}${tot ? ' <span class="nota">(total de la obra)</span>' : ''}</span><b>${c}</b></li>`).join('')}</ul>`, du = deGuia(U, e.t, G.map(x => x.t));
     return `<div class="etapa"><h2>${i + 1}. ${e.t}</h2><ol>${e.p.map(x => `<li>${x}</li>`).join('')}</ol>${e.ojo ? `<div class="ojo">${e.ojo}</div>` : ''}${e.zz.length ? `<h3>${o.etapaPiezas ?? 'Piezas'}</h3>${L(e.zz)}` : ''}${e.ii.length ? `<h3>Materiales</h3>${L(e.ii)}` : ''}${du.length ? `<div class="solo"><h3>Uniones</h3>${botonesUnion(du)}</div>` : ''}</div>`;
