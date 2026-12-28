@@ -3,7 +3,7 @@ import type { Refe, Item } from '../comun/precios';
 import { clon, suma } from '../comun/util';
 import { Clima, DEF as CALOR, anual, calcula, lena } from '../calor/calculo';
 import { PUCON } from '../calor/climas';
-import { ACC, Acceso, TER, Terr } from '../comun/terreno';
+import { ACC, Acceso, CERRO } from '../comun/terreno';
 import { VENT } from '../confort/base';
 import type { Casa } from '../confort/casas';
 import type { Termica } from '../confort/termica';
@@ -11,11 +11,12 @@ import { Datos, Est as Obra, programa, tareas } from '../obra/calculo';
 import { CASAS9, K, Mod, arma, estira } from './casas';
 import { APARTE, refe } from './precios';
 
-export { ACC, TER };
+export { ACC };
 export type Exper = 'nada' | 'algo' | 'mucha';
 export type Prio = 'costo' | 'plazo' | 'facil' | 'lena';
-export interface Est { plata: number; m2: number; /** de aquí a `nieve` sale de Mi terreno */ ter: Terr; acc: Acceso; clima: Clima | null; /** kPa; 0 si no se acumula */ nieve: number; gente: number; hora: number; dias: string; exp: Exper; vive: boolean; mueve: boolean; valor: number; ins: number; luz: number; imp: number; prio: Prio }
-export const DEF: Est = { plata: 20000000, m2: 35, ter: 'plano', acc: 'camion', clima: null, nieve: 0, gente: 3, hora: 7, dias: 'ls', exp: 'algo', vive: true, mueve: false, valor: 0, ins: 3000000, luz: 25000, imp: 10, prio: 'costo' };
+export interface Est { plata: number; m2: number; /** de aquí a `nieve` sale de Mi terreno */ /** pendiente en % */ pend: number | null; bosque: boolean; agua: boolean; acc: Acceso; clima: Clima | null; /** kPa; 0 si no se acumula */ nieve: number; gente: number; hora: number; dias: string; exp: Exper; vive: boolean; mueve: boolean; valor: number; ins: number; luz: number; imp: number; prio: Prio }
+export const DEF: Est = { plata: 20000000, m2: 35, pend: null, bosque: false, agua: false, acc: 'camion', clima: null, nieve: 0, gente: 3, hora: 7, dias: 'ls', exp: 'algo', vive: true, mueve: false, valor: 0, ins: 3000000, luz: 25000, imp: 10, prio: 'costo' };
+const cerro = (S: Pick<Est, 'pend'>) => (S.pend ?? 0) > CERRO;
 export const LIM: Record<string, [number, number]> = { plata: [0, 1e10], m2: [6, 150], gente: [1, 12], hora: [2, 12], valor: [0, 1e6], ins: [0, 1e9], luz: [0, 1e7], imp: [0, 60] };
 export const EXP: Record<Exper, { n: string; q: number }> = { nada: { n: 'Nunca hemos construido', q: 1.5 }, algo: { n: 'Hemos hecho cosas', q: 1 }, mucha: { n: 'Alguien es maestro', q: .8 } };
 export const PRI: Record<Prio, string> = { costo: 'Que cueste menos', plazo: 'Terminar antes', facil: 'Que sea fácil', lena: 'Gastar poca leña' };
@@ -26,9 +27,9 @@ export const DIF: Record<K, [number, string]> = {
 };
 
 /** El modelo más parecido en tamaño, alargado o acortado hacia los m² pedidos mientras su estructura resista. */
-export function elige(k: K, S: Pick<Est, 'm2' | 'ter' | 'mueve' | 'nieve'>): { mod: Mod; s: any; mide: string } {
+export function elige(k: K, S: Pick<Est, 'm2' | 'pend' | 'agua' | 'mueve' | 'nieve'>): { mod: Mod; s: any; mide: string } {
   const I = CASAS9[k]; let l = I.mods; const solo = (...ids: string[]) => { l = l.filter(m => ids.includes(m.id)) }, saca = (...ids: string[]) => { l = l.filter(m => !ids.includes(m.id)) };
-  if (k == 'P') solo(S.ter == 'cerro' ? 'ladera' : S.ter == 'agua' ? 'marea' : 'crecida'); if (k == 'T') { if (S.mueve) solo('ruedas', 'mini', 'ruedas8'); else solo('fija', 'patio') } if (k == 'C') saca('pilares', 'puente', 'voladizo'); if (k == 'Y' && !S.nieve) saca('nieve');
+  if (k == 'P') solo(S.agua ? 'marea' : cerro(S) ? 'ladera' : 'crecida'); if (k == 'T') { if (S.mueve) solo('ruedas', 'mini', 'ruedas8'); else solo('fija', 'patio') } if (k == 'C') saca('pilares', 'puente', 'voladizo'); if (k == 'Y' && !S.nieve) saca('nieve');
   const con = (m: Mod) => S.nieve ? { ...m.s, nieve: Math.max(S.nieve, m.s.nieve ?? 0) } : m.s, lej = (a: number) => Math.abs(Math.log(S.m2 / a)), t = l.map(m => { const s = con(m), a = I.casa(I.m.completa(clon(s))).piso; return { m, s, a, d: lej(a) } }).sort((a, b) => a.d - b.d);
   let r = { mod: t[0].m, s: t[0].s, mide: '', d: t[0].d }; if (!I.mide || r.d < .04) return r;
   for (const x of t.slice(0, 2)) { const q = Math.min(1.5, Math.max(.6, S.m2 / x.a)); for (const z of [q, q + (1 - q) * .3, q + (1 - q) * .6]) { if (lej(x.a * z) >= r.d - .01) break; const s = estira(k, x.s, z), a = arma(k, s), d = lej(a.K.piso); if (a.mal || d >= r.d) continue; r = { mod: x.m, s, mide: `${I.mide == 'L' ? 'largo' : 'diámetro'} ${String(s[I.mide]).replace('.', ',')} m`, d }; break } }
@@ -38,10 +39,10 @@ export interface Nota { n: 'no' | 'ojo' | 'bien'; t: string }
 /** Qué ayuda y qué estorba en este caso. `no` la deja fuera. */
 export function notas(k: K, S: Est, piso: number, banos: number): Nota[] {
   const o: Nota[] = [], p = (n: Nota['n'], t: string) => o.push({ n, t }), d = DIF[k][0];
-  if (k == 'B' && S.ter != 'bosque') p('no', 'Necesita árboles grandes y sanos donde quieres construir.'); if (k == 'B' && S.ter == 'bosque') p('bien', 'Aprovecha los árboles que tienes.');
-  if (S.ter == 'agua') { if (k == 'P') p('bien', 'Es la única de la lista pensada para agua y crecidas.'); else p(k == 'B' ? 'ojo' : 'no', k == 'B' ? 'Mide hasta dónde sube el agua.' : 'Sus apoyos no están calculados para agua ni crecidas.') }
-  if (S.ter == 'cerro') { if (k == 'P') p('bien', 'Los postes largos salvan la pendiente sin mover tierra.'); else if (k == 'C') p('ojo', 'El camión pluma necesita un lugar plano y firme al lado.'); else if (k == 'T') p('ojo', S.mueve ? 'El remolque necesita un lugar plano y camino para llegar.' : 'Hay que hacer una plataforma plana o usar pilotes largos.'); else if (k != 'B') p('ojo', 'Sus apoyos quedan de distinto alto. Escribe cuánto baja tu terreno en su calculadora y ella da el largo de cada uno.') }
-  if (S.ter == 'plano' && k == 'P') p('ojo', 'En terreno plano y seco pagas altura que no necesitas.'); if (S.ter == 'bosque' && k != 'B') p('ojo', 'Deja distancia a los árboles que puedan caer o quemarse.');
+  if (k == 'B' && !S.bosque) p('no', 'Necesita árboles grandes y sanos donde quieres construir.'); if (k == 'B' && S.bosque) p('bien', 'Aprovecha los árboles que tienes.');
+  if (S.agua) { if (k == 'P') p('bien', 'Es la única de la lista pensada para agua y crecidas.'); else p(k == 'B' ? 'ojo' : 'no', k == 'B' ? 'Mide hasta dónde sube el agua.' : 'Sus apoyos no están calculados para agua ni crecidas.') }
+  if (cerro(S)) { if (k == 'P') p('bien', 'Los postes largos salvan la pendiente sin mover tierra.'); else if (k == 'C') p('ojo', 'El camión pluma necesita un lugar plano y firme al lado.'); else if (k == 'T') p('ojo', S.mueve ? 'El remolque necesita un lugar plano y camino para llegar.' : 'Hay que hacer una plataforma plana o usar pilotes largos.'); else if (k != 'B') p('ojo', 'Sus apoyos quedan de distinto alto. Escribe cuánto baja tu terreno en su calculadora y ella da el largo de cada uno.') }
+  if (S.pend !== null && !cerro(S) && !S.agua && k == 'P') p('ojo', 'En terreno plano y seco pagas altura que no necesitas.'); if (S.bosque && k != 'B') p('ojo', 'Deja distancia a los árboles que puedan caer o quemarse.');
   if (S.acc != 'camion') { if (k == 'C') p('no', 'Sin camión grande no se puede llevar el container.'); if (k == 'K') p(S.acc == 'pie' ? 'no' : 'ojo', S.acc == 'pie' ? 'Los troncos pesan demasiado para llevarlos a mano.' : 'Los troncos piden varios viajes y una forma de levantarlos.'); if (k == 'T' && S.mueve) p('no', 'El remolque no tiene por dónde entrar.'); if (k == 'Y') p('bien', 'Todas sus piezas caben en una camioneta.') }
   if (S.acc == 'pie' && !['C', 'K', 'Y'].includes(k) && !(k == 'T' && S.mueve)) p('ojo', 'Hay que acarrear a mano madera, tableros y cemento.');
   if (S.mueve) { if (k == 'T') p('bien', 'Va sobre ruedas.'); else if (k == 'Y') p('bien', 'Se desarma y se lleva; la plataforma se queda.'); else if (k == 'C') p('ojo', 'Se puede mover con camión pluma, sin la terminación entre containers.'); else p('no', 'No se puede mover.') }
@@ -59,7 +60,7 @@ export interface Fuentes { precio(x: Item): number; termica(k: string, K: Casa, 
 export const JUSTO = .01;
 const cache = new Map<string, { a: ReturnType<typeof arma>; mod: Mod; mide: string }>();
 export function una(k: K, S: Est, F: Fuentes): Res {
-  const id = JSON.stringify([k, S.m2, S.ter, S.mueve, S.nieve]); let c = cache.get(id); if (!c) { const e = elige(k, S); c = { a: arma(k, e.s), mod: e.mod, mide: e.mide }; if (cache.size > 150) cache.clear(); cache.set(id, c) }
+  const id = JSON.stringify([k, S.m2, cerro(S), S.agua, S.mueve, S.nieve]); let c = cache.get(id); if (!c) { const e = elige(k, S); c = { a: arma(k, e.s), mod: e.mod, mide: e.mide }; if (cache.size > 150) cache.clear(); cache.set(id, c) }
   const { a, mod, mide } = c, piso = a.K.piso, banos = a.K.banos, sinPrecio: string[] = [], items: Precio[] = [];
   for (const x of a.mat.flatMap(g => g.i)) { if (x.own || APARTE.test(x.nom)) continue; const p = F.precio(x), r = p ? null : refe(x); if (!p && !r) { sinPrecio.push(x.nom); continue } items.push({ x, p: p || r!.p, de: p ? 'tuyo' : r!.l ? 'tienda' : 'estimado', r, v: x.c * (p || r!.p) }) }
   const D = { ...F.datos(k, a.K, a.S), banos: Math.max(1, banos) }, q = EXP[S.exp].q, r: Record<string, number> = {}; for (const t of tareas(D)) r[t.id] = t.r * q; const P = programa({ casa: k, man: [], ini: '2027-10-04', gente: S.gente, hora: S.hora, dias: S.dias, lluvia: 20, plazo: 0, valor: 0, camion: 'tres', r, no: [], hecho: [], listo: [], hue: false, cal: false } satisfies Obra, D);

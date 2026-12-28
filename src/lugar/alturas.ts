@@ -1,5 +1,5 @@
 /** Alturas del terreno desde las teselas Terrarium (AWS Terrain Tiles). En Chile vienen de datos de unos 30 m. */
-import { Malla, P, aMapa, horizonteLejano } from './calculo';
+import { Malla, P, aMapa, deGrad, ladea, horizonteLejano } from './calculo';
 const URL_T = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium';
 interface O { lat: number; lon: number }
 const pix = (o: O, z: number, p: P): P => { const [lat, lon] = aMapa(o, p), n = 2 ** z * 256; return [(lon + 180) / 360 * n, (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n] };
@@ -14,6 +14,8 @@ async function lector(o: O, z: number, c: P, r: number) {
   const v = (i: number, j: number) => T.get(`${Math.floor(i / 256)}/${Math.floor(j / 256)}`)?.(i & 255, j & 255) ?? 0;
   return (x: number, y: number) => { const [u, w] = pix(o, z, [x, y]), i = Math.floor(u - .5), j = Math.floor(w - .5), p = u - .5 - i, q = w - .5 - j; return v(i, j) * (1 - p) * (1 - q) + v(i + 1, j) * p * (1 - q) + v(i, j + 1) * (1 - p) * q + v(i + 1, j + 1) * p * q };
 }
+/** Pendiente en % y rumbo hacia donde baja en un punto suelto. */
+export async function pendienteEn(o: O) { return deGrad(ladea(await lector(o, 14, [0, 0], 90), [0, 0])) }
 export async function bajaAlturas(o: O, des: P[]): Promise<{ malla: Malla; lejos: number[] }> {
   const xs = des.map(p => p[0]), ys = des.map(p => p[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2, r = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 + 120, n = Math.min(61, Math.ceil(2 * r / 6) + 1), paso = 2 * r / (n - 1);
   const [cerca, lejos] = await Promise.all([lector(o, 14, [cx, cy], r), lector(o, 11, [cx, cy], 7100)]), z: number[] = [];

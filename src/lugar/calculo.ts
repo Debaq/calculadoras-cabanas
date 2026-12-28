@@ -36,6 +36,10 @@ export function altura(m: Malla, [x, y]: P) {
 }
 /** Cuánto sube el terreno por metro hacia el este y hacia el norte, promediado en `r` metros a cada lado. */
 export const gradiente = (m: Malla, [x, y]: P, r = 15): P => [(altura(m, [x + r, y]) - altura(m, [x - r, y])) / 2 / r, (altura(m, [x, y + r]) - altura(m, [x, y - r])) / 2 / r];
+/** Gradiente del plano que mejor calza con las alturas a menos de `r` metros. En pistas de aeropuerto el mapa llega a dar 11 % entre dos puntos a 30 m del centro; así queda bajo 9 %. */
+export function ladea(z: (x: number, y: number) => number, [px, py]: P, r = 80): P { let a = 0, b = 0, d = 0; const h = r / 4; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) if (i * i + j * j <= 16) { const v = z(px + i * h, py + j * h); a += v * i * h; b += v * j * h; d += i * i * h * h } return [a / d, b / d] }
+/** De un gradiente a pendiente en % y rumbo hacia donde baja. */
+export const deGrad = ([x, y]: P): [number, number] => [+(Math.hypot(x, y) * 100).toFixed(1), Math.round((Math.atan2(-x, -y) / R + 360) % 360)];
 /** Ángulo del horizonte en 72 rumbos por cerros lejanos, con la curvatura de la Tierra. */
 export function horizonteLejano(z: (x: number, y: number) => number, desde = 150, hasta = 7000) {
   const z0 = z(0, 0); return Array.from({ length: NH }, (_, i) => { const a = i * 360 / NH * R; let m = 0; for (let d = desde; d <= hasta; d *= 1.05) m = Math.max(m, Math.atan2(z(d * Math.sin(a), d * Math.cos(a)) - d * d / 14.65e6 - z0, d) / R); return +m.toFixed(2) });
