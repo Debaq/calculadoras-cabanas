@@ -7,18 +7,19 @@ import { BASE, capasDe, VENT, c, perdidas } from './base';
 import { Casa, guardadas, manual } from './casas';
 import { cambiaConf } from './guardado';
 import { comparte, sigue } from '../comun/actual';
-import { ponTerreno, terreno } from '../comun/terreno';
-import { zonaSismica } from '../comun/sismo';
+import { hayLugar, terreno } from '../comun/terreno';
+import { claveL as clave } from '../comun/comuna';
+import { lugarHTML } from '../comun/milugar';
 
 /* ========== ESTADO ========== */
 interface Est { casa: string; man: number[]; lugar: string; zona: Zona; lat: number; frente: number; el: Record<TipoE, Elem>; ven: string; pers: number; dorm: number; banos: number; coc: number; HRi: number; aAlta: number; aBaja: number; ropa: number; gas: number; nub: number; /** capas, rumbo y recintos de las demás casas */ por?: Record<string, unknown> }
 const DEF: Est = { casa: '', man: [8, 6, 2.5, 3, 3, 2, 1], lugar: '', zona: 'F', lat: -39.3, frente: 0, el: clon(BASE.A), ven: 'dvh', pers: 2, dorm: 1, banos: 1, coc: 12, HRi: 75, aAlta: .3, aBaja: .3, ropa: 0, gas: 0, nub: 50 };
-const clave = (l: typeof LUGARES[0]) => `${l.comuna}${l.lim ? ` (${l.lim})` : ''}`;
 let S: Est = clon(DEF), el: TipoE = 'muro', casas = guardadas(), nuevo = true;
 try { const g = JSON.parse(localStorage.getItem('confort') || 'null'); if (g?.el) { S = { ...clon(DEF), ...g }; nuevo = false } } catch { /* sin almacenamiento */ }
 if (!S.casa || S.casa != 'M' && !casas[S.casa]) { S.casa = Object.keys(casas)[0] ?? 'M'; if (nuevo && S.casa != 'M') S.el = capasDe(S.casa, casas[S.casa]) }
 { const k = sigue(S.casa, casas); if (k != S.casa) if (nuevo) { S.casa = k; if (k != 'M') S.el = capasDe(k, casas[k]) } else S = cambiaConf(S, k, k == 'M' ? manual(S.man[0], S.man[1], S.man[2], S.man.slice(3)) : casas[k]) }
-if (nuevo) { const t = terreno()?.lugar, l = LUGARES.find(x => clave(x) == t) ?? LUGARES.find(x => x.comuna == 'Villarrica'); if (l) { S.lugar = clave(l); S.zona = l.zona; S.lat = l.lat } }
+/** El lugar es el de Mi terreno. Sin terreno queda el que se eligió antes o, la primera vez, Villarrica. */
+function delTerreno() { const t = terreno(); if (t && hayLugar(t)) { S.lugar = t.lugar; if (t.zona) S.zona = t.zona as Zona; if (t.lat) S.lat = t.lat } else if (nuevo) { const l = LUGARES.find(x => x.comuna == 'Villarrica')!; S.lugar = clave(l); S.zona = l.zona; S.lat = l.lat } } delTerreno();
 const casa = (): Casa => S.casa == 'M' ? manual(S.man[0], S.man[1], S.man[2], S.man.slice(3)) : casas[S.casa];
 if (nuevo) { const k = casa(); S.dorm = k.dorm; S.banos = Math.max(1, k.banos) }
 const HO = comparte(() => S, 'pers', 'frente'); HO.trae();
@@ -57,8 +58,7 @@ const consejo = (t: TipoE) => cerrado(t) ? 'La plancha de acero de afuera no dej
 const num = (k: string, t: string, v: number, a: number, b: number) => `<div class="campo"><label for="n-${k}">${t}</label><input id="n-${k}" type="number" inputmode="decimal" step="any" data-n="${k}" data-min="${a}" data-max="${b}" value="${v}"></div>`, selec = (k: string, t: string, o: [string, string][], v: string) => `<div class="campo ancho"><label for="s-${k}">${t}</label><select id="s-${k}" data-s="${k}">${o.map(([a, b]) => `<option value="${esc(a)}" ${a == v ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></div>`;
 function armaForm() {
   $('#fcasa').innerHTML = selec('casa', 'Casa que vas a revisar', [...Object.entries(casas).map(([k, x]) => [k, `${x.tipo}: ${x.n}`] as [string, string]), ['M', 'Otra, con medidas a mano']], S.casa) + (S.casa == 'M' ? ['Largo de los costados', 'Ancho del frente', 'Altura interior', 'Ventanas del frente (m²)', 'Ventanas del costado izquierdo (m²)', 'Ventanas de atrás (m²)', 'Ventanas del costado derecho (m²)'].map((t, i) => num('man' + i, t, S.man[i], i < 3 ? 1.5 : 0, i < 3 ? 40 : 60)).join('') : '<p class="nota">Toma las medidas y ventanas de la calculadora. Si la cambias allá, aquí se actualiza al volver a entrar.</p>') + `<div class="botones"><button class="boton" id="solbase">Cargar capas típicas de esta casa</button></div>`;
-  const op = [...new Set(LUGARES.map(clave))].sort((a, b) => a.localeCompare(b, 'es'));
-  $('#flugar').innerHTML = `<div class="campo ancho"><label for="lugar">Comuna de Chile</label><input id="lugar" list="lugares" value="${esc(S.lugar)}" autocomplete="off" placeholder="Escribe el nombre"><datalist id="lugares">${op.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div><div class="botones" id="bterreno"></div>` + selec('zona', 'Zona térmica', Object.keys(ZONAS).map(z => [z, `Zona ${z}`]), S.zona) + num('lat', 'Latitud (negativa al sur)', S.lat, -66, 66) + num('frente', 'Hacia dónde mira el frente (0 = norte, 90 = oriente)', S.frente, 0, 360);
+  $('#flugar').innerHTML = lugarHTML(`Zona térmica ${S.zona}, latitud ${f(S.lat, 1)}°.`, `${esc(S.lugar || 'Chile')}, zona ${S.zona}`) + num('frente', 'Hacia dónde mira el frente (0 = norte, 90 = oriente)', S.frente, 0, 360);
   $('#fuso').innerHTML = selec('ven', 'Tipo de ventana', Object.entries(VENT).map(([k, x]) => [k, `${x.n} (U ${f(x.U, 1)})`]), S.ven) + num('pers', 'Personas', S.pers, 0, 30) + num('dorm', 'Dormitorios', S.dorm, 0, 12) + num('banos', 'Baños', S.banos, 0, 8) + num('coc', 'Volumen de la cocina (m³)', S.coc, 0, 120) + num('HRi', 'Humedad interior de cálculo (%)', S.HRi, 30, 75) + selec('ropa', 'Ropa secándose adentro', [['0', 'No'], ['1', 'Sí']], String(S.ropa)) + selec('gas', 'Estufa a gas o parafina sin ducto', [['0', 'No'], ['1', 'Sí']], String(S.gas)) + num('aBaja', 'Área que abre abajo (m²)', S.aBaja, 0, 20) + num('aAlta', 'Área que abre arriba (m²)', S.aAlta, 0, 20) + num('nub', 'Sol de invierno respecto de un día despejado (%)', S.nub, 10, 100);
 }
 
@@ -118,8 +118,8 @@ function aireHTML() {
 
 /* ========== CICLO ========== */
 function resumen() {
-  const no = D.N.filter(r => r.ok == 'no'); $('#casares').textContent = `${D.K.tipo}, ${f(D.K.piso, 0)} m² y ${f(D.vid, 1)} m² de ventana`; $('#lugres').textContent = `${S.lugar || 'Sin comuna'}, zona ${S.zona}`; const te = terreno()?.lugar ?? ''; $('#bterreno').innerHTML = S.lugar == te ? '' : (te ? `<button class="boton" data-ter="usa">Usar mi terreno: ${esc(te)}</button>` : '') + (S.lugar ? '<button class="boton" data-ter="guarda">Guardar como mi terreno</button>' : ''); $('#usores').textContent = `${S.pers} personas, ${VENT[S.ven].n.toLowerCase()}`;
-  $('#resumen').innerHTML = [[no.length ? String(no.length) : 'Bien', no.length ? 'puntos no cumplen la norma' : 'cumple lo que se puede calcular'], [f(D.H * (TI - D.Te) / 1000, 1) + ' kW', 'de calefacción'], [D.hu.hrLibre > 100 ? '100 %' : f(D.hu.hr, 0) + ' %', 'de humedad esperada'], [f(D.df, 1) + ' %', 'de luz diurna']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
+  const no = D.N.filter(r => r.ok == 'no'); $('#casares').textContent = `${D.K.tipo}, ${f(D.K.piso, 0)} m² y ${f(D.vid, 1)} m² de ventana`; $('#lugres').textContent = `${S.lugar || 'Sin comuna'}, zona ${S.zona}`;  $('#usores').textContent = `${S.pers} personas, ${VENT[S.ven].n.toLowerCase()}`;
+  $('#resumen').innerHTML = [[no.length ? String(no.length) : 'Bien', no.length ? `${no.length == 1 ? 'punto no cumple' : 'puntos no cumplen'} la norma` : 'cumple lo que se puede calcular'], [f(D.H * (TI - D.Te) / 1000, 1) + ' kW', 'de calefacción'], [D.hu.hrLibre > 100 ? '100 %' : f(D.hu.hr, 0) + ' %', 'de humedad esperada'], [f(D.df, 1) + ' %', 'de luz diurna']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
   $('#avisos').innerHTML = no.map(r => `<li class="error"><b>${r.t}: </b>${r.v}. ${r.d}</li>`).join('');
 }
 function normaHTML() { $('#normac').innerHTML = `<p>${S.lugar ? esc(S.lugar) + ', zona' : 'Zona'} térmica <b>${S.zona}</b>.</p><div class="grupo">${D.N.map(fila).join('')}</div><p class="nota">Exigencias para vivienda del artículo 4.1.10 de la OGUC (<a href="https://www.minvu.gob.cl/wp-content/uploads/2024/10/Modificacion-art-4110-OGUC_Reglamentacion-Termica.pdf">DS N°15</a>, vigente desde el 28 de noviembre de 2025) y condiciones de condensación de la <a href="https://www.minvu.gob.cl/wp-content/uploads/2025/11/Condiciones-de-Calculos-Condensacion_Res.-Ex.-1802.pdf">Res. Ex. 1802</a>. Los planos inclinados más de 60° se cuentan como muro. La acreditación oficial requiere memoria de cálculo o soluciones del listado MINVU.</p>` }
@@ -132,13 +132,12 @@ document.addEventListener('input', e => {
   const t = e.target as HTMLInputElement, d = t.dataset, n = parseFloat(t.value.replace(',', '.'));
   if (d.n) { if (!isFinite(n)) return; const v = Math.min(+d.max!, Math.max(+d.min!, n)); if (d.n.startsWith('man')) S.man[+d.n.slice(3)] = v; else if (d.n == 'frac') S.el[el].frac = v; else Object.assign(S, { [d.n]: d.n == 'frente' ? v % 360 : v }); if (d.n == 'frac') { clearTimeout(tk); tk = window.setTimeout(render, 350) } else render() }
   else if (d.ce) { if (!(n > 0)) return; S.el[el].capas[+d.ce].e = Math.min(1000, n); clearTimeout(tk); tk = window.setTimeout(render, 350) }
-  else if (t.id == 'lugar') { const l = LUGARES.find(x => clave(x) == t.value) ?? LUGARES.find(x => x.comuna.toLowerCase() == t.value.trim().toLowerCase() && !x.lim); if (l) { S.lugar = clave(l); S.zona = l.zona; S.lat = l.lat; $<HTMLSelectElement>('#s-zona').value = l.zona; $<HTMLInputElement>('#n-lat').value = String(l.lat); render() } }
 });
 let tk = 0;
 document.addEventListener('change', e => {
   const t = e.target as HTMLSelectElement & HTMLInputElement, d = t.dataset;
   if (d.n && d.n != 'frac') { const n = d.n; t.value = String(n.startsWith('man') ? S.man[+n.slice(3)] : (S as unknown as Record<string, number>)[n]) }
-  if (d.s) { const k = d.s; if (k == 'est') { S.el[el].est = t.value; S.el[el].frac = EST[t.value].frac; if (t.value != 'no' && !S.el[el].capas.some(x => x.x)) { const p = principal(S.el[el]); if (p >= 0) S.el[el].capas[p].x = true } } else if (k == 'casa') { S = cambiaConf(S, t.value, t.value == 'M' ? manual(S.man[0], S.man[1], S.man[2], S.man.slice(3)) : casas[t.value]); HO.trae(); armaForm() } else Object.assign(S, { [k]: k == 'ropa' || k == 'gas' ? +t.value : t.value }); if (k == 'zona') { S.lugar = ''; $<HTMLInputElement>('#lugar').value = '' } render() }
+  if (d.s) { const k = d.s; if (k == 'est') { S.el[el].est = t.value; S.el[el].frac = EST[t.value].frac; if (t.value != 'no' && !S.el[el].capas.some(x => x.x)) { const p = principal(S.el[el]); if (p >= 0) S.el[el].capas[p].x = true } } else if (k == 'casa') { S = cambiaConf(S, t.value, t.value == 'M' ? manual(S.man[0], S.man[1], S.man[2], S.man.slice(3)) : casas[t.value]); HO.trae(); armaForm() } else Object.assign(S, { [k]: k == 'ropa' || k == 'gas' ? +t.value : t.value }); render() }
   else if (d.cm) { const x = S.el[el].capas[+d.cm]; x.m = t.value; x.e = MATS[t.value].e; render() } else if (d.cx) { S.el[el].capas[+d.cx].x = t.checked; render() }
 });
 document.addEventListener('click', e => {
@@ -147,7 +146,6 @@ document.addEventListener('click', e => {
   else if (d.el) { el = d.el as TipoE; render() } else if (d.cq) { if (C.length > 1) C.splice(+d.cq, 1); render() } else if (d.cs) mueve(+d.cs, +d.cs - 1); else if (d.cb) mueve(+d.cb, +d.cb + 1);
   else if (b.id == 'mascapa') { C.push(c('osb', 11)); render() } else if (b.id == 'ajusta') { C[principal(S.el[el])].e = +d.e!; render() } else if (b.id == 'gira') { S.frente = +d.az!; $<HTMLInputElement>('#n-frente').value = d.az!; render() }
   else if (b.id == 'solbase') { S.el = capasDe(S.casa, casas[S.casa]); render(); const o = $('#toast'); o.textContent = 'Capas cargadas'; o.classList.add('ver'); setTimeout(() => o.classList.remove('ver'), 2000) } else if (b.id == 'imprimir') print();
-  else if (d.ter == 'guarda') { ponTerreno({ lugar: S.lugar, zona: S.zona, lat: S.lat, zsis: zonaSismica(S.lugar) }); render() } else if (d.ter == 'usa') { const l = LUGARES.find(x => clave(x) == terreno()?.lugar); if (l) { S.lugar = clave(l); S.zona = l.zona; S.lat = l.lat; armaForm(); render() } }
 });
 addEventListener('beforeprint', () => render(true));
 /* girar la casa y leer los gráficos */

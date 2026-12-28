@@ -1,10 +1,11 @@
 // Uso: node test/flujo.mjs URL carpeta [ancho] — encabezado fijo, etapas, casa actual y lo guardado al cambiar de casa.
 import { chromium } from 'playwright-core';
+import { simula } from './red.mjs';
 const [, , u, dir, an = '360'] = process.argv, W = +an, b = await chromium.launch({ executablePath: '/usr/bin/chromium' }); let mal = 0; const ok = (c, t, x = '') => { if (!c) mal++; console.log(c ? 'ok   ' : 'FALLA', t, x) };
 try {
   const c = await b.newContext({ viewport: { width: W, height: 844 }, serviceWorkers: 'block' }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => { mal++; console.log('FALLA error', e.message) });
   const lee = k => p.evaluate(k => JSON.parse(localStorage[k] ?? 'null'), k), va = async x => { await p.goto(`${u}/${x}.html`); await p.waitForTimeout(300) }, foto = n => p.screenshot({ path: `${dir}/flujo-${an}-${n}.png` }), ve = async t => { if (await p.isVisible(`nav [data-t=${t}]`)) await p.click(`nav [data-t=${t}]`); await p.waitForTimeout(150) };
-  await va('index'); ok(await p.isHidden('#mio'), 'sin casa, la portada parte por elegir'); ok(await p.locator('.tit').count() == 4, 'cuatro etapas'); await foto('portada-vacia');
+  await simula(p); await va('index'); ok(/Empieza por aquí/.test(await p.innerText('#mio')), 'sin casa, la portada parte por el terreno'); ok(await p.locator('.tit').count() == 4, 'cuatro etapas'); await foto('portada-vacia');
   await va('lugar'); await p.click('.etapas'); ok((await p.getAttribute('.etd a:has-text("Diseñar la casa")', 'href')).endsWith('#casas'), 'sin casa, diseñar lleva a elegir'); await p.keyboard.press('Escape');
   await va('cabana'); ok((await lee('actual'))?.k == 'R', 'la primera casa queda como actual'); await va('domo'); ok((await lee('actual'))?.k == 'R' && await p.isVisible('.otra button'), 'mirar otra no la cambia');
   for (const x of ['confort', 'instalaciones', 'huerta', 'calefaccion', 'obra', 'mantencion']) { await va(x); ok(await p.inputValue('#s-casa') == 'R' && /Mi cabaña/.test(await p.textContent('header h1')), `${x}: parte con la actual`) }

@@ -17,12 +17,15 @@
 </header>
 <section class="panel activo" id="medidas">
   <div id="cajamapa"><form id="buscador" role="search"><label class="oculto" for="lugar">Buscar un lugar</label><input id="lugar" type="search" enterkeyhint="search" autocomplete="off" placeholder="Pueblo, camino, lago o coordenadas"><button class="boton fuerte" id="buscal">Buscar</button><button type="button" class="boton" id="gps">Mi ubicación</button></form><div id="halla" role="status"></div><div id="mapa" aria-label="Mapa del terreno"></div><div class="mandos" id="capamapa"><div class="seg"><button data-capa="sat" aria-pressed="true">Satélite</button><button data-capa="osm" aria-pressed="false">Calles</button></div><button class="boton" id="nombres" aria-pressed="true">Nombres</button><button class="boton" id="centra">Ver todo</button></div></div>
+  <h2>Tu lugar</h2>
+  <div id="dlugar" role="status"></div>
+  <details id="zona"><summary>Terreno, suelo, viento y nieve <small id="zonat"></small></summary><div class="cuerpo" id="fzona"></div></details>
   <h2>Deslinde</h2>
   <p id="guia" role="status"></p>
   <div class="botones" id="bdes"></div>
   <div class="resumen" id="resumen"></div>
   <details id="dcer" hidden><summary>Cerco de quila o colihue <small id="cerres"></small></summary><div class="cuerpo"><div class="campo"><label for="hcer">Alto (m)</label><input id="hcer" type="number" inputmode="decimal" step="any" data-c="hcer"></div><div class="campo"><label for="pcer">Ancho del portón (m)</label><input id="pcer" type="number" inputmode="decimal" step="any" data-c="pcer"></div><div id="cerc"></div></div></details>
-  <p class="nota">El deslinde y tus casas quedan solo en este dispositivo. Para mostrar el mapa y las alturas se consulta esa zona en servicios externos. El buscador envía lo que escribes y la zona aproximada del mapa.</p>
+  <p class="nota">El deslinde y tus casas quedan solo en este dispositivo. Para mostrar el mapa y las alturas se consulta esa zona en servicios externos. Para la comuna y el clima se envía el punto redondeado a 1 km. El buscador envía lo que escribes y la zona aproximada del mapa.</p>
 </section>
 <nav role="tablist" aria-label="Secciones"><button role="tab" data-t="medidas" aria-selected="true">Terreno</button><button role="tab" data-t="casa" aria-selected="false">Casa</button><button role="tab" data-t="sol" aria-selected="false">Sol</button><button role="tab" data-t="equipos" aria-selected="false">Equipos</button><button role="tab" data-t="final" aria-selected="false">Resumen</button></nav>
 <div class="der">

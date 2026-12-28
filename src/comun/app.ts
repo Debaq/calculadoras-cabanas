@@ -4,7 +4,7 @@ import { $, $$, baja, clon, esc, f, fp, graba, lee, num, toast } from './util';
 import { Compra, Tira } from './cortes';
 import { Grupo, adopta, mezcla, ponPrecio, precio, relee, todos } from './precios';
 import type { Lateral } from './lateral';
-import { CARGAS, Cargas, copiaCargas, distinto, ponTerreno, terreno } from './terreno';
+import { CARGAS, Cargas, copiaCargas, distinto, terreno } from './terreno';
 import { SUELOS } from './suelo';
 import { olvidaCalor, textoCalor } from './calor3d';
 import { comparte, recibe } from './compartir';
@@ -161,8 +161,8 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
   /* ---- terreno compartido ---- */
   function terrenoHTML() {
     const t = terreno(), S = o.S(), d = t ? distinto(S, t) : [], v = (x: Cargas, k: typeof CARGAS[number]) => k == 'suelo' ? SUELOS[x.suelo].n : k == 'qSuelo' ? x.qSuelo ? `${f(x.qSuelo, 0)} kPa` : 'la del tipo' : k == 'zsis' ? x.zsis : k == 'tsis' ? `tipo ${x.tsis}` : `${f(x[k])} kPa`, NT = { zsis: 'Zona sísmica', tsis: 'Suelo ante sismos', suelo: 'Suelo', qSuelo: 'Resistencia', viento: 'Viento', nieve: 'Nieve' };
-    $('#terrenores').textContent = !t ? 'Sin guardar' : d.length ? 'Distinto al de este proyecto' : 'Igual al de este proyecto';
-    $('#terreno').innerHTML = (t ? `<p>${t.lugar ? `<b>${esc(t.lugar)}</b>. ` : ''}${d.length ? 'Cambia respecto de este proyecto:' : 'Este proyecto usa los datos de tu terreno.'}</p>${d.map(k => linea(NT[k], `${v(S, k)} → ${v(t, k)}`)).join('')}` : '<p>Guarda aquí suelo, viento, nieve y sismo para usarlos en todas las calculadoras.</p>') + `<div class="botones">${d.length ? '<button type="button" class="boton fuerte" data-terreno="usa">Usar los de mi terreno</button>' : ''}${!t || d.length ? '<button type="button" class="boton" data-terreno="guarda">Guardar los de este proyecto</button>' : ''}</div><p class="nota">La comuna y estos datos también se editan en la <a href="./#terreno">portada</a>.</p>`;
+    $('#terrenores').textContent = !t ? 'Sin poner' : d.length ? 'Distinto al de este proyecto' : 'Igual al de este proyecto';
+    $('#terreno').innerHTML = (t ? `<p>${t.lugar ? `<b>${esc(t.lugar)}</b>. ` : ''}${d.length ? 'Este proyecto tiene otros valores:' : 'Este proyecto usa los datos de tu terreno.'}</p>${d.map(k => linea(NT[k], `${v(S, k)} → ${v(t, k)}`)).join('')}` : '<p>Todavía no pones tu terreno. Ahí se escriben una vez el lugar, el suelo, el viento, la nieve y el sismo.</p>') + `<div class="botones">${d.length ? '<button type="button" class="boton fuerte" data-terreno="usa">Usar los de mi terreno</button>' : ''}<a class="boton" href="./lugar.html#zona">${t ? 'Cambiar en Mi terreno' : 'Poner mi terreno'}</a></div>`;
   }
 
   /* ---- vista simple: modelo, tamaño y resultado; lo demás queda en una lista ---- */
@@ -203,7 +203,6 @@ export function calculadora<E extends Base, M>(o: Casa<E, M>) {
       if ('sintengo' in d) return aplica({ ...clon(o.S()), stock: [], otros: [] }, 'Listo: la compra vuelve a contar todo.');
       if (d.mo) { const m = o.modelos(d.mo); if (m) aplica(m.S, m.tit) }
       else if (d.terreno == 'usa') aplica(copiaCargas(clon(o.S()), terreno()), 'Datos de tu terreno aplicados.')
-      else if (d.terreno == 'guarda') { const S = o.S(); ponTerreno({ suelo: S.suelo, qSuelo: S.qSuelo, viento: S.viento, nieve: S.nieve, zsis: S.zsis, tsis: S.tsis }); terrenoHTML(); toast('Terreno guardado') }
       else if ('corrige' in d) { const c = o.corrige(o.S()); if (!c.cambios.length) { $('#cambios').innerHTML = `<b>No hay más ajustes automáticos posibles.</b> ${o.sinArreglo}`; return } aplica(c.S, c.avisos ? `Ajustes hechos. ${c.avisos == 1 ? 'Queda 1 aviso que depende' : `Quedan ${c.avisos} avisos que dependen`} de ti:` : 'Ajustes hechos. Ya no quedan avisos:', c.cambios); $('#cambios').scrollIntoView({ block: 'center' }) }
       else if ('deshacer' in d && previo) { o.pon(previo); previo = null; o.alCambiar?.(); armaForm(); render(); limpia() }
     });

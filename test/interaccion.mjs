@@ -1,5 +1,6 @@
 // Uso: node test/interaccion.mjs URL carpeta — recorridos reales en el domo y en confort con casas guardadas.
 import { chromium } from 'playwright-core';
+import { ponLugar, simula } from './red.mjs';
 const [, , u, dir] = process.argv, b = await chromium.launch({ executablePath: '/usr/bin/chromium' }), er = []; let mal = 0;
 const ok = (c, t, x = '') => { if (!c) mal++; console.log(c ? 'ok   ' : 'FALLA', t, x) }, nuevo = async () => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }), _ = await c.addInitScript(() => { localStorage.vista ??= '"todo"' }), p = await c.newPage(); p.on('pageerror', e => er.push(e.message)); return p };
 const domo = async () => {
@@ -16,7 +17,7 @@ const domo = async () => {
 const conf = async () => {
   const p = await nuevo(); for (const x of ['casa-en-A', 'casa-container', 'domo']) { await p.goto(`${u}/${x}.html`); await p.waitForTimeout(250) }
   for (const k of ['A', 'C', 'D', 'M']) { await p.goto(u + '/confort.html'); await p.selectOption('#s-casa', k); await p.click('#solbase'); await p.click('nav [data-t=norma]'); ok(true, 'confort ' + k, (await p.locator('.estado.no').allTextContents()).map(t => t.slice(9, 75)).join(' | ') || 'todo cumple'); await p.click('nav [data-t=medidas]'); console.log('      ', await p.textContent('#casares')) }
-  await p.fill('#lugar', 'Punta Arenas'); await p.waitForTimeout(80); ok(await p.inputValue('#s-zona') == 'I', 'comuna cambia zona'); await p.click('nav [data-t=capas]'); await p.click('#ajusta'); ok((await p.textContent('#capasc')).includes('máximo 0,35'), 'ajusta espesor', (await p.textContent('#capasc .resumen b')));
+  await simula(p); await ponLugar(p, u, 'Punta Arenas'); await p.goto(u + '/confort.html'); ok(/zona I$/.test(await p.textContent('#lugres')), 'el terreno da la zona'); await p.click('nav [data-t=capas]'); await p.click('#ajusta'); ok((await p.textContent('#capasc')).includes('máximo 0,35'), 'ajusta espesor', (await p.textContent('#capasc .resumen b')));
   await p.click('nav [data-t=sol]'); const r = await p.locator('#brujula').boundingBox(); await p.mouse.move(r.x + r.width / 2, r.y + 30); await p.mouse.down(); await p.mouse.move(r.x + r.width - 30, r.y + r.height / 2, { steps: 5 }); await p.waitForTimeout(80); await p.mouse.up(); ok(await p.evaluate(() => JSON.parse(localStorage.confort).frente) == 90, 'gira arrastrando'); await p.locator('#solc').screenshot({ path: `${dir}/i-sol.png` });
 };
 const r = await Promise.allSettled([domo(), conf()]); r.forEach(x => { if (x.status == 'rejected') { mal++; console.log('FALLA', x.reason.message.slice(0, 400)) } }); if (er.length) { mal++; console.log(er) } await b.close(); process.exit(mal ? 1 : 0);

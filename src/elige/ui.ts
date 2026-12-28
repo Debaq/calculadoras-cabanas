@@ -7,27 +7,36 @@ import { ponPrecio, precio, relee, origen } from '../comun/precios';
 import { termica } from '../confort/termica';
 import { base, deCasa } from '../obra/datos';
 import { DIAS } from '../obra/calculo';
-import { ACC, CLIMAS, DEF, EXP, Est, Fuentes, LIM, PRI, Precio, Res, TER, compara } from './calculo';
+import { ACC, DEF, EXP, Est, Fuentes, JUSTO, LIM, PRI, Precio, Res, TER, compara, elige } from './calculo';
+import { K as Letra, CASAS9, arma as armaCasa } from './casas';
+import { PUCON, parecido } from '../calor/climas';
+import { clima } from '../comun/clima';
+import { copiaCargas, nieveT, terreno } from '../comun/terreno';
+import { lugarHTML } from '../comun/milugar';
+import { empaca } from '../comun/enlace';
+import { APP } from './casas';
 import { FECHA } from './precios';
 const F: Fuentes = { precio: x => precio(x, {}), termica, datos: (k, c, S) => deCasa(k, c, base(k, S)) }, tiene = (o: object, k: unknown) => typeof k == 'string' && Object.hasOwn(o, k);
-function sana(g: any): Est { const o = clon(DEF); if (!g || typeof g != 'object') return o; for (const k in LIM) if (typeof g[k] == 'number' && isFinite(g[k])) (o as any)[k] = Math.min(LIM[k][1], Math.max(LIM[k][0], g[k])); o.gente = Math.round(o.gente); for (const [k, d] of [['ter', TER], ['acc', ACC], ['cli', CLIMAS], ['exp', EXP], ['prio', PRI], ['dias', DIAS]] as const) if (tiene(d, g[k])) (o as any)[k] = g[k]; for (const k of ['nieve', 'vive', 'mueve'] as const) if (typeof g[k] == 'boolean') o[k] = g[k]; return o }
-let S = sana(lee('elige')), L: Res[] = [];
+function sana(g: any): Est { const o = clon(DEF); if (!g || typeof g != 'object') return o; for (const k in LIM) if (typeof g[k] == 'number' && isFinite(g[k])) (o as any)[k] = Math.min(LIM[k][1], Math.max(LIM[k][0], g[k])); o.gente = Math.round(o.gente); for (const [k, d] of [['exp', EXP], ['prio', PRI], ['dias', DIAS]] as const) if (tiene(d, g[k])) (o as any)[k] = g[k]; for (const k of ['vive', 'mueve'] as const) if (typeof g[k] == 'boolean') o[k] = g[k]; return o }
+/** Dónde: todo sale de Mi terreno. */
+function donde(o: Est): Est { const t = terreno(), c = clima(); o.ter = t?.ter ?? 'plano'; o.acc = t?.acc ?? 'camion'; o.nieve = nieveT(); o.clima = c ? { n: c.n, lat: c.lat, ano: c.ano, T: c.T, H: c.H } : t?.lat ? parecido(t.lat) : PUCON; return o }
+let S = donde(sana(lee('elige'))), L: Res[] = [];
 const M = (v: number) => v >= 1e6 ? `$ ${f(v / 1e6, 1)} millones` : `$ ${fp(v)}`;
 const nume = (k: string, t: string) => `<div class="campo"><label for="n-${k}">${t}</label><input id="n-${k}" type="number" inputmode="decimal" step="any" data-n="${k}" value="${(S as any)[k]}"></div>`, sel = (k: string, t: string, o: [string, string][]) => `<div class="campo ancho"><label for="s-${k}">${t}</label><select id="s-${k}" data-s="${k}">${opciones(o, (S as any)[k])}</select></div>`, si = (k: string, t: string) => `<label class="marca"><input type="checkbox" data-c="${k}" ${(S as any)[k] ? 'checked' : ''}>${t}</label>`, ents = (o: Record<string, string>) => Object.entries(o);
 function arma() {
   $('#fnec').innerHTML = nume('plata', 'Presupuesto ($)') + nume('m2', 'Superficie que buscas (m²)') + sel('prio', 'Lo que más te importa', ents(PRI)) + si('vive', 'Vivir ahí todo el año') + si('mueve', 'Poder moverla después');
-  $('#fdon').innerHTML = sel('ter', 'El terreno', ents(TER)) + sel('acc', 'Cómo se llega', ents(ACC)) + sel('cli', 'Clima parecido a', Object.entries(CLIMAS).map(([k, c]) => [k, c.n])) + si('nieve', 'Se acumula nieve en el techo');
+  $('#fdon').innerHTML = lugarHTML(`${TER[S.ter]}. ${ACC[S.acc]}. ${clima() ? 'Con su clima' : `Con el clima de ${S.clima!.n}`}${S.nieve ? ` y nieve de ${f(S.nieve, 1)} kPa` : ''}.`, `un terreno plano, con entrada para camión y el clima de ${S.clima!.n}`);
   $('#fqui').innerHTML = nume('gente', 'Personas trabajando') + nume('hora', 'Horas al día') + sel('dias', 'Días de trabajo', Object.entries(DIAS).map(([k, x]) => [k, x.n])) + sel('exp', 'Experiencia', Object.entries(EXP).map(([k, x]) => [k, x.n])) + nume('valor', 'Pago por hora y persona ($)') + '<p class="nota ancho">Deja el pago en 0 si trabajan ustedes.</p>';
   $('#fsum').innerHTML = nume('ins', 'Baño, cocina, agua, fosa y estufa ($)') + nume('luz', 'Electricidad por m² ($)') + nume('imp', 'Imprevistos (%)') + '<p class="nota ancho">Son estimados. Cámbialos por tus cotizaciones. No se cuentan el terreno, los permisos ni los fletes.</p>';
 }
 function tarjeta(r: Res, i: number, x: { t: number; s: number; l: number }) {
   const b = (t: string, v: number, d: string) => `<span>${t}</span><u><s style="width:${Math.max(3, Math.min(100, v * 100)).toFixed(0)}%"></s></u><b>${d}</b>`, dif = ['', 'Muy fácil', 'Fácil', 'Media', 'Difícil', 'Muy difícil'][r.dif], falta = r.total - S.plata;
-  const est = r.grupo == 2 ? '<span class="sello no">No va en tu caso</span>' : S.plata <= 0 ? '' : r.grupo ? `<span class="sello pasa">Te faltan ${M(falta)}</span>` : `<span class="sello">Alcanza y sobran ${M(-falta)}</span>`;
+  const est = r.grupo == 2 ? '<span class="sello no">No va en tu caso</span>' : S.plata <= 0 ? '' : Math.abs(falta) <= S.plata * JUSTO ? '<span class="sello">Justo en tu presupuesto</span>' : r.grupo ? `<span class="sello pasa">Te faltan ${M(falta)}</span>` : `<span class="sello">Alcanza y sobran ${M(-falta)}</span>`;
   return `<article class="casa${r.grupo == 2 ? ' fuera' : ''}" data-casa="${r.k}"><h3>${r.grupo == 2 ? '' : `<i>${i + 1}</i>`}${r.n}</h3><p class="mod">Modelo ${esc(r.mod)}${r.mide ? ` con ${r.mide}` : ''}, ${f(r.piso, 0)} m²</p>${est}
   <div class="med">${b('Costo', r.total / x.t, M(r.total))}${b('Plazo', r.sem / x.s, `${f(r.sem, 0)} semanas`)}${b('Dificultad', r.dif / 5, dif)}${b('Leña al año', r.lena / x.l, `${fp(Math.round(r.lena / 50) * 50)} kg`)}</div>
   <ul class="porq">${[...r.notas].sort((a, c) => 'no bien ojo'.indexOf(a.n) - 'no bien ojo'.indexOf(c.n)).map(n => `<li class="${n.n}">${n.t}</li>`).join('')}</ul><p class="nota">${r.porque}</p>
   <details><summary>De dónde sale el costo</summary>${linea('Materiales', M(r.mat))}${r.mano ? linea('Mano de obra', M(r.mano)) : ''}${linea('Baño, cocina, agua y electricidad', M(r.inst))}${linea('Imprevistos', M(r.imp))}${linea('Horas de trabajo', fp(r.hh))}${linea('Costo por m²', `$ ${fp(r.total / r.piso)}`)}<p class="nota">Lo que más pesa: ${[...r.items].sort((a, c) => c.v - a.v).slice(0, 4).map(q => `${q.x.nom.toLowerCase()} (${M(q.v)})`).join('; ')}.</p><p class="nota">El ${f(r.tienda * 100, 0)} % de los materiales usa precios tuyos o de tienda. El resto es estimado.</p>${r.sinPrecio.length ? `<p class="nota">Sin precio: ${r.sinPrecio.map(esc).join(', ')}.</p>` : ''}</details>
-  <div class="botones"><a class="boton" href="./${r.url}.html">Abrir ${r.k == 'A' ? 'casa en A' : r.n.toLowerCase()}</a></div></article>`;
+  <div class="botones"><button class="boton${i ? '' : ' fuerte'}" data-abre="${r.k}">Usar esta: ${r.k == 'A' ? 'casa en A' : r.n.toLowerCase()} de ${f(r.piso, 0)} m²</button></div></article>`;
 }
 function ordenHTML() {
   const x = { t: Math.max(...L.map(r => r.total)), s: Math.max(...L.map(r => r.sem)), l: Math.max(...L.map(r => r.lena), 1) }, g = [0, 1, 2].map(i => L.filter(r => r.grupo == i)); let n = 0; const t = (r: Res) => tarjeta(r, n++, x);
@@ -44,9 +53,9 @@ function preciosHTML() {
 const visible = () => $$('.der .panel').find(p => p.classList.contains('activo'))?.id;
 function render(todo = false) {
   L = compara(S, F); const v = visible(), ok = L.filter(r => r.grupo == 0);
-  $('#nres').textContent = `${M(S.plata)}, ${f(S.m2, 0)} m²`; $('#dres').textContent = `${TER[S.ter]}, como ${CLIMAS[S.cli].n}`; $('#qres').textContent = `${S.gente} ${S.gente == 1 ? 'persona' : 'personas'}, ${DIAS[S.dias].n.toLowerCase()}`; $('#sres').textContent = M(S.ins + S.luz * S.m2) + ` y ${f(S.imp, 0)} % de imprevistos`;
+  $('#nres').textContent = `${M(S.plata)}, ${f(S.m2, 0)} m²`; $('#dres').textContent = terreno()?.lugar || 'Sin terreno'; $('#qres').textContent = `${S.gente} ${S.gente == 1 ? 'persona' : 'personas'}, ${DIAS[S.dias].n.toLowerCase()}`; $('#sres').textContent = M(S.ins + S.luz * S.m2) + ` y ${f(S.imp, 0)} % de imprevistos`;
   const b = $('[data-ir=orden]'); if (b) b.textContent = ok.length ? `Ver resultado: ${ok.length} ${ok.length == 1 ? 'casa te sirve' : 'casas te sirven'}` : 'Ver resultado';
-  if (todo || v == 'orden') ordenHTML(); if (v == 'precios') preciosHTML(); graba('elige', S);
+  if (todo || v == 'orden') ordenHTML(); if (v == 'precios') preciosHTML(); { const { ter: _, acc: _a, clima: _c, nieve: _n, ...x } = S; graba('elige', x) }
 }
 let esp = 0; const luego = () => { clearTimeout(esp); esp = window.setTimeout(() => render(), 250) };
 const abre = (t: string) => { $$('nav button').forEach(x => x.setAttribute('aria-selected', String(x.dataset.t == t))); $$('.panel').forEach(p => p.classList.toggle('activo', p.id == t)); render(); scrollTo(0, 0); $('.der').scrollTop = 0 };
@@ -55,6 +64,8 @@ document.addEventListener('change', e => {
   const t = e.target as HTMLInputElement, d = t.dataset; if (d.s) { (S as any)[d.s] = t.value; render() } else if (d.c) { (S as any)[d.c] = t.checked; render() } else if (d.n) t.value = String((S as any)[d.n]);
   else if (d.p) { const q = P[+d.p]; if (!q) return; const v = num(t.value, [0, 1e9]) ?? 0; ponPrecio(q.x, v, {}); relee(); const r = document.activeElement?.id, ab = $<HTMLDetailsElement>('#preciosc details')?.open, y = $('.der').scrollTop, w = scrollY; render(); if (ab) $<HTMLDetailsElement>('#preciosc details').open = true; $('.der').scrollTop = y; scrollTo(0, w); if (r) document.getElementById(r)?.focus({ preventScroll: true }) }
 });
-document.addEventListener('click', e => { const b = (e.target as Element).closest<HTMLElement>('button'); if (!b) return; if (b.dataset.t || b.dataset.ir) abre((b.dataset.t || b.dataset.ir)!); else if (b.id == 'imprimir') print() });
+/** Abre la casa tal como se comparó: modelo, medida y cargas del terreno. */
+async function abreCasa(k: Letra) { const e = elige(k, S), a = armaCasa(k, copiaCargas({ ...clon(e.s) }, terreno())), n = `${CASAS9[k].n} de ${f(a.K.piso, 0)} m²`; location.href = `./${CASAS9[k].url}.html#e=${await empaca(APP[k], { ...a.S, nombre: n })}` }
+document.addEventListener('click', e => { const b = (e.target as Element).closest<HTMLElement>('button'); if (!b) return; if (b.dataset.t || b.dataset.ir) abre((b.dataset.t || b.dataset.ir)!); else if (b.dataset.abre) abreCasa(b.dataset.abre as Letra); else if (b.id == 'imprimir') print() });
 addEventListener('beforeprint', () => render(true));
 arma(); if (matchMedia('(min-width:1000px)').matches) abre('orden'); else render();

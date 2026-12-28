@@ -6,14 +6,15 @@ import L from 'leaflet';
 import { $, $$, clon, esc, f, fp, graba, lee, num, toast } from '../comun/util';
 import { linea, opciones } from '../comun/app';
 import { girable } from '../comun/tres';
-import { ponTerreno, terreno } from '../comun/terreno';
+import { terreno } from '../comun/terreno';
+import * as zona from './zona';
 import { radiacion, sol } from '../confort/calculo';
 import { CLAVE, guardadas } from '../confort/casas';
 import { cambiaConf } from '../confort/guardado';
-import { ponActual, ponHogar, sigue as laActual } from '../comun/actual';
+import { actual, ponActual, ponHogar, sigue as laActual } from '../comun/actual';
 import { DEF, Est, calcula } from '../instal/calculo';
 import { ajusta, estufa, instalDe, obraDe } from '../instal/guardado';
-import { calorDe } from '../calor/fuente';
+import { calorDe, fuenteDe } from '../calor/fuente';
 import { AUTO, LUZ, Luz, aparta, equiposDe, grupoEq, ordena, reune, PAREO, V3, Caida, DIA, TAM, Eq, Equipos, Lugar, MES, Malla, P, Puesta, Tapa, aBorde, aLocal, acerca, aMapa, alSol, altura, area, buscar, caida, cerco, conCasas, deCaida, dentro, dist, ejes, entra, entreCasas, esquinas, gradiente, horasSol, horizonte, inclinacion, invierno, delante, manchas, mejorFrente, parea, pegadas, sigue, sombraLado, perimetro, revisa, separacion, separados, solCasa, ubica } from './calculo';
 import { bajaAlturas } from './alturas';
 import { Sitio, busca, coordenadas } from './buscador';
@@ -42,7 +43,7 @@ function sano(g: any): Est1 {
   Object.assign(o, sanaUni(g, o)); if (Array.isArray(g.lote)) o.lote = g.lote.slice(0, MAXC).map((u: unknown) => sanaUni(u, o)); o.act = Math.round(nu(g.act, 0, Math.max(0, o.lote.length - 1), 0)); o.sep = nu(g.sep, 0, 50, 6); o.ac = nu(g.ac, .1, 50, 2); o.retiro = nu(g.retiro, 0, 50, 5); o.arb = nu(g.arb, 0, 50, 0); o.hcer = nu(g.hcer, .5, 3, 1.8); o.pcer = nu(g.pcer, 0, 12, 3); o.eq = sanaEq(g.eq); o.mes = Math.round(nu(g.mes, 0, 11, 5)); o.hora = nu(g.hora, 4, 21, 12); return o;
 }
 const KS = new Map<string, Puesta3>(), kDe = (u: Uni) => { const id = u.casa == 'M' ? 'M' + u.man : u.casa; let k = KS.get(id); if (!k) KS.set(id, k = trae(u.casa, u.man)); return k };
-let S = sano(lee('sitio')); if (!S.c && S.lote.length < 2) S.casa = laActual(S.casa, G); let K: Puesta3 = kDe(S), zoom = 'cerca', bajando = false, tapa: Tapa = () => 0, Q: Caida = deCaida(0, 0);
+let S = sano(lee('sitio')); if (S.lote.length < 2 && (!S.c || S.casa == 'M' && String(S.man) == '8,6,3.5' && actual() != 'M')) S.casa = laActual(S.casa, G); let K: Puesta3 = kDe(S), zoom = 'cerca', bajando = false, tapa: Tapa = () => 0, Q: Caida = deCaida(0, 0);
 const toma = (u: Uni): Uni => clon({ casa: u.casa, man: u.man, c: u.c, az: u.az, medi: u.medi, esq: u.esq, cer: u.cer ?? null, suyo: u.suyo, pro: u.pro }), sinc = () => { S.lote[S.act] = toma(S) };
 const guarda = () => { sinc(); return graba('sitio', { ...S, ops: [] }) }, n1 = (x: number) => f(x, 1), ORI = ['norte', 'noreste', 'este', 'sureste', 'sur', 'suroeste', 'oeste', 'noroeste'], ori = (a: number) => ORI[Math.round(((a % 360) + 360) % 360 / 45) % 8], hora = (h: number) => `${Math.floor(h)}:${String(Math.round(h % 1 * 60)).padStart(2, '0')}`;
 const varias = () => S.lote.length > 1, esBod = (u: Uni) => u.casa[0] == 'G', quees = (i: number) => esBod(i == S.act ? S : S.lote[i]) ? 'Bodega' : 'Casa', nomN = (i: number) => `${quees(i)} ${i + 1}`, casaN = (i: number) => `la ${nomN(i).toLowerCase()}`, esta = () => varias() ? casaN(S.act) : `la ${quees(S.act).toLowerCase()}`;
@@ -168,14 +169,16 @@ function pintaEq() {
   gEq.clearLayers(); if (!pronto() || visible() == 'medidas') return; const us = unis(); for (const e of [S.eq, ...us.map(u => u.pro)]) if (e.tom && e.tur) L.polyline([ll(e.tom), ll(e.tur)], { color: '#6fc3ff', weight: 4, dashArray: '6 6', interactive: false }).addTo(gEq);
   for (const { k, p, j } of todosEq()) { const m = L.marker(ll(p), { icon: pin(j < 0 || j == S.act ? 'eq' : 'eq otra', EQS.find(x => x[0] == k)![1] + (j < 0 ? '' : ` ${j + 1}`)), draggable: visible() == 'equipos', keyboard: false }).addTo(gEq); m.on('dragend', () => { (j < 0 ? S.eq : unis()[j].pro)[k] = xy(m.getLatLng()); render() }) }
 }
-mapa.on('click', e => { if (S.listo || visible() != 'medidas') return; if (!S.des.length) { S.lat = e.latlng.lat; S.lon = e.latlng.lng } S.des.push(xy(e.latlng)); guarda(); render() });
+mapa.on('click', e => { if (S.listo || visible() != 'medidas') return; if (!S.des.length) { S.lat = e.latlng.lat; S.lon = e.latlng.lng; zona.fija(S.lat, S.lon) } S.des.push(xy(e.latlng)); guarda(); render() });
+/** Sin deslinde, el lugar buscado es el del proyecto. */
+function aqui(lat: number, lon: number) { if (S.des.length) return; S.lat = lat; S.lon = lon; guarda(); zona.fija(lat, lon) }
 
 /* ========== BUSCADOR ========== */
 let hall: Sitio[] = [], marca: L.Layer | null = null, turno = 0; const dice = (t: string) => { $('#halla').innerHTML = t ? `<p>${t}</p>` : '' };
 function rotula() { const b = $<HTMLButtonElement>('#nombres'); b.disabled = capa != 'sat'; b.setAttribute('aria-pressed', String(conNom && capa == 'sat')); if (conNom && capa == 'sat') NOMBRES.addTo(mapa); else NOMBRES.remove() }
-function va(i: number) { const x = hall[i]; if (!x) return; dice(''); marca?.remove(); marca = L.circleMarker([x.lat, x.lon], { radius: 7, color: '#fff', weight: 3, fillColor: '#1b57c4', fillOpacity: 1, interactive: false }).bindTooltip(esc(x.n), { permanent: true, direction: 'top', offset: [0, -8], className: 'rotulo' }).addTo(mapa); if (x.caja) { const [s, o, n, e] = x.caja; mapa.fitBounds([[s, o], [n, e]], { maxZoom: 17 }) } else mapa.setView([x.lat, x.lon], x.z) }
+function va(i: number) { const x = hall[i]; if (!x) return; dice(''); marca?.remove(); marca = L.circleMarker([x.lat, x.lon], { radius: 7, color: '#fff', weight: 3, fillColor: '#1b57c4', fillOpacity: 1, interactive: false }).bindTooltip(esc(x.n), { permanent: true, direction: 'top', offset: [0, -8], className: 'rotulo' }).addTo(mapa); if (x.caja) { const [s, o, n, e] = x.caja; mapa.fitBounds([[s, o], [n, e]], { maxZoom: 17 }) } else mapa.setView([x.lat, x.lon], x.z); aqui(x.lat, x.lon) }
 async function buscaLugar() {
-  const q = $<HTMLInputElement>('#lugar').value.trim(), c = coordenadas(q), id = ++turno; $('#lugar').blur(); if (c) { dice(''); mapa.setView(c, 18); return } if (q.length < 2) { dice('Escribe un pueblo, camino, río o lago, o pega las coordenadas de Google Maps.'); return } dice('Buscando…'); const m = mapa.getCenter();
+  const q = $<HTMLInputElement>('#lugar').value.trim(), c = coordenadas(q), id = ++turno; $('#lugar').blur(); if (c) { dice(''); mapa.setView(c, 18); aqui(...c); return } if (q.length < 2) { dice('Escribe un pueblo, camino, río o lago, o pega las coordenadas de Google Maps.'); return } dice('Buscando…'); const m = mapa.getCenter();
   try { const r = await busca(q, m.lat, m.lng); if (id != turno) return; hall = r; if (!r.length) dice('No aparece. Prueba con el pueblo o el camino más cercano y desde ahí mueve el mapa.'); else $('#halla').innerHTML = r.map((x, i) => `<button type="button" class="halla" data-va="${i}">${esc(x.n)}<small>${esc(x.det)}</small></button>`).join('') } catch { if (id == turno) dice('No se pudo buscar. Revisa internet.') }
 }
 $('#buscador').addEventListener('submit', e => { e.preventDefault(); buscaLugar() });
@@ -183,7 +186,7 @@ $('#buscador').addEventListener('submit', e => { e.preventDefault(); buscaLugar(
 /* ========== ACCIONES ========== */
 async function alturas() {
   if (bajando) return; bajando = true; render(); const id = JSON.stringify(S.des);
-  try { const r = await bajaAlturas(S, S.des); if (id == JSON.stringify(S.des)) { S.malla = r.malla; S.lejos = r.lejos; ponTerreno({ lat: S.lat }); if (!S.c || !dentro(S.des, S.c)) { const o = mejorLugar(); if (o.length) { juntoCon(() => { S.c = o[0].p }); juntoCon(orienta) } } } }
+  try { const r = await bajaAlturas(S, S.des); if (id == JSON.stringify(S.des)) { S.malla = r.malla; S.lejos = r.lejos; zona.fija(S.lat, S.lon); if (!S.c || !dentro(S.des, S.c)) { const o = mejorLugar(); if (o.length) { juntoCon(() => { S.c = o[0].p }); juntoCon(orienta) } } zona.pendiente(Math.hypot(...gradiente(S.malla, S.c ?? S.des[0]))) } }
   catch { toast('No se pudieron bajar las alturas. Revisa internet') } finally { bajando = false; render() }
 }
 /** Con casas pareadas busca espacio para todas, alrededor de la elegida. */
@@ -198,7 +201,7 @@ function cambiaDes() { if (S.listo) { S.malla = null; S.ops = []; alturas() } el
 /* ========== PANTALLA ========== */
 const visible = () => $$('.panel').find(p => p.classList.contains('activo'))!.id, campo = (k: string, t: string, v: number) => `<div class="campo"><label for="n-${k}">${t}</label><input id="n-${k}" type="number" inputmode="decimal" step="any" data-n="${k}" value="${v}"></div>`, falta = '<p>Primero dibuja el deslinde en «Terreno».</p>';
 function terrenoHTML() {
-  document.body.toggleAttribute('data-ocupado', bajando); $('#guia').textContent = bajando ? 'Bajando las alturas del terreno…' : S.listo ? S.malla ? 'Listo. Arrastra una esquina si hay que corregirla.' : 'Faltan las alturas. Necesitas internet solo esta vez.' : S.des.length ? S.des.length < 3 ? `Llevas ${S.des.length}. Marca al menos tres esquinas.` : `Llevas ${S.des.length} esquinas. Cuando estén todas, toca «Cerrar el deslinde».` : 'Busca tu lugar arriba, acerca el mapa y toca cada esquina del terreno, en orden.';
+  document.body.toggleAttribute('data-ocupado', bajando); $('#guia').textContent = bajando ? 'Bajando las alturas del terreno…' : S.listo ? S.malla ? 'Listo. Arrastra una esquina si hay que corregirla.' : 'Faltan las alturas. Necesitas internet solo esta vez.' : S.des.length ? S.des.length < 3 ? `Llevas ${S.des.length}. Marca al menos tres esquinas.` : `Llevas ${S.des.length} esquinas. Cuando estén todas, toca «Cerrar el deslinde».` : 'Toca en el mapa cada esquina del terreno, en orden. Sirve para ubicar la casa, el sol y los equipos.';
   $('#bdes').innerHTML = S.listo ? `${S.malla || bajando ? '' : '<button class="boton fuerte" data-a="alturas">Bajar alturas</button>'}${S.malla ? '<button class="boton fuerte" data-a="sigue">Buscar dónde construir</button>' : ''}<button class="boton" data-a="abre">Agregar esquinas</button><button class="boton" data-a="borra">Borrar el deslinde</button>` : `<button class="boton fuerte" data-a="cierra" ${S.des.length < 3 ? 'disabled' : ''}>Cerrar el deslinde</button><button class="boton" data-a="quita" ${S.des.length ? '' : 'disabled'}>Quitar la última</button>`;
   const z = S.malla && S.listo ? S.des.map(p => altura(S.malla!, p)) : null, a = area(S.des); $('#resumen').innerHTML = S.des.length > 2 ? [[a >= 1e4 ? `${f(a / 1e4)} ha` : `${fp(a)} m²`, 'de terreno'], [`${fp(perimetro(S.des))} m`, 'de cerco'], ...(z ? [[`${fp(z.reduce((x, y) => x + y) / z.length)} m`, 'sobre el mar'], [`${n1(Math.max(...z) - Math.min(...z))} m`, 'entre la esquina más alta y la más baja']] : [])].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('') : '';
 }
@@ -271,10 +274,10 @@ const repetidas = () => new Set(S.lote.map(u => u.casa)).size < S.lote.length;
 /** Agua, luz y estufa de cada casa puesta: arriba la elegida y las demás en `por`. */
 function instalTodas(i: any) {
   const { por, ...arriba } = i ?? {}, us = unis(), r: Record<string, any> = { ...(por ?? {}), ...(i?.casa ? { [i.casa]: arriba } : {}) };
-  for (const j of [...us.keys()].filter(j => j != S.act).concat(S.act)) { const u = us[j]; if (!u.c || esBod(u)) continue; const mio = instalDe(u.casa, i), g = { man: [8, 6, 2.5], ...(mio ?? arriba), ...baseDe(u), casa: u.casa } as any; if (u.casa == 'M') g.man = u.man; if (!mio) { ajusta(g, kDe(u)); estufa(g, obraDe(u.casa, kDe(u))); } delete g.por; r[u.casa] = { ...g, ...paraInstal(j) } }
+  for (const j of [...us.keys()].filter(j => j != S.act).concat(S.act)) { const u = us[j]; if (!u.c || esBod(u)) continue; const mio = instalDe(u.casa, i), g = { man: [8, 6, 2.5], ...(mio ?? arriba), ...baseDe(u), casa: u.casa } as any; if (u.casa == 'M') g.man = u.man; if (!mio) { ajusta(g, kDe(u)); estufa(g, obraDe(u.casa, kDe(u))); if (!fuenteDe(u.casa)) { g.est = 'no'; g.est0 = true } } delete g.por; r[u.casa] = { ...g, ...paraInstal(j) } }
   const p = esBod(S) ? us.find(u => u.c && !esBod(u))?.casa : S.casa; if (!p) return i; const { [p]: mia, ...resto } = r; return { ...mia, por: resto };
 }
-function pasaTodo() { const c = lee('confort'), i = lee('instal'); pasaCasa(); ponTerreno({ lat: S.lat }); const kk = guardadas()[S.casa]; if (c?.el && !esBod(S)) graba('confort', { ...(kk ? cambiaConf(c, S.casa, kk) : c), lat: S.lat, frente: S.az }); if (!esBod(S)) { ponActual(S.casa); ponHogar(S.casa, { frente: S.az }) } const it = instalTodas(i); if (it) graba('instal', it); toast('Datos pasados a tus calculadoras') }
+function pasaTodo() { const c = lee('confort'), i = lee('instal'); pasaCasa(); const kk = guardadas()[S.casa]; if (c?.el && !esBod(S)) graba('confort', { ...(kk ? cambiaConf(c, S.casa, kk) : c), frente: S.az }); if (!esBod(S)) { ponActual(S.casa); ponHogar(S.casa, { frente: S.az }) } const it = instalTodas(i); if (it) graba('instal', it); toast('Datos pasados a tus calculadoras') }
 
 function render() {
   cuenta(); const v = visible(); if (v == 'medidas') { terrenoHTML(); cercoHTML() } if (v == 'casa') casaHTML(); if (v == 'sol') solHTML(); if (v == 'equipos') equiposHTML(); if (v == 'final') finalHTML(); pintaDes(); pintaOps(); pintaCasa(); pintaEq(); guarda();
@@ -287,7 +290,7 @@ document.addEventListener('click', e => {
   const g = (e.target as Element).closest<SVGElement>('[data-mes]'); if (g) { S.mes = +g.dataset.mes!; solHTML(); guarda(); return } const b = (e.target as Element).closest<HTMLElement>('button'); if (!b) return; const d = b.dataset;
   if (d.t) ve(d.t); else if (d.casa) activa(+d.casa); else if (d.fuera) saca(+d.fuera); else if (d.a == 'agrega') agrega(); else if (d.junto) arrima(+d.junto); else if (d.muro) muroUno(d.muro as Cos, !!d.une); else if (d.parea) { const x = pareos()[+d.parea]; if (x) { pega(x); render(); toast(`Pareada con ${x.o.t}`) } } else if (d.capa) { for (const k in CAPA) CAPA[k].remove(); CAPA[capa = d.capa].addTo(mapa); $$('[data-capa]').forEach(x => x.setAttribute('aria-pressed', String(x == b))); rotula() } else if (b.id == 'nombres') { conNom = !conNom; rotula() } else if (d.va) va(+d.va); else if (b.id == 'centra') encuadra();
   else if (d.z) { zoom = d.z; $$('[data-z]').forEach(x => x.setAttribute('aria-pressed', String(x == b))); pinta3() } else if (b.id == 'anda') { if (reloj) { para(); return } if (!pronto()) return; b.textContent = 'Parar'; const h = horasSol(S.lat, DIA[S.mes], () => 0); S.hora = Math.floor(h.desde * 4) / 4; reloj = window.setInterval(() => { S.hora += .25; if (S.hora > h.hasta) { S.hora = 12; para() } solHTML(false) }, 180) }
-  else if (b.id == 'gps') navigator.geolocation?.getCurrentPosition(p => mapa.setView([p.coords.latitude, p.coords.longitude], 18), () => toast('No se pudo leer el GPS'), { enableHighAccuracy: true, timeout: 15000 });
+  else if (b.id == 'gps') navigator.geolocation?.getCurrentPosition(p => { mapa.setView([p.coords.latitude, p.coords.longitude], 18); aqui(p.coords.latitude, p.coords.longitude) }, () => toast('No se pudo leer el GPS'), { enableHighAccuracy: true, timeout: 15000 });
   else if (b.id == 'busca') { cuenta(); const o = mejorLugar(); if (!o.length) { if (grupo().length) toast('No hay otro lugar donde quepan juntas'); else S.c = null; render() } else elige(o[0]) } else if (d.op) elige(mejores()[+d.op])
   else if (d.pon) { const k = d.pon as Eq, q = AUTO.includes(k) ? pone(k) : ponCentro(k); if (q) { donde(k)[k] = q; render(); toast(AUTO.includes(k) ? 'Puesto. Puedes arrastrarlo' : 'Arrástralo hasta su lugar') } else toast(k == 'eol' ? 'No cabe: la torre caería sobre la casa o el vecino' : 'No encontré un lugar que cumpla') }
   else if (d.saca) { delete donde(d.saca as Eq)[d.saca as Eq]; render() }
@@ -307,4 +310,7 @@ document.addEventListener('change', e => {
   const t = e.target as HTMLInputElement, d = t.dataset; if (d.s == 'casa') { S.casa = t.value; K = kDe(S); S.ops = []; formCasa(); render() } else if (d.s == 'medi') { S.medi = t.value; render() } else if (d.due) { const g = d.due; dueno(g, !!t.value); $<HTMLSelectElement>(`[data-due=${g}]`)?.focus() }
 });
 girable($<HTMLCanvasElement>('#cerro'), camara, 1.3, pinta3); let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(() => { if (visible() == 'sol') solHTML(); else mapa.invalidateSize() }, 120) });
-if (!S.des.length) { const la = terreno()?.lat; if (la) mapa.setView([la, la < -17 && la > -56 ? -72.3 : S.lon], 9) } $<HTMLInputElement>('#hcer').value = String(S.hcer); $<HTMLInputElement>('#pcer').value = String(S.pcer); formCasa(); render(); if (S.des.length) encuadra(); if (S.listo && !S.malla) alturas();
+if (!S.des.length) { const t = terreno(); if (t?.lon != null) mapa.setView([t.lat, t.lon], 14); else if (t?.lat) mapa.setView([t.lat, t.lat < -17 && t.lat > -56 ? -72.3 : S.lon], 9) }
+zona.arranca(() => S.des.length > 0, (la, lo) => mapa.setView([la, lo], 13));
+// un deslinde de antes, sin su punto ni su clima
+if (S.listo && terreno()?.lon == null) zona.fija(S.lat, S.lon); $<HTMLInputElement>('#hcer').value = String(S.hcer); $<HTMLInputElement>('#pcer').value = String(S.pcer); formCasa(); render(); if (S.des.length) encuadra(); if (S.listo && !S.malla) alturas(); if (location.hash == '#casa' && S.listo) ve('casa');

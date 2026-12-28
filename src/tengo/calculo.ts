@@ -6,12 +6,12 @@ import { TUBOS, esT } from '../domo/modelo';
 import { elige } from '../elige/calculo';
 import { Armada, CASAS9, K, arma } from '../elige/casas';
 import { APARTE, refe } from '../elige/precios';
-export interface Est { mad: Palo0[]; otros: Otro[]; m2: number; nieve: boolean }
+export interface Est { mad: Palo0[]; otros: Otro[]; m2: number; /** kPa, de Mi terreno */ nieve: number }
 export const SEC0 = [...SECS, ...TUBOS.map(t => t.k), 'TR'], vale = (s: string) => SEC0.includes(s);
-export const DEF: Est = { mad: [], otros: [], m2: 0, nieve: false }, TAM = [10, 15, 20, 28, 38, 50];
+export const DEF: Est = { mad: [], otros: [], m2: 0, nieve: 0 }, TAM = [10, 15, 20, 28, 38, 50];
 /** Parte de la madera que basta tener para decir que la casa alcanza. */
 export const ALCANZA = .8;
-export function sana(g: any): Est { return { mad: sanaStock(g?.mad, vale), otros: sanaOtros(g?.otros), m2: typeof g?.m2 == 'number' && g.m2 >= 6 ? Math.min(150, g.m2) : 0, nieve: g?.nieve === true } }
+export function sana(g: any): Est { return { mad: sanaStock(g?.mad, vale), otros: sanaOtros(g?.otros), m2: typeof g?.m2 == 'number' && g.m2 >= 6 ? Math.min(150, g.m2) : 0, nieve: 0 } }
 const V = SECS, P = ['2x4', '2x6'], CAMPOS: Partial<Record<K, [string, string[]][]>> = {
   R: [['secMuro', P], ['secTecho', V], ['secPiso', V], ['secMae', V], ['secCum', V]], T: [['secMuro', P], ['secTecho', V], ['secPiso', V], ['secMae', V]], K: [['secTecho', V], ['secPiso', V], ['secMae', V]],
   A: [['secPar', V], ['secPan', P], ['secPiso', V], ['secAlt', V], ['secMae', V]], Y: [['secCab', V], ['secPiso', V], ['secMae', V]], D: [['sec', [...TUBOS.map(t => t.k), ...V]], ['secPiso', V], ['secMae', V]]

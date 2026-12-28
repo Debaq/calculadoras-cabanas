@@ -14,10 +14,10 @@ const obj = (g: any) => !!g && typeof g == 'object' && !Array.isArray(g);
 export const suyo = (k: string, g: any): any => !obj(g) ? null : g.casa == k ? g : obj(g.por) && Object.hasOwn(g.por, k) && obj(g.por[k]) ? g.por[k] : null;
 /** Calefacción de una casa. El clima bajado es uno para todas. */
 export function calorDe(k: string, g: any = lee('calor')): any { const x = suyo(k, g); return !x ? null : x == g ? g : { ...x, casa: k, clima: g.clima, lugar: g.lugar } }
-/** Lo decidido, o nada. Sin decisión guardada vale la primera fuente marcada en Calefacción y, si no hay, la estufa de Agua, luz y estufa. */
+/** Lo decidido, o nada. Sin decisión guardada vale la primera fuente marcada en Calefacción y, si no hay, la estufa de Agua, luz y estufa. Con `est0` esa casa todavía no la elige. */
 export function fuenteDe(k: string, g: any = lee('calor'), i: any = lee('instal')): Fuente | null {
   const C = suyo(k, g), h: unknown[] = Array.isArray(C?.hace) ? C.hace : []; if (esFuente(C?.fu) && (!esPropia(C.fu) || h.includes(C.fu))) return C.fu;
-  const p = h.find(esPropia); if (p) return p; const e = suyo(k, i)?.est; return esFuente(e) ? e : null;
+  const p = h.find(esPropia); if (p) return p; const x = suyo(k, i), e = x?.est; return !x?.est0 && esFuente(e) ? e : null;
 }
 /** Cambia la fuente: sale la anterior de lo que se va a hacer y entra la nueva. Lo demás queda como apoyo. */
 export function conFuente<H extends string>(hace: H[], antes: Fuente | undefined, f: Fuente): H[] { const l = hace.filter(x => x != antes && x != f); return esPropia(f) ? [f as unknown as H, ...l] : l }

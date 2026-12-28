@@ -230,3 +230,5 @@ header h1{flex:1;min-width:0;line-height:1.2}header h1 small{display:block;font:
 .otra{background:var(--papel);border:1px solid var(--linea);border-radius:8px;padding:10px 12px;margin:10px 0}.otra p{margin:0 0 8px;font-size:15px}
 .paso:empty{display:none}.etd .res{display:flex;justify-content:center;margin:12px 0 0}
 @media (max-width:480px){header:has(h1)>svg{display:none}header h1{font-size:16.5px}}
+.milugar{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;background:var(--papel);border:1px solid var(--linea);border-radius:8px;padding:10px 12px;margin:0 0 10px;grid-column:1/-1}.milugar p{margin:0;min-width:0}.milugar b,.milugar span{display:block}.milugar span{font-size:14px;color:var(--tinta2)}.milugar .boton{margin:0}.milugar.sin{border:2px solid var(--tinta)}
+@media(max-width:480px){.milugar{grid-template-columns:1fr}}

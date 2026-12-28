@@ -21,7 +21,9 @@ npm run preview   # sirve dist/
 - `src/obra`: tareas, calendario, compras, fletes y trámites. Lee los proyectos guardados.
 - `src/confort`: capas, condensación, sol, aire y humedad. Las tablas de la norma chilena están en `norma.ts`, con su fuente.
 - `src/comun/version.ts`: muestra la versión (commit y fecha, que pone Vite al compilar) y actualiza sola. Busca cambios al abrir, al volver a la app, al recuperar internet y cada 30 minutos. Recarga tras 5 s sin uso, nunca mientras se escribe, y vuelve a la misma pestaña.
-- `src/comun/actual.ts` y `flujo.ts`: la casa actual (clave `actual`), las cuatro etapas y el paso que sigue. Todas las páginas parten con esa casa; elegir otra en cualquiera la cambia en todas, y mirar otro diseño no. Organizar la obra guarda por casa lo terminado y lo quitado (`obra.por`); Clima y confort, las capas, el rumbo y los recintos (`confort.por`). Pruebas: `test/actual.test.ts` y `node test/flujo.mjs URL carpeta [ancho]`.
+- Un paso cuenta como hecho al cambiar un dato o tocar «Siguiente» (clave `pasos`), no por abrir la página. La estufa sin elegir se guarda con `est0`.
+- «Usar esta» en la comparación abre la casa con su modelo, medida y cargas (`#e=` en `compartir.ts`).
+- `src/comun/actual.ts` y `flujo.ts`: la casa actual (clave `actual`), las cuatro etapas (primero el terreno) y el paso que sigue. Todas las páginas parten con esa casa; elegir otra en cualquiera la cambia en todas, y mirar otro diseño no. Organizar la obra guarda por casa lo terminado y lo quitado (`obra.por`); Clima y confort, las capas, el rumbo y los recintos (`confort.por`). Pruebas: `test/actual.test.ts` y `node test/flujo.mjs URL carpeta [ancho]`.
 - `resumen.html` y `src/resumen`: avance por etapas, presupuesto y pendientes de una casa. Usa los mismos cálculos de cada página, sin copiarlos. «Actualizar el presupuesto» suma instalaciones, calefacción, huerta y mano de obra en la casa; no cambia nada sin ese botón. Prueba: `node test/resumen.mjs URL carpeta [ancho]`.
 - `src/resumen/precios.ts`: pestaña Precios, con los materiales de la casa, instalaciones, calefacción y huerta sin repetir y lo que más pesa primero. Baja una planilla CSV para cotizar y la carga de vuelta, con separador `;`, `,` o tabulación y en UTF-8 o Windows-1252. El estimado pone los precios de referencia de `src/elige/precios.ts` donde faltan en la casa y los de `src/instal/precios.ts`, `src/calor/precios.ts` y `src/huerta/precios.ts` en lo demás, que cambian con la medida e interpolan entre las conocidas (`src/comun/refes.ts`). Cada referencia lleva tienda y fecha, y se muestra siempre como estimativa (`origen` en `src/comun/precios.ts`). Prueba: `test/preciosin.test.ts`. Prueba: `test/cotiza.test.ts`.
 - Personas y rumbo del frente se escriben una vez por casa (clave `hogar`): los comparten Clima y confort, Calefacción, Huerta y Agua, luz y estufa. «Pasar todo» de Mi terreno también escribe el rumbo.
@@ -80,7 +82,7 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 
 ## Huerta, lluvia y gallinero
 
-- `src/huerta`: `calculo.ts` (sin DOM), `clima.ts` (lluvia diaria) y `ui.ts`. Pruebas: `test/huerta.test.ts` y `node test/huerta.mjs URL carpeta`.
+- `src/huerta`: `calculo.ts` (sin DOM), `datos.ts` y `ui.ts`. Pruebas: `test/huerta.test.ts` y `node test/huerta.mjs URL carpeta`.
 - Lluvia, evapotranspiración y heladas: Open-Meteo (reanálisis ERA5), cinco años completos. Se envía el nombre del lugar o un punto redondeado a 0,01°. Sin datos se usa el reparto por mes de Pucón.
 - Estanque: balance diario. Escorrentía de techos de la FAO (0,75 a 0,95; plástico 0,90; teja 0,75); paja 0,5 es supuesto. Se bota 1 L por m² en cada lluvia (supuesto).
 - Riego: evapotranspiración de referencia, 30 mm de reserva en el suelo y goteo al 85 % (supuestos).
@@ -94,11 +96,11 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 
 ## Calefacción
 
-- Una sola decisión por casa: `fu` en la clave `calor` (`src/calor/fuente.ts`). Se elige en Calefacción o en Agua, luz y estufa y vale en las dos. Las otras casas van en `calor.por`; el clima bajado es común. Lo demás marcado queda como apoyo. Con estufa cohete, rusa, de campana, cocina o bomba de calor no se compra estufa de fierro ni cañón; la bomba de calor y los calefactores eléctricos suman sus circuitos y su consumo en Luz (12 horas al día a plena potencia, supuesto). Leña, pellet, gas, parafina y eléctrica se compran en Agua, luz y estufa. Lo guardado antes se interpreta: primero lo marcado en Calefacción y, si no hay, la estufa de Agua, luz y estufa. Pruebas: `test/fuente.test.ts` y `node test/calor.mjs URL carpeta`.
+- Una sola decisión por casa: `fu` en la clave `calor` (`src/calor/fuente.ts`). Se elige en Calefacción o en Agua, luz y estufa y vale en las dos. Las otras casas van en `calor.por`; el clima es el de Mi terreno. Lo demás marcado queda como apoyo. Con estufa cohete, rusa, de campana, cocina o bomba de calor no se compra estufa de fierro ni cañón; la bomba de calor y los calefactores eléctricos suman sus circuitos y su consumo en Luz (12 horas al día a plena potencia, supuesto). Leña, pellet, gas, parafina y eléctrica se compran en Agua, luz y estufa. Lo guardado antes se interpreta: primero lo marcado en Calefacción y, si no hay, la estufa de Agua, luz y estufa. Pruebas: `test/fuente.test.ts` y `node test/calor.mjs URL carpeta`.
 
 - Consumo al año: siempre el balance mensual de Calefacción (`faltaDe` en `src/calor/datos.ts`), también en Agua, luz y estufa y en la leñera de la huerta. El costo de cada fuente sale de `src/calor/energia.ts`: precio de la energía de la persona o, si falta, el de referencia con lugar y fecha. No cuenta el equipo.
-- `src/calor`: `calculo.ts` (balance, sistemas y medidas, sin DOM), `fichas.ts` (pasos, origen de cada dato, advertencias y compras), `dibujos.ts` (cortes), `clima.ts`, `datos.ts` y `ui.ts`. `src/confort/termica.ts` entrega las pérdidas de la casa a esta página y a Agua, luz y estufa. Pruebas: `test/calor.test.ts` y `node test/calor.mjs URL carpeta`.
-- Clima: temperatura media y sol global por mes, Open-Meteo (ERA5), cinco años. Sin datos usa Pucón 2021 a 2025.
+- `src/calor`: `calculo.ts` (balance, sistemas y medidas, sin DOM), `fichas.ts` (pasos, origen de cada dato, advertencias y compras), `dibujos.ts` (cortes), `climas.ts` (climas de respaldo), `datos.ts` y `ui.ts`. `src/confort/termica.ts` entrega las pérdidas de la casa a esta página y a Agua, luz y estufa. Pruebas: `test/calor.test.ts` y `node test/calor.mjs URL carpeta`.
+- Clima: temperatura media y sol global por mes, Open-Meteo (ERA5), cinco años. Sin clima bajado usa el de latitud más parecida entre los de `climas.ts`; sin lugar, Pucón 2021 a 2025.
 - Sol sobre un plano: difusa mensual de Erbs, reparto por hora de Collares-Pereira y Rabl, cielo isótropo y suelo con 20 % de reflejo. Descuenta los cerros si la casa está puesta en Mi terreno.
 - Balance: método mensual de ISO 13790. Inercia de 110 o 165 kJ/m²K, 60 W por persona y 2 W/m² de aparatos (supuestos).
 - Muro Trombe: régimen medio con vidrio, cámara y muro, por 0,6 para repetir el 13 % que NREL midió en Zion (supone 12 °C de diferencia allá). Las rejillas no suman calor.
@@ -122,6 +124,10 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 - Supuesto propio: el agua socava dos veces el diámetro del pilote. Tsunami, hielo y choque de objetos no se calculan; la sección Agua explica el riesgo.
 
 ## Mi terreno
+- Único lugar donde se escribe dónde se construye (`src/lugar/zona.ts`). Claves: `terreno` (comuna, punto, altura, zonas, pendiente, acceso, suelo, viento, nieve) y `clima` (cinco años de Open-Meteo). Las demás páginas lo leen con `comun/terreno.ts`, `comun/clima.ts` y la caja de `comun/milugar.ts`; ninguna lo pregunta.
+- Al fijar el punto se piden comuna (Nominatim; si falla, Photon) y clima con altura, con el punto redondeado a 0,01°. En comunas con franjas, la zona térmica sale de la altura y la longitud. A menos de 2 km no se baja de nuevo. Sin internet basta escribir la comuna.
+- Cambiar una carga la actualiza en las casas guardadas que seguían al terreno; la puesta a mano en una casa se conserva.
+- Viento, nieve y suelo no salen del mapa: se escriben.
 
 - `src/lugar`: `calculo.ts` (sin DOM), `alturas.ts` (mapa de alturas), `casa.ts` (trae la casa guardada), `vista.ts` (3D) y `ui.ts`. Pruebas: `test/lugar.test.ts` y `node test/lugar.mjs URL carpeta`, que necesita internet.
 - Buscador: `src/lugar/buscador.ts`. Photon (OpenStreetMap), con el centro del mapa redondeado a 0,1°; si falla, Open-Meteo. También acepta coordenadas.

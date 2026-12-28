@@ -12,9 +12,13 @@
 <body>
 <header><h1>Calculadoras de cabañas</h1></header>
 <main>
-<section id="mio" aria-label="Tu casa actual" hidden></section>
-<h2 class="tit" id="casas"><i>1</i>Elegir la casa</h2>
-<div class="ayuda"><a class="tarjeta" href="./elige.html" data-k="elige"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M10 88V54l22-18 22 18v34ZM62 88V42l24-20 24 20v46Z" fill="#cfe3ee" stroke="#25294a" stroke-width="5" stroke-linejoin="round"/><path d="m74 62 9 9 17-20" fill="none" stroke="#a5602a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h3>¿Qué casa me conviene?</h3><p>Di tu presupuesto, terreno, clima y equipo. Compara las nueve en costo, plazo, dificultad y leña.</p></div></a>
+<section id="mio" aria-label="Tu proyecto"></section>
+<h2 class="tit"><i>1</i>El terreno</h2>
+<div class="utiles">
+<a class="tarjeta" href="./lugar.html" data-k="lugar"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M8 88 44 34l20 26 14-18 34 46Z" fill="#cfe3b8" stroke="#25294a" stroke-width="5" stroke-linejoin="round"/><circle cx="90" cy="20" r="10" fill="#f2b84b" stroke="#25294a" stroke-width="5"/><path d="M50 88V74l10-8 10 8v14Z" fill="#f0c9a0" stroke="#25294a" stroke-width="4" stroke-linejoin="round"/></svg><div><h3>Mi terreno</h3><p>Dónde construyes: comuna, clima, suelo, deslinde y sol.</p><span class="sigue" hidden></span></div></a>
+</div>
+<h2 class="tit" id="casas"><i>2</i>Elegir la casa</h2>
+<div class="ayuda"><a class="tarjeta" href="./elige.html" data-k="elige"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M10 88V54l22-18 22 18v34ZM62 88V42l24-20 24 20v46Z" fill="#cfe3ee" stroke="#25294a" stroke-width="5" stroke-linejoin="round"/><path d="m74 62 9 9 17-20" fill="none" stroke="#a5602a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h3>¿Qué casa me conviene?</h3><p>Di tu presupuesto y equipo. Compara las nueve en costo, plazo, dificultad y leña.</p></div></a>
 <a class="tarjeta" href="./con-lo-que-hay.html" data-k="tengo"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M12 88h96M18 72h84M26 56h68" fill="none" stroke="#d99a5b" stroke-width="12" stroke-linecap="round"/><path d="M32 40 60 16l28 24" fill="none" stroke="#25294a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h3>Construir con lo que hay</h3><p>Anota las maderas, tubos, ventanas y tableros que ya tienes y mira qué casa sale.</p></div></a>
 </div>
 <div class="casas">
@@ -29,11 +33,6 @@
 <a class="tarjeta" href="./yurta.html" data-k="Y"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M14 86V50l34-28h24l34 28v36Z" fill="#f0e6cc" stroke="#25294a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M12 50h96M50 86V60h20v26" fill="none" stroke="#25294a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg><div><h3>Yurta</h3><p>Reja, cabios, corona, cable, lona y plataforma redonda.</p><span class="sigue" hidden></span></div></a>
 <a class="tarjeta" href="./bodega.html" data-k="G"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M20 40v46h80V40" fill="#d5dbe2" stroke="#25294a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M10 42 60 18l50 24Z" fill="#9aa0b4" stroke="#25294a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M40 86V54h40v32M60 54v32" fill="#e2b97a" stroke="#25294a" stroke-width="4" stroke-linejoin="round"/></svg><div><h3>Bodega</h3><p>Taller, leñera o bodega, con el piso según lo que guardas.</p><span class="sigue" hidden></span></div></a>
 </div>
-<h2 class="tit"><i>2</i>El terreno</h2>
-<div class="utiles">
-<a class="tarjeta" href="./lugar.html" data-k="lugar"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M8 88 44 34l20 26 14-18 34 46Z" fill="#cfe3b8" stroke="#25294a" stroke-width="5" stroke-linejoin="round"/><circle cx="90" cy="20" r="10" fill="#f2b84b" stroke="#25294a" stroke-width="5"/><path d="M50 88V74l10-8 10 8v14Z" fill="#f0c9a0" stroke="#25294a" stroke-width="4" stroke-linejoin="round"/></svg><div><h3>Mi terreno en el mapa</h3><p>Deslinde, mejor lugar, sol y equipos.</p></div></a>
-</div>
-<details class="caja" id="terreno"><summary>Datos de tu zona<small id="zonat" role="status"></small></summary><p>Comuna, suelo, viento y nieve. Se escriben una vez: los proyectos nuevos parten con ellos y a los que ya tienes se los aplicas con un botón.</p><div id="fterreno"></div></details>
 <h2 class="tit"><i>3</i>Completar la casa</h2>
 <div class="utiles">
 <a class="tarjeta" href="./confort.html" data-k="conf"><svg viewBox="0 0 120 100" aria-hidden="true"><circle cx="60" cy="50" r="18" fill="#f2b84b" stroke="#25294a" stroke-width="5"/><path d="M60 12v10M60 78v10M22 50h10M88 50h10M33 23l7 7M80 70l7 7M87 23l-7 7M40 70l-7 7" stroke="#25294a" stroke-width="5" stroke-linecap="round"/></svg><div><h3>Clima y confort</h3><p>Aislación, humedad, ventilación y luz.</p><span class="sigue" hidden></span></div></a>

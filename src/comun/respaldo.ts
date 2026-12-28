@@ -1,10 +1,10 @@
 /** Copia única de todo lo guardado en el equipo: casas y sus versiones, terreno, clima, instalaciones, huerta, obra y precios. */
 import { graba, lee } from './util';
 export const CASAS: Record<string, string> = { casaA: 'Casa en A', casaC: 'Container', domo: 'Domo', cabana: 'Cabaña rectangular', tiny: 'Tiny house', arbol: 'Casa en el árbol', palafito: 'Palafito', troncos: 'Casa de troncos', yurta: 'Yurta', bodega: 'Bodega', escala: 'Escalera o terraza', muebles: 'Mueble o altillo' };
-export const OTROS: Record<string, string> = { terreno: 'Datos de tu zona', sitio: 'Mi terreno', confort: 'Clima y confort', instal: 'Agua, luz y estufa', huerta: 'Huerta, lluvia y gallinero', calor: 'Calefacción', obra: 'Organizar la obra', bitacora: 'Notas de la obra', gastos: 'Compras de la obra', cuidado: 'Cuidar la casa', elige: 'Qué casa me conviene', tengo: 'Lo que ya tengo', precios: 'Precios' };
+export const OTROS: Record<string, string> = { terreno: 'Mi terreno', clima: 'Clima del terreno', sitio: 'Deslinde y casas en el mapa', confort: 'Clima y confort', instal: 'Agua, luz y estufa', huerta: 'Huerta, lluvia y gallinero', calor: 'Calefacción', obra: 'Organizar la obra', bitacora: 'Notas de la obra', gastos: 'Compras de la obra', cuidado: 'Cuidar la casa', elige: 'Qué casa me conviene', tengo: 'Lo que ya tengo', precios: 'Precios' };
 export const APP = 'cabanas-todo', MAX = 2e7;
 export type Copia = Record<string, any>;
-export const CLAVES = [...Object.keys(CASAS).flatMap(k => [k, k + '-proy']), ...Object.keys(OTROS), 'actual', 'hogar'];
+export const CLAVES = [...Object.keys(CASAS).flatMap(k => [k, k + '-proy']), ...Object.keys(OTROS), 'actual', 'hogar', 'pasos'];
 const obj = (x: unknown): x is Record<string, any> => !!x && typeof x == 'object' && !Array.isArray(x);
 /** El archivo viene de afuera: sin signos que abran etiquetas o atributos, ni claves especiales. */
 function limpio(x: any, n = 0): any {

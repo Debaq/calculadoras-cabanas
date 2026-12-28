@@ -2,6 +2,7 @@
 import { clon, graba, lee } from '../comun/util';
 import { Fuente, calorDe, conFuente, esFuente, esPropia, fuenteDe, quema } from './fuente';
 import { terreno } from '../comun/terreno';
+import { elClima } from '../comun/clima';
 import { VENT } from '../confort/base';
 import { Casa, guardadas, manual } from '../confort/casas';
 import { termica } from '../confort/termica';
@@ -17,7 +18,9 @@ export const casaDe = (S: Est): Casa => S.casa == 'M' ? manual(S.man[0], S.man[1
 const puestaEn = (t: any, k: string): { c: [number, number]; az: number } | undefined => t?.listo ? [t, ...(Array.isArray(t.lote) ? t.lote : [])].find(u => u?.casa == k && Array.isArray(u.c)) : undefined;
 /** Rumbo del frente: Clima y confort si es la misma casa; si no, el de Mi terreno. */
 export function rumboDe(k: string): number { const t = puestaEn(lee('sitio'), k), c = k in G || k == 'M' ? termica(k, k == 'M' ? manual(8, 6, 2.5, [3, 3, 2, 1]) : G[k]).frente : null; return Math.round(c ?? (typeof t?.az == 'number' ? t.az : 0)) }
-export function sano(g: any): Est {
+/** Lo guardado, con el lugar y el clima de Mi terreno. */
+export function sano(g: any): Est { const o = sano0(g), c = elClima(o.clima); o.lugar = terreno()?.lugar || o.lugar; o.clima = c && { n: c.n, lat: c.lat, ano: c.ano, T: c.T, H: c.H }; return o }
+function sano0(g: any): Est {
   const o = clon(DEF); o.casa = Object.keys(G)[0] ?? 'M'; o.lugar = terreno()?.lugar ?? ''; const I = lee('instal'); if (I?.pers > 0) o.pers = Math.min(20, Math.round(I.pers)); if (!g || typeof g != 'object') { o.frente = rumboDe(o.casa); return o }
   if (g.casa == 'M' || G[g.casa]) o.casa = g.casa; o.frente = rumboDe(o.casa); for (const k in LIM) (o as any)[k] = nu(g[k], LIM[k], (o as any)[k]); for (const k of ENTERO) (o as any)[k] = Math.round((o as any)[k]); if (Array.isArray(g.man) && g.man.length == 3) o.man = g.man.map((x: unknown, i: number) => nu(x, [1.5, 40], DEF.man[i])); if (typeof g.lugar == 'string') o.lugar = g.lugar.slice(0, 80);
   if (Object.hasOwn(MASA, g.mat)) o.mat = g.mat; if (g.vid == 'simple') o.vid = 'simple'; if (g.sel == 'selec') o.sel = 'selec'; if (g.cub == 'poli') o.cub = 'poli'; if (Array.isArray(g.hace)) o.hace = [...new Set(g.hace.filter((x: unknown) => typeof x == 'string' && Object.hasOwn(NOM, x)))] as Sis[]; if (['trombe', 'agua', 'aire', 'inver', 'piso'].includes(g.sol)) o.sol = g.sol; if (['cohete', 'chica', 'rusa', 'campana', 'cocina', 'masa'].includes(g.est)) o.est = g.est;
