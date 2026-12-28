@@ -4,7 +4,7 @@ import './calor.css';
 import { $, $$, baja, esc, f, fp, graba, lee, num, suma, toast } from '../comun/util';
 import { linea, opciones } from '../comun/app';
 import { Item, ponPrecio, precio, relee } from '../comun/precios';
-import { sigue } from '../comun/actual';
+import { comparte, sigue } from '../comun/actual';
 import { busca } from '../huerta/clima';
 import { bajaSol } from './clima';
 import { CLAVE } from '../confort/casas';
@@ -12,7 +12,7 @@ import { DM, EST, Efe, LIM, MASA, MES, NMES, NOM, OTR, Res, SOL, Sis, Sol, TIE, 
 import { dentro, ENTERO, G, ambiente, casaDe, rumboDe, sano, tam } from './datos';
 import { corte } from './dibujos';
 import { FTE, FUENTES, ficha, materiales } from './fichas';
-let S = sano(lee('calor')), R: Res, bajando = false, imprime = false; { const k = sigue(S.casa, G); if (k != S.casa) { S.casa = k; S.frente = rumboDe(k) } }
+let S = sano(lee('calor')), R: Res, bajando = false, imprime = false; { const k = sigue(S.casa, G); if (k != S.casa) { S.casa = k; S.frente = rumboDe(k) } } const HO = comparte(() => S, 'pers', 'frente'); HO.trae();
 const RUM = ['norte', 'nororiente', 'oriente', 'suroriente', 'sur', 'surponiente', 'poniente', 'norponiente'], rumbo = (a: number) => RUM[Math.round(a / 45) % 8];
 const n0 = (k: string, t: string) => `<div class="campo"><label for="n-${k}">${t}</label><input id="n-${k}" type="number" inputmode="decimal" step="any" data-n="${k}" value="${(S as any)[k]}"></div>`, sel = (k: string, t: string, o: [string, string][]) => `<div class="campo ancho"><label for="s-${k}">${t}</label><select id="s-${k}" data-s="${k}">${opciones(o, (S as any)[k])}</select></div>`;
 function armaForm() {
@@ -43,6 +43,7 @@ let Mat: ReturnType<typeof materiales> = []; const todos = () => Mat.flatMap(g =
 function comprasHTML() { $('#lista').innerHTML = Mat.map(g => `<div class="grupo"><h3>${g.t}<span data-sub="${g.t}"></span></h3>${g.i.map(x => `<div class="item"><div>${x.nom}${x.det ? `<div class="det">${x.det}</div>` : ''}</div><div class="cant">${cant(x)}</div><div class="precio"><label for="p-${x.id}">Precio unitario</label><input id="p-${x.id}" type="number" inputmode="decimal" min="0" step="any" data-precio="${x.id}" placeholder="Precio" value="${precio(x, {}) || ''}"><output data-imp="${x.id}"></output></div></div>`).join('')}</div>`).join('') || '<p>Marca «Lo voy a hacer» en Sol, Estufas u Otros y aquí aparece su lista.</p>'; total() }
 const tot = () => Math.round(suma(todos(), x => x.c * precio(x, {})));
 /** Lo que la casa ya tiene anotado por calefacción, para notar si cambió. */
+addEventListener('input', () => HO.guarda());
 function enCasa() { const g = S.casa == 'M' ? null : lee(CLAVE[S.casa]), v = +g?.B?.cal || 0; $<HTMLButtonElement>('#pasa').hidden = !g?.S; $('#encasa').textContent = !g?.S ? 'Elige en Datos una casa guardada para sumarle este costo.' : !v ? '' : v == tot() ? `Sumado al presupuesto de ${G[S.casa].n}.` : `El presupuesto de ${G[S.casa].n} tiene $ ${fp(v)}. Pásalo otra vez para actualizarlo.` }
 function total() { for (const x of todos()) { const e = $(`[data-imp="${x.id}"]`), v = x.c * precio(x, {}); if (e) e.textContent = v ? `$ ${fp(v)}` : '' } for (const g of Mat) { const e = $(`[data-sub="${g.t}"]`), v = suma(g.i, x => x.c * precio(x, {})); if (e) e.textContent = v ? `$ ${fp(v)}` : '' } const n = todos().filter(x => !precio(x, {})).length; $('#total').textContent = `$ ${fp(suma(todos(), x => x.c * precio(x, {})))}`; $('#faltan').textContent = n ? `Total parcial, faltan ${n} precios` : 'Total'; enCasa() }
 
@@ -63,7 +64,7 @@ document.addEventListener('input', e => {
   else if (d.precio) { const x = todos().find(x => x.id == d.precio); if (x) { ponPrecio(x, parseFloat(t.value), {}); total() } }
 });
 document.addEventListener('change', e => {
-  const t = e.target as HTMLInputElement, d = t.dataset; if (d.s) { (S as any)[d.s] = t.value; if (d.s == 'casa') { S.frente = rumboDe(S.casa); armaForm(); $<HTMLSelectElement>('#s-casa').focus() } render() } else if (d.hace) { const h = d.hace as Sis; S.hace = t.checked ? [...S.hace.filter(x => x != h), h] : S.hace.filter(x => x != h); render(); $(`[data-hace=${h}]`)?.focus() } else if (d.n) t.value = String((S as any)[d.n]); else if (d.m) t.value = String(S.man[+d.m]);
+  const t = e.target as HTMLInputElement, d = t.dataset; if (d.s) { (S as any)[d.s] = t.value; if (d.s == 'casa') { S.frente = rumboDe(S.casa); HO.trae(); armaForm(); $<HTMLSelectElement>('#s-casa').focus() } render() } else if (d.hace) { const h = d.hace as Sis; S.hace = t.checked ? [...S.hace.filter(x => x != h), h] : S.hace.filter(x => x != h); render(); $(`[data-hace=${h}]`)?.focus() } else if (d.n) t.value = String((S as any)[d.n]); else if (d.m) t.value = String(S.man[+d.m]);
 });
 document.addEventListener('click', e => {
   const b = (e.target as Element).closest<HTMLElement>('button'); if (!b) return; const d = b.dataset; if (d.t) ve(d.t); else if (d.ir == 'tubos') { S.otr = 'tubos'; $<HTMLSelectElement>('#s-otr').value = 'tubos'; ve('otros') } else if (d.ir) { S.sol = d.ir as Sol; $<HTMLSelectElement>('#s-sol').value = S.sol; ve('solar') } else if (b.id == 'clima') clima(); else if (b.id == 'imprimir') print();

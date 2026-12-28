@@ -8,7 +8,7 @@ import { Item, ponPrecio, precio, relee } from '../comun/precios';
 import { TI } from '../confort/calculo';
 import { CLAVE, Casa, guardadas, guardadasV, manual } from '../confort/casas';
 import { ART, Art, DEF, EQ, Est, Inst, LIM, Obra, PERM, calcula, materiales } from './calculo';
-import { sigue } from '../comun/actual';
+import { comparte, sigue } from '../comun/actual';
 import { ajusta, estufa, instalDe, obraDe } from './guardado';
 
 /* ========== ESTADO ========== */
@@ -31,8 +31,9 @@ const por: Record<string, any> = g0?.por && typeof g0.por == 'object' && !Array.
 if (S.casa != 'M' && !casas[S.casa]) S.casa = Object.keys(casas)[0] ?? 'M'; const va = sigue(S.casa, casas); if (nuevo) S.casa = va;
 const casa = () => S.casa == 'M' ? manual(S.man[0], S.man[1], S.man[2], [3, 3, 2, 1]) : casas[S.casa]; K = casa();
 const obra = () => { const o = obraDe(S.casa, K); T0 = o.Te; return o };
+const HO = comparte(() => S, 'pers');
 /** Cambia de casa: guarda la anterior y trae lo de la nueva, o parte con sus personas y su calor. */
-function cambia(k: string, v: any = clon(suelta())) { por[S.casa] = v; const g = instalDe(k, { por }); S = sano(g ?? { ...S, pmas: 0, wmas: 0, dmas: 0, cfos: 'si', cene: 'si', amas: 0, qmas: 0, hmas: 0, cagu: 'si' }); S.casa = k; delete por[k]; K = casa(); if (!g) { ajusta(S, K); estufa(S, obra()) } }
+function cambia(k: string, v: any = clon(suelta())) { por[S.casa] = v; const g = instalDe(k, { por }); S = sano(g ?? { ...S, pmas: 0, wmas: 0, dmas: 0, cfos: 'si', cene: 'si', amas: 0, qmas: 0, hmas: 0, cagu: 'si' }); S.casa = k; delete por[k]; K = casa(); if (!g) { ajusta(S, K); estufa(S, obra()) } HO.trae() }
 const suelta = () => ({ ...S, m3: D.lena ? +D.m3.toFixed(1) : 0 });
 if (va != S.casa) { const { por: _, ...v } = g0; cambia(va, v) }
 
@@ -131,4 +132,4 @@ document.addEventListener('click', e => {
   else if (b.id == 'pasa') { const k = CLAVE[S.casa], g = lee(k); if (!g?.S) return; const v = Math.round(tot()); if (!v) { toast('Escribe algún precio primero'); return } toast(graba(k, { ...g, B: { ...g.B, ins: v } }) ? 'Costo pasado a la casa' : 'No se pudo guardar') }
 });
 addEventListener('beforeprint', () => { imprime = true; render(true) }); addEventListener('afterprint', () => { imprime = false; render() }); addEventListener('resize', () => render()); addEventListener('storage', e => { if (e.key == 'precios') { relee(); if (visible() == 'compras') comprasHTML() } });
-if (nuevo) { ajusta(S, K); estufa(S, obra()) } render(); armaForm(); if (matchMedia('(min-width:1000px)').matches) $('nav [data-t=agua]').click();
+if (nuevo) { ajusta(S, K); estufa(S, obra()) } HO.trae(); addEventListener('input', () => HO.guarda()); render(); armaForm(); if (matchMedia('(min-width:1000px)').matches) $('nav [data-t=agua]').click();

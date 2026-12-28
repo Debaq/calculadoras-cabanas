@@ -30,3 +30,13 @@ export function pendiente(k: string): Paso {
   const con = (g: any) => !!g && (g.casa == k || !!g.por && typeof g.por == 'object' && Object.hasOwn(g.por, k)), hecho: Record<string, () => boolean> = { lugar: () => !!lee('sitio')?.listo, confort: () => con(lee('confort')), instalaciones: () => con(lee('instal')), obra: () => con(lee('obra')) };
   const l = etapas(k).flatMap(e => e.l); return l.find(x => hecho[x.p] && !hecho[x.p]()) ?? l.find(x => x.p == 'modo-obra')!;
 }
+/** Lo que vale para toda la casa y se escribe una vez: personas que viven y rumbo del frente. */
+type Hogar = { pers?: number; frente?: number };
+const HOGAR: Record<keyof Hogar, [number, number]> = { pers: [1, 20], frente: [0, 359] };
+export function hogar(k: string): Hogar { const g = lee('hogar'), h = g && typeof g == 'object' && Object.hasOwn(g, k) ? g[k] : null, o: Hogar = {}; for (const c of Object.keys(HOGAR) as (keyof Hogar)[]) { const v = h?.[c], [a, b] = HOGAR[c]; if (typeof v == 'number' && v >= a && v <= b) o[c] = Math.round(v) } return o }
+export const ponHogar = (k: string, x: Hogar) => { const g = lee('hogar'); return graba('hogar', { ...(g && typeof g == 'object' ? g : {}), [k]: { ...hogar(k), ...x } }) };
+/** Une esos campos del estado de una página con los de la casa. `trae` al abrir o cambiar de casa; `guarda` al guardar: solo pasa lo que la persona cambió. */
+export function comparte(S: () => any, ...ks: (keyof Hogar)[]) {
+  let casa = '', a: Hogar = {}; const foto = () => { const s = S(); casa = s.casa; a = Object.fromEntries(ks.map(k => [k, s[k]])) };
+  return { trae() { const s = S(), h = hogar(s.casa); for (const k of ks) if (h[k] !== undefined) s[k] = h[k]; foto() }, guarda() { const s = S(); if (s.casa == casa) { const c = Object.fromEntries(ks.filter(k => s[k] !== a[k]).map(k => [k, s[k]])); if (Object.keys(c).length) ponHogar(casa, c) } foto() } };
+}

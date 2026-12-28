@@ -8,7 +8,7 @@ if (h1) h1.append(sub);
 men.type = 'button'; men.className = 'etapas'; men.textContent = 'Etapas'; men.setAttribute('aria-haspopup', 'dialog'); cab.append(men);
 dia.className = 'etd'; dia.setAttribute('aria-label', 'Etapas del proyecto'); document.body.append(dia);
 men.onclick = () => {
-  const k = actual(); dia.innerHTML = `<div class="etcab"><div><small>Casa actual</small><b>${k ? esc(nombre(k)) : 'Todavía no eliges'}</b></div><button type="button" class="boton">Cerrar</button></div>${etapas(k).map((e, i) => `<h2>${i + 1}. ${e.n}</h2><ul>${e.l.map(x => `<li><a href="${ruta(x.p, k)}"${x.p == aca && (!letra || letra == k?.[0]) ? ' aria-current="page"' : ''}>${x.n}${x.op ? '<small>Opcional</small>' : ''}</a></li>`).join('')}</ul>`).join('')}<a class="boton" href="./">Inicio</a>`;
+  const k = actual(); dia.innerHTML = `<div class="etcab"><div><small>Casa actual</small><b>${k ? esc(nombre(k)) : 'Todavía no eliges'}</b></div><button type="button" class="boton">Cerrar</button></div><a class="boton res" href="./resumen.html"${pag == 'resumen' ? ' aria-current="page"' : ''}>Resumen y presupuesto</a>${etapas(k).map((e, i) => `<h2>${i + 1}. ${e.n}</h2><ul>${e.l.map(x => `<li><a href="${ruta(x.p, k)}"${x.p == aca && (!letra || letra == k?.[0]) ? ' aria-current="page"' : ''}>${x.n}${x.op ? '<small>Opcional</small>' : ''}</a></li>`).join('')}</ul>`).join('')}<a class="boton" href="./">Inicio</a>`;
   dia.querySelector('button')!.onclick = () => dia.close(); dia.showModal();
 };
 dia.onclick = e => { if (e.target == dia) dia.close() };

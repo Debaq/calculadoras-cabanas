@@ -25,6 +25,7 @@ La app enseña cómo se construye. Cada cifra dice su origen y cada persona ve s
 - Calendario de la huerta por zona, con la temperatura y las heladas de cada lugar.
 - Giro de la planta y resistencia de las uniones que llevan el empuje.
 - Accesibilidad: teclado, nombres de los dibujos y contraste, revisados en cada página.
+- Flujo en cuatro etapas con una casa actual en toda la app, y resumen del proyecto con avance, presupuesto y pendientes.
 - Respaldo único, uso sin internet y actualización automática.
 
 ## 3. Cálculo: límites conocidos

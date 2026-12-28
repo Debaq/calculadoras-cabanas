@@ -10,7 +10,7 @@ import { ponTerreno, terreno } from '../comun/terreno';
 import { radiacion, sol } from '../confort/calculo';
 import { CLAVE, guardadas } from '../confort/casas';
 import { cambiaConf } from '../confort/guardado';
-import { ponActual, sigue as laActual } from '../comun/actual';
+import { ponActual, ponHogar, sigue as laActual } from '../comun/actual';
 import { DEF, Est, calcula } from '../instal/calculo';
 import { ajusta, estufa, instalDe, obraDe } from '../instal/guardado';
 import { AUTO, LUZ, Luz, aparta, equiposDe, grupoEq, ordena, reune, PAREO, V3, Caida, DIA, TAM, Eq, Equipos, Lugar, MES, Malla, P, Puesta, Tapa, aBorde, aLocal, acerca, aMapa, alSol, altura, area, buscar, caida, cerco, conCasas, deCaida, dentro, dist, ejes, entra, entreCasas, esquinas, gradiente, horasSol, horizonte, inclinacion, invierno, delante, manchas, mejorFrente, parea, pegadas, sigue, sombraLado, perimetro, revisa, separacion, separados, solCasa, ubica } from './calculo';
@@ -273,7 +273,7 @@ function instalTodas(i: any) {
   for (const j of [...us.keys()].filter(j => j != S.act).concat(S.act)) { const u = us[j]; if (!u.c || esBod(u)) continue; const mio = instalDe(u.casa, i), g = { man: [8, 6, 2.5], ...(mio ?? arriba), ...baseDe(u), casa: u.casa } as any; if (u.casa == 'M') g.man = u.man; if (!mio) { ajusta(g, kDe(u)); estufa(g, obraDe(u.casa, kDe(u))); delete g.m3 } delete g.por; r[u.casa] = { ...g, ...paraInstal(j) } }
   const p = esBod(S) ? us.find(u => u.c && !esBod(u))?.casa : S.casa; if (!p) return i; const { [p]: mia, ...resto } = r; return { ...mia, por: resto };
 }
-function pasaTodo() { const c = lee('confort'), i = lee('instal'); pasaCasa(); ponTerreno({ lat: S.lat }); const kk = guardadas()[S.casa]; if (c?.el && !esBod(S)) graba('confort', { ...(kk ? cambiaConf(c, S.casa, kk) : c), lat: S.lat, frente: S.az }); if (!esBod(S)) ponActual(S.casa); const it = instalTodas(i); if (it) graba('instal', it); toast('Datos pasados a tus calculadoras') }
+function pasaTodo() { const c = lee('confort'), i = lee('instal'); pasaCasa(); ponTerreno({ lat: S.lat }); const kk = guardadas()[S.casa]; if (c?.el && !esBod(S)) graba('confort', { ...(kk ? cambiaConf(c, S.casa, kk) : c), lat: S.lat, frente: S.az }); if (!esBod(S)) { ponActual(S.casa); ponHogar(S.casa, { frente: S.az }) } const it = instalTodas(i); if (it) graba('instal', it); toast('Datos pasados a tus calculadoras') }
 
 function render() {
   cuenta(); const v = visible(); if (v == 'medidas') { terrenoHTML(); cercoHTML() } if (v == 'casa') casaHTML(); if (v == 'sol') solHTML(); if (v == 'equipos') equiposHTML(); if (v == 'final') finalHTML(); pintaDes(); pintaOps(); pintaCasa(); pintaEq(); guarda();

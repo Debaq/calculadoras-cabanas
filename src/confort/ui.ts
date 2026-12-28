@@ -6,7 +6,7 @@ import { LUGARES, Orient, ZONAS, Zona, clima, maxVent } from './norma';
 import { BASE, capasDe, VENT, c, perdidas } from './base';
 import { Casa, guardadas, manual } from './casas';
 import { cambiaConf } from './guardado';
-import { sigue } from '../comun/actual';
+import { comparte, sigue } from '../comun/actual';
 import { ponTerreno, terreno } from '../comun/terreno';
 import { zonaSismica } from '../comun/sismo';
 
@@ -21,6 +21,7 @@ if (!S.casa || S.casa != 'M' && !casas[S.casa]) { S.casa = Object.keys(casas)[0]
 if (nuevo) { const t = terreno()?.lugar, l = LUGARES.find(x => clave(x) == t) ?? LUGARES.find(x => x.comuna == 'Villarrica'); if (l) { S.lugar = clave(l); S.zona = l.zona; S.lat = l.lat } }
 const casa = (): Casa => S.casa == 'M' ? manual(S.man[0], S.man[1], S.man[2], S.man.slice(3)) : casas[S.casa];
 if (nuevo) { const k = casa(); S.dorm = k.dorm; S.banos = Math.max(1, k.banos) }
+const HO = comparte(() => S, 'pers', 'frente'); HO.trae();
 
 /* ========== CÁLCULO ========== */
 const RUM = ['norte', 'nororiente', 'oriente', 'suroriente', 'sur', 'surponiente', 'poniente', 'norponiente'], rumbo = (a: number) => RUM[Math.round(((a % 360) + 360) % 360 / 45) % 8], NEL: Record<TipoE, string> = { muro: 'Muros', techo: 'Techo', piso: 'Piso' };
@@ -125,7 +126,7 @@ function normaHTML() { $('#normac').innerHTML = `<p>${S.lugar ? esc(S.lugar) + '
 const visible = () => $$('.der .panel').find(p => p.classList.contains('activo'))?.id;
 function render(todo = false) {
   D = calcula(); resumen(); const v = visible(); if (v == 'capas' || todo) capasHTML(); if (v == 'sol' || todo) solHTML(); if (v == 'aire' || todo) aireHTML(); if (v == 'norma' || todo) normaHTML();
-  try { localStorage.setItem('confort', JSON.stringify(S)) } catch { /* sin almacenamiento */ }
+  HO.guarda(); try { localStorage.setItem('confort', JSON.stringify(S)) } catch { /* sin almacenamiento */ }
 }
 document.addEventListener('input', e => {
   const t = e.target as HTMLInputElement, d = t.dataset, n = parseFloat(t.value.replace(',', '.'));
@@ -137,7 +138,7 @@ let tk = 0;
 document.addEventListener('change', e => {
   const t = e.target as HTMLSelectElement & HTMLInputElement, d = t.dataset;
   if (d.n && d.n != 'frac') { const n = d.n; t.value = String(n.startsWith('man') ? S.man[+n.slice(3)] : (S as unknown as Record<string, number>)[n]) }
-  if (d.s) { const k = d.s; if (k == 'est') { S.el[el].est = t.value; S.el[el].frac = EST[t.value].frac; if (t.value != 'no' && !S.el[el].capas.some(x => x.x)) { const p = principal(S.el[el]); if (p >= 0) S.el[el].capas[p].x = true } } else if (k == 'casa') { S = cambiaConf(S, t.value, t.value == 'M' ? manual(S.man[0], S.man[1], S.man[2], S.man.slice(3)) : casas[t.value]); armaForm() } else Object.assign(S, { [k]: k == 'ropa' || k == 'gas' ? +t.value : t.value }); if (k == 'zona') { S.lugar = ''; $<HTMLInputElement>('#lugar').value = '' } render() }
+  if (d.s) { const k = d.s; if (k == 'est') { S.el[el].est = t.value; S.el[el].frac = EST[t.value].frac; if (t.value != 'no' && !S.el[el].capas.some(x => x.x)) { const p = principal(S.el[el]); if (p >= 0) S.el[el].capas[p].x = true } } else if (k == 'casa') { S = cambiaConf(S, t.value, t.value == 'M' ? manual(S.man[0], S.man[1], S.man[2], S.man.slice(3)) : casas[t.value]); HO.trae(); armaForm() } else Object.assign(S, { [k]: k == 'ropa' || k == 'gas' ? +t.value : t.value }); if (k == 'zona') { S.lugar = ''; $<HTMLInputElement>('#lugar').value = '' } render() }
   else if (d.cm) { const x = S.el[el].capas[+d.cm]; x.m = t.value; x.e = MATS[t.value].e; render() } else if (d.cx) { S.el[el].capas[+d.cx].x = t.checked; render() }
 });
 document.addEventListener('click', e => {

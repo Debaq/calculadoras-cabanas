@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Resumen del proyecto: avance, presupuesto y pendientes</title>
+<meta name="description" content="Avance por etapas, presupuesto completo y lo que falta de tu casa, en una sola página.">
+<meta name="theme-color" content="#25294a">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icono-180.png">
+</head>
+<body class="confort proyecto">
+<header>
+  <a class="volver" href="./" aria-label="Todas las calculadoras">‹</a>
+  <svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true"><path d="M6 3h22v26H6z" fill="none" stroke="#c9d3ee" stroke-width="2.6" stroke-linejoin="round"/><path d="m10 11 2 2 4-4M10 20l2 2 4-4M20 12h4M20 21h4" fill="none" stroke="#f0b27a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h1>Resumen</h1>
+</header>
+<section class="panel activo" id="medidas">
+  <details open><summary>Casa <small id="casares"></small></summary><div class="cuerpo" id="fcasa"></div></details>
+  <div class="resumen" id="resumen"></div>
+  <div id="avancec"></div>
+</section>
+<nav role="tablist" aria-label="Secciones"><button role="tab" data-t="medidas" aria-selected="true">Avance</button><button role="tab" data-t="presu" aria-selected="false">Presupuesto</button><button role="tab" data-t="falta" aria-selected="false">Pendientes</button></nav>
+<div class="der">
+  <section class="panel" id="presu"><h2>Presupuesto</h2><div id="presuc"></div></section>
+  <section class="panel" id="falta"><h2>Pendientes</h2><div id="faltac"></div></section>
+</div>
+<div id="toast" role="status"></div>
+<script type="module" src="/src/resumen/ui.ts"></script>
+</body>
+</html>
