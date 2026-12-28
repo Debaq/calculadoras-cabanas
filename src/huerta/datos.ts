@@ -2,7 +2,7 @@
 import { clon, lee, suma } from '../comun/util';
 import { terreno } from '../comun/terreno';
 import { CLAVE, Casa as CasaG, guardadas, manual } from '../confort/casas';
-import { instalDe } from '../instal/guardado';
+import { lenaDe } from '../calor/datos';
 import { CUL, Casa, Clima, DEF, Est, LIM, MOD, Mod, TECHO, calcula } from './calculo';
 import { ZONA, porLat } from './siembra';
 export const G = guardadas();
@@ -14,10 +14,10 @@ export function sano(g: any): Est {
   for (const k in LIM) (o as any)[k] = nu(g[k], LIM[k], (o as any)[k]); o.pers = Math.round(o.pers); o.gal = Math.round(o.gal); o.frut = Math.round(o.frut); if (g.casa == 'M' || G[g.casa]) o.casa = g.casa; if (Array.isArray(g.man) && g.man.length == 3) o.man = g.man.map((x: unknown, i: number) => nu(x, [1.5, 40], DEF.man[i])); if (typeof g.lugar == 'string') o.lugar = g.lugar.slice(0, 80); if (Object.hasOwn(ZONA, g.zona)) o.zona = g.zona; if (g.techo in TECHO) o.techo = g.techo; if (g.cub == 'alv') o.cub = 'alv'; if (g.par == 'quila') o.par = 'quila';
   if (Array.isArray(g.cul)) o.cul = g.cul.filter((x: unknown) => typeof x == 'string' && x in CUL); for (const k in MOD) if (typeof g.hace?.[k] == 'boolean') o.hace[k as Mod] = g.hace[k]; if (esClima(g.clima)) o.clima = { ...g.clima, tm: tmSano(g.clima.tm), n: String(g.clima.n ?? '').slice(0, 80) }; return o;
 }
-/** Techo que junta agua, visto desde arriba, y leña al año de Agua, luz y estufa. */
+/** Techo que junta agua, visto desde arriba, y leña al año según Calefacción. */
 export function casaDe(S: Est): Casa {
   const K: CasaG = S.casa == 'M' ? manual(S.man[0], S.man[1], S.man[2], [3, 3, 2, 1]) : G[S.casa], s = S.casa == 'M' ? null : lee(CLAVE[S.casa])?.S, cub = s?.cub, a = suma(K.sup.filter(x => x.inc < 85), x => x.area * Math.cos(x.inc * Math.PI / 180));
-  const I = instalDe(S.casa), lena = typeof I?.m3 == 'number' ? Math.max(0, I.m3) : 8;
+  const lena = lenaDe(S.casa, K) ?? 8;
   return { n: K.n, aTecho: Math.round(a), techo: cub == 'paja' ? 'paja' : cub == 'teja' || cub == 'madera' || cub == 'asfalto' ? 'teja' : 'liso', lena };
 }
 /** Huerta guardada y resuelta, o nada si nunca se abrió. */

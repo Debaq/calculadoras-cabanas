@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { DEF, Est, Obra, PERM, cableTur, calcula, circuito, eolica, hidro, materiales, qmp, roce, vel } from '../src/instal/calculo';
-const K: Obra = { piso: 36, alto: 4, dorm: 1, banos: 1, inc: 35, redondo: false, calor: 3200, lat: -39.3 }, c = (o: Partial<Est> = {}, k: Partial<Obra> = {}) => calcula({ ...structuredClone(DEF), ...o }, { ...K, ...k });
+const K: Obra = { piso: 36, alto: 4, dorm: 1, banos: 1, inc: 35, redondo: false, calor: 3200, ano: 5000, lat: -39.3 }, c = (o: Partial<Est> = {}, k: Partial<Obra> = {}) => calcula({ ...structuredClone(DEF), ...o }, { ...K, ...k });
 it('gasto máximo probable del RIDAA', () => { expect(qmp(100)).toBeCloseTo(41.55, 1); expect(qmp(0)).toBe(0); const D = c(); expect(D.QI).toBe(10 + 8 + 10 + 12 + 15 + 20); expect(D.ueh).toBe(3 + 1 + 2 + 3 + 3) });
 it('velocidad y roce a mano', () => { expect(vel(30, 20.4)).toBeCloseTo(.0005 / (Math.PI * .0102 ** 2), 6); expect(roce(30, 20.4)).toBeCloseTo(.1319, 2) });
 it('tubos: respetan velocidad y presión, o avisan', () => { for (const ab of ['red', 'bomba', 'altura']) for (const lext of [5, 60, 300]) for (const pres of [8, 14, 30]) { const D = c({ ab, lext, pres, cae: pres }); expect(vel(D.Q, D.dExt[1])).toBeLessThanOrEqual(2.5); expect(vel(D.Q, D.dInt[1])).toBeLessThanOrEqual(2); expect(D.final >= D.min - 1e-9 || D.av.some(a => /presión/.test(a.t))).toBe(true) } });

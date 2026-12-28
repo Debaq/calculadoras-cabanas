@@ -88,10 +88,14 @@ export function noCabe(s: Sis, K: Pick<Casa, 'tipo' | 'apoyo'>): string {
 export interface Dim { [k: string]: number }
 export interface Res { B: Base; b: Mes[]; bS: Mes[]; muro: Muro | null; ale: ReturnType<typeof alero>; sm: number[]; ef: Record<Efe, Efecto>; efV: Efecto; aho: Record<Efe, { ano: number; peor: number }>; ahoV: { ano: number; peor: number }; peor: number; kWp: number; kWm: number; dim: Record<Sis, Dim>; sis: Sis[]; c: Clima; A: Amb }
 export const PCI = 4, REN = .7, PPEL = 4.8, RPEL = .87;
+/** Calor útil: gas licuado, 12,8 kWh/kg con 80 % de rendimiento (supuesto); parafina, 5,5 kW con 0,622 L/h según la ficha de una Toyotomi FF-55. */
+export const UGAS = 12.8 * .8, UPAR = 5.5 / .622;
+/** Leña seca apilada, kg por m³. */
+export const APILA = 450;
 /** kg de leña seca al 20 % para entregar esos kWh. */
 export const lena = (kwh: number) => kwh / (PCI * REN);
 /** Lo que gasta cada fuente para entregar esos kWh. */
-export const gasto = (f: Fuente, kwh: number): [number, string] => quema(f) ? [lena(kwh), 'kg de leña seca'] : f == 'pellet' ? [kwh / (PPEL * RPEL), 'kg de pellet'] : f == 'bomba' || f == 'geo' ? [kwh / SPF[f], 'kWh de electricidad'] : [kwh, 'kWh que faltan'];
+export const gasto = (f: Fuente, kwh: number): [number, string] => quema(f) ? [lena(kwh), 'kg de leña seca'] : f == 'pellet' ? [kwh / (PPEL * RPEL), 'kg de pellet'] : f == 'gas' ? [kwh / UGAS, 'kg de gas'] : f == 'paraf' ? [kwh / UPAR, 'L de parafina'] : f == 'elec' ? [kwh, 'kWh de electricidad'] : f == 'bomba' || f == 'geo' ? [kwh / SPF[f], 'kWh de electricidad'] : [kwh, 'kWh que faltan'];
 const espejo = (c: Clima): Clima => ({ ...c, T: c.T.map((_, i) => c.T[(i + 6) % 12]), H: c.H.map((_, i) => c.H[(i + 6) % 12]) });
 
 export function calcula(S: Est, A: Amb): Res {

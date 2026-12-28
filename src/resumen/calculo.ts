@@ -16,6 +16,8 @@ import { materiales as matC } from '../calor/fichas';
 import { Plan, programa } from '../obra/calculo';
 import { refe } from '../elige/precios';
 import { refeIn } from '../instal/precios';
+import { refeCa } from '../calor/precios';
+import { refeHu } from '../huerta/precios';
 import { Precio, lista } from './precios';
 import { FUE, calorDe, fuenteDe } from '../calor/fuente';
 import { calor, extras, huerta, obras, sana } from '../obra/datos';
@@ -34,9 +36,9 @@ export function reune(k: string): Resumen | null {
   const mI = I?.art ? prueba(() => { const o = obraDe(k, casa); return matI(I, o, calculaI(I, o)) }) : null, mH = !bod && H?.casa == k ? prueba(() => { const s = sanoHu(H); return matH(s, calculaH(s, casaHu(s))) }) : null, mC = C ? prueba(() => { const s = sanoCa(C); return s.hace.length ? matC(s, calculaC(s, ambiente(s))) : null }) : null;
   const so = sana(O), dat = O?.casa == k ? prueba(() => obras()[k]) : null, obra = dat ? prueba(() => programa(so, { ...dat, ...extras(so, huerta(), calor(k)) })) : null;
   const partes = [parte('ins', 'Agua, luz y estufa', 'instalaciones', mI, B), parte('cal', 'Calefacción', 'calefaccion', mC, B), parte('hue', 'Huerta, lluvia y gallinero', 'huerta', mH, B), obra && so.valor > 0 ? { k: 'mo', n: 'Mano de obra', p: 'obra', v: Math.round(obra.costo), puesto: Math.round(T.mo), sin: 0, tot: 0 } as Parte : null].filter(x => !!x);
-  const pesos = B.mon.trim() == '$', nada = () => null, pre = lista([{ de: 'Casa', mat: a.mat, precio: x => precio(x, P), refe: pesos ? refe : nada }, ...([['Agua, luz y estufa', mI, refeIn], ['Calefacción', mC, nada], ['Huerta', mH, nada]] as [string, Grupo[] | null, typeof refeIn][]).filter(x => x[1]).map(([de, m, rf]) => ({ de, mat: m!, precio: (x: Item) => precio(x, {}), refe: pesos ? rf : nada }))]);
+  const pesos = B.mon.trim() == '$', nada = () => null, pre = lista([{ de: 'Casa', mat: a.mat, precio: x => precio(x, P), refe: pesos ? refe : nada }, ...([['Agua, luz y estufa', mI, refeIn], ['Calefacción', mC, refeCa], ['Huerta', mH, refeHu]] as [string, Grupo[] | null, typeof refeIn][]).filter(x => x[1]).map(([de, m, rf]) => ({ de, mat: m!, precio: (x: Item) => precio(x, {}), refe: pesos ? rf : nada }))]);
   // un monto escrito a mano en la casa vale más que la referencia
-  const vI = mI && pesos && !(B.ins > 0 && partes.some(p => p.k == 'ins' && !p.v)) ? Math.round(suma(it(mI), x => x.c * (precio(x, {}) || refeIn(x)?.p || 0))) : 0, pE = partes.map(p => p.k == 'ins' && vI ? { ...p, v: vI } : p);
+  const RF: Partial<Record<Ext, [Grupo[] | null, typeof refeIn]>> = { ins: [mI, refeIn], cal: [mC, refeCa], hue: [mH, refeHu] }, pE = partes.map(p => { const [m, rf] = RF[p.k] ?? [null, nada]; return !m || !pesos || B[p.k] > 0 && !p.v ? p : { ...p, v: Math.round(suma(it(m), x => x.c * (precio(x, {}) || rf(x)?.p || 0))) } });
   const esti = pesos && (l.some(x => !precio(x, P) && refe(x)) || pE.some((p, i) => p.v != partes[i].v)) ? costos(a.mat, area, alDia(B, { partes: pE } as Resumen) as Costos, x => precio(x, P) || refe(x)?.p || 0).total : null;
   const sit = lee('sitio'), en = !!sit?.listo && [sit, ...(Array.isArray(sit.lote) ? sit.lote : [])].some((u: any) => u?.casa == k && Array.isArray(u.c)), con = (x: any) => !!x, hechas = obra ? obra.T.filter(t => so.hecho.includes(t.id)).length : 0;
   const est: Record<string, [boolean, string]> = { casa: [!a.mal, a.mal ? `${a.mal} ${a.mal == 1 ? 'aviso' : 'avisos'} por corregir` : 'Sin avisos de resistencia'], lugar: [en, en ? 'Casa puesta en el terreno' : sit?.listo ? 'Falta poner la casa en el terreno' : 'Falta marcar el deslinde'], confort: [con(confDe(lee('confort'), k)), ''], calefaccion: [!!fu, fu ? FUE[fu] : 'Falta elegir con qué calentarla'], instalaciones: [!!mI, ''], huerta: [!!mH, ''], obra: [!!obra, ''], 'modo-obra': [!!obra && hechas == obra.T.length, obra ? `${hechas} de ${obra.T.length} etapas terminadas` : ''], mantencion: [!!lee('cuidado')?.hecho?.[k] && Object.keys(lee('cuidado').hecho[k]).length > 0, ''] };

@@ -1,10 +1,12 @@
 /** Con qué se calienta cada casa: una sola decisión para toda la app. Se guarda en `calor`, casa por casa. Sin DOM. */
 import { lee } from '../comun/util';
-export type Fuente = 'lena' | 'pellet' | 'cohete' | 'rusa' | 'campana' | 'cocina' | 'bomba' | 'geo' | 'no';
-export const FUE: Record<Fuente, string> = { lena: 'Estufa a leña de fierro', pellet: 'Estufa a pellet', cohete: 'Estufa cohete con banco', rusa: 'Estufa rusa', campana: 'Estufa de campana', cocina: 'Cocina a leña con muro caliente', bomba: 'Bomba de calor con aire', geo: 'Bomba de calor con el suelo', no: 'Sin calefacción' };
-/** Las que se construyen o compran en Calefacción. Las de fierro y pellet, con su cañón, van en Agua, luz y estufa. */
+export type Fuente = 'lena' | 'pellet' | 'gas' | 'paraf' | 'elec' | 'cohete' | 'rusa' | 'campana' | 'cocina' | 'bomba' | 'geo' | 'no';
+export const FUE: Record<Fuente, string> = { lena: 'Estufa a leña de fierro', pellet: 'Estufa a pellet', gas: 'Calefactor a gas con salida afuera', paraf: 'Estufa a parafina con salida afuera', elec: 'Calefactores eléctricos', cohete: 'Estufa cohete con banco', rusa: 'Estufa rusa', campana: 'Estufa de campana', cocina: 'Cocina a leña con muro caliente', bomba: 'Bomba de calor con aire', geo: 'Bomba de calor con el suelo', no: 'Sin calefacción' };
+/** Las que se construyen o compran en Calefacción. Las demás van en Agua, luz y estufa. */
 export const PROPIAS = ['cohete', 'rusa', 'campana', 'cocina', 'bomba', 'geo'] as const;
 export const esPropia = (f: unknown): f is typeof PROPIAS[number] => (PROPIAS as readonly unknown[]).includes(f);
+/** Las que se compran en Agua, luz y estufa. */
+export const deInstal = (f: unknown) => esFuente(f) && f != 'no' && !esPropia(f);
 export const esFuente = (f: unknown): f is Fuente => typeof f == 'string' && Object.hasOwn(FUE, f);
 export const quema = (f: string) => ['lena', 'cohete', 'rusa', 'campana', 'cocina'].includes(f);
 const obj = (g: any) => !!g && typeof g == 'object' && !Array.isArray(g);

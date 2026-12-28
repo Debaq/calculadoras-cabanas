@@ -75,7 +75,7 @@ function dueno(g: string, propio: boolean) {
 const may = (t: string) => t[0].toUpperCase() + t.slice(1), torre = () => ({ ...DEF, ...(lee('instal') ?? {}) }).hv as number;
 /** Lo de Agua, luz y estufa para una casa: lo que ya guardó o, si hay varias, lo de partida con sus dormitorios y baños. */
 function baseDe(u: Uni): Est { const g = lee('instal'), mio = instalDe(u.casa, g), I = { ...clon(DEF), ...(mio ?? g ?? {}) } as Est; I.art = { ...DEF.art, ...I.art }; I.eq = { ...DEF.eq, ...I.eq }; if (!mio && varias()) ajusta(I, kDe(u)); return I }
-const calc = (I: Est, u: Uni) => { const k = kDe(u); return calcula(I, { piso: k.piso, alto: k.alto, dorm: k.dorm, banos: k.banos, inc: 20, redondo: k.redonda, calor: 3000, lat: S.lat }) };
+const calc = (I: Est, u: Uni) => { const k = kDe(u); return calcula(I, { piso: k.piso, alto: k.alto, dorm: k.dorm, banos: k.banos, inc: 20, redondo: k.redonda, calor: 3000, ano: 0, lat: S.lat }) };
 const lejosM = (p: P, c: P) => Math.max(1, Math.round(Math.hypot(dist(p, c), altura(S.malla!, p) - altura(S.malla!, c))));
 /** Quién compra lo que comparte la casa `j` con las `v`: la de número menor. Las que usan el mismo proyecto cuentan como una. */
 const paga = (j: number, v: number[]) => { const us = unis(), i = Math.min(j, ...v); return us[i].casa == us[j].casa ? j : i };
@@ -271,7 +271,7 @@ const repetidas = () => new Set(S.lote.map(u => u.casa)).size < S.lote.length;
 /** Agua, luz y estufa de cada casa puesta: arriba la elegida y las demás en `por`. */
 function instalTodas(i: any) {
   const { por, ...arriba } = i ?? {}, us = unis(), r: Record<string, any> = { ...(por ?? {}), ...(i?.casa ? { [i.casa]: arriba } : {}) };
-  for (const j of [...us.keys()].filter(j => j != S.act).concat(S.act)) { const u = us[j]; if (!u.c || esBod(u)) continue; const mio = instalDe(u.casa, i), g = { man: [8, 6, 2.5], ...(mio ?? arriba), ...baseDe(u), casa: u.casa } as any; if (u.casa == 'M') g.man = u.man; if (!mio) { ajusta(g, kDe(u)); estufa(g, obraDe(u.casa, kDe(u))); delete g.m3 } delete g.por; r[u.casa] = { ...g, ...paraInstal(j) } }
+  for (const j of [...us.keys()].filter(j => j != S.act).concat(S.act)) { const u = us[j]; if (!u.c || esBod(u)) continue; const mio = instalDe(u.casa, i), g = { man: [8, 6, 2.5], ...(mio ?? arriba), ...baseDe(u), casa: u.casa } as any; if (u.casa == 'M') g.man = u.man; if (!mio) { ajusta(g, kDe(u)); estufa(g, obraDe(u.casa, kDe(u))); } delete g.por; r[u.casa] = { ...g, ...paraInstal(j) } }
   const p = esBod(S) ? us.find(u => u.c && !esBod(u))?.casa : S.casa; if (!p) return i; const { [p]: mia, ...resto } = r; return { ...mia, por: resto };
 }
 function pasaTodo() { const c = lee('confort'), i = lee('instal'); pasaCasa(); ponTerreno({ lat: S.lat }); const kk = guardadas()[S.casa]; if (c?.el && !esBod(S)) graba('confort', { ...(kk ? cambiaConf(c, S.casa, kk) : c), lat: S.lat, frente: S.az }); if (!esBod(S)) { ponActual(S.casa); ponHogar(S.casa, { frente: S.az }) } const it = instalTodas(i); if (it) graba('instal', it); toast('Datos pasados a tus calculadoras') }
