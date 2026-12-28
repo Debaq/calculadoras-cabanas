@@ -128,6 +128,8 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 - Al fijar el punto se piden comuna (Nominatim; si falla, Photon) y clima con altura, con el punto redondeado a 0,01°. En comunas con franjas, la zona térmica sale de la altura y la longitud. A menos de 2 km no se baja de nuevo. Sin internet basta escribir la comuna.
 - Cambiar una carga la actualiza en las casas guardadas que seguían al terreno; la puesta a mano en una casa se conserva.
 - Viento, nieve y suelo no salen del mapa: se escriben.
+- Medidas: metros locales en el elipsoide WGS84 (`src/lugar/exacto.ts`, `v: 2` en la clave `sitio`; lo anterior se ajusta al abrir). UTM por serie de Krüger, con ida y vuelta bajo 1 mm. Los largos son en el suelo: en UTM cambian hasta 0,1 % según la distancia al centro del huso.
+- `src/lugar/medidas.ts`: cotas, medir, GPS promediado y punto exacto por coordenadas, medida y rumbo, dos medidas o pasos de 1 cm a 10 m. Una cota queda atada a la esquina, lado, casa o equipo que mide. `src/lugar/plano.ts`: plano de ubicación. Pruebas: `test/exacto.test.ts` y `node test/cotas.mjs URL carpeta [ancho]`.
 
 - `src/lugar`: `calculo.ts` (sin DOM), `alturas.ts` (mapa de alturas), `casa.ts` (trae la casa guardada), `vista.ts` (3D) y `ui.ts`. Pruebas: `test/lugar.test.ts` y `node test/lugar.mjs URL carpeta`, que necesita internet.
 - Buscador: `src/lugar/buscador.ts`. Photon (OpenStreetMap), con el centro del mapa redondeado a 0,1°; si falla, Open-Meteo. También acepta coordenadas.

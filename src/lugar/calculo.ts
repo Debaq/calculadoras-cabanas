@@ -1,5 +1,6 @@
 /** Terreno: deslinde, alturas, horizonte, sol y dónde conviene construir. Sin DOM.
  *  Metros locales: x al este, y al norte, desde el origen del sitio. Rumbos en grados desde el norte, a favor del reloj. */
+import { escala } from './exacto';
 import { DIAS, largoDia, radiacion, sol } from '../confort/calculo';
 import type { Sup } from '../confort/calculo';
 export type P = [number, number];
@@ -10,8 +11,8 @@ export const NH = 72;
 /** Día 15 de cada mes. */
 export const DIA = [15, 46, 74, 105, 135, 166, 196, 227, 258, 288, 319, 349];
 export const MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-export const aLocal = (o: { lat: number; lon: number }, lat: number, lon: number): P => [(lon - o.lon) * 111320 * Math.cos(o.lat * R), (lat - o.lat) * 110574];
-export const aMapa = (o: { lat: number; lon: number }, [x, y]: P): P => [o.lat + y / 110574, o.lon + x / (111320 * Math.cos(o.lat * R))];
+export const aLocal = (o: { lat: number; lon: number }, lat: number, lon: number): P => [(lon - o.lon) * escala(o.lat)[0], (lat - o.lat) * escala(o.lat)[1]];
+export const aMapa = (o: { lat: number; lon: number }, [x, y]: P): P => [o.lat + y / escala(o.lat)[1], o.lon + x / escala(o.lat)[0]];
 export const dist = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export const rumbo = (a: P, b: P) => (Math.atan2(b[0] - a[0], b[1] - a[1]) / R + 360) % 360;
 
