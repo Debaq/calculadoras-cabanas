@@ -5,11 +5,11 @@ import { SUELOS } from './suelo';
 import { SS } from './lateral';
 import { zonaSismica } from './sismo';
 /** De dónde sale la pendiente: el mapa en el punto marcado o bajo la casa, las alturas medidas en las esquinas, o escrita. Vacío: dato antiguo, sin medir. */
-export type OrigenP = '' | 'punto' | 'casa' | 'medida' | 'mano';
+export type OrigenP = '' | 'punto' | 'centro' | 'casa' | 'medida' | 'mano';
 export type Arboles = 'no' | 'borde' | 'todo';
 export type Acceso = 'camion' | 'cta' | 'pie';
 export const ARB: Record<Arboles, string> = { no: 'No hay', borde: 'Solo en el deslinde', todo: 'También donde quiero construir' };
-export const ORIP: Record<OrigenP, string> = { '': 'Aproximada, sin medir.', punto: 'Según el mapa, en 80 m alrededor del punto marcado. Puede errar hasta unos 9 puntos: si la conoces, corrígela. Con el deslinde cerrado se mide donde va la casa.', casa: 'Según el mapa, en 80 m alrededor de la casa. Puede errar hasta unos 9 puntos: si la conoces, corrígela.', medida: 'Según las alturas que mediste en las esquinas de la casa.', mano: 'Escrita por ti. Bórrala para volver a la del mapa.' };
+export const ORIP: Record<OrigenP, string> = { '': 'Aproximada, sin medir.', punto: 'Según el mapa, en 80 m alrededor del punto marcado. Puede errar hasta unos 9 puntos: si la conoces, corrígela. Con el deslinde cerrado se mide donde va la casa.', centro: 'Según el mapa, en 80 m alrededor del centro del terreno. Puede errar hasta unos 9 puntos: si la conoces, corrígela.', casa: 'Según el mapa, en 80 m alrededor de la casa. Puede errar hasta unos 9 puntos: si la conoces, corrígela.', medida: 'Según las alturas que mediste en las esquinas de la casa.', mano: 'Escrita por ti. Bórrala para volver a la del mapa.' };
 export const ACC: Record<Acceso, string> = { camion: 'Entra un camión grande', cta: 'Solo camioneta o camión chico', pie: 'Se llega a pie o en lancha' };
 /** `lon` y `alt` (m sobre el mar) solo están si se marcó el punto en el mapa. */
 export interface Terreno { lugar: string; zona: string; lat: number; lon: number | null; alt: number | null; /** pendiente en %, y hacia qué rumbo baja */ pend: number | null; baja: number | null; pd: OrigenP; arboles: Arboles; /** alto en m, 0 si no se sabe */ alto: number; /** orilla o se inunda */ agua: boolean; otras: string; acc: Acceso; suelo: string; qSuelo: number; viento: number; nieve: number; zsis: string; tsis: string }

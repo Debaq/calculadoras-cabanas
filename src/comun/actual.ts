@@ -15,15 +15,16 @@ export const casas = () => Object.keys(LETRAS).filter(k => k != 'E' && nom(k));
 
 export interface Paso { p: string; n: string; /** se puede saltar */ op?: true; /** no sirve para una bodega */ casa?: true }
 export const ETAPAS: { n: string; l: Paso[] }[] = [
-  { n: 'El terreno', l: [{ p: 'lugar', n: 'Mi terreno' }] },
-  { n: 'Elegir la casa', l: [{ p: 'elige', n: '¿Qué casa me conviene?', op: true }, { p: 'con-lo-que-hay', n: 'Construir con lo que hay', op: true }, { p: 'casa', n: 'Diseñar la casa' }] },
-  { n: 'Completar la casa', l: [{ p: 'ubicar', n: 'Ubicar la casa en el terreno' }, { p: 'confort', n: 'Clima y confort', casa: true }, { p: 'calefaccion', n: 'Calefacción', casa: true }, { p: 'instalaciones', n: 'Agua, luz y estufa', casa: true }, { p: 'escaleras', n: 'Escaleras y terrazas', op: true }, { p: 'muebles', n: 'Muebles y altillos', op: true }, { p: 'huerta', n: 'Huerta, lluvia y gallinero', op: true, casa: true }] },
-  { n: 'Construir y cuidar', l: [{ p: 'obra', n: 'Organizar la obra' }, { p: 'modo-obra', n: 'Modo obra' }, { p: 'mantencion', n: 'Cuidar la casa', casa: true }] }
+  { n: 'Crear el terreno', l: [{ p: 'lugar', n: 'Mi terreno' }] },
+  { n: 'Crear la casa', l: [{ p: 'elige', n: '¿Qué casa me conviene?', op: true }, { p: 'con-lo-que-hay', n: 'Construir con lo que hay', op: true }, { p: 'casa', n: 'Diseñar la casa' }] },
+  { n: 'Poner la casa', l: [{ p: 'ubicar', n: 'Ubicar la casa y ver el sol' }] },
+  { n: 'Poner lo demás', l: [{ p: 'equipos', n: 'Equipos en el terreno' }, { p: 'confort', n: 'Clima y confort', casa: true }, { p: 'calefaccion', n: 'Calefacción', casa: true }, { p: 'instalaciones', n: 'Agua, luz y estufa', casa: true }, { p: 'escaleras', n: 'Escaleras y terrazas', op: true }, { p: 'muebles', n: 'Muebles y altillos', op: true }, { p: 'huerta', n: 'Huerta, lluvia y gallinero', op: true, casa: true }] },
+  { n: 'Construir y mantener', l: [{ p: 'obra', n: 'Organizar la obra' }, { p: 'modo-obra', n: 'Modo obra' }, { p: 'mantencion', n: 'Mantener la casa', casa: true }] }
 ];
 const sirve = (x: Paso, k: string | null) => !(x.casa && k == 'G');
 export const etapas = (k: string | null) => ETAPAS.map(e => ({ n: e.n, l: e.l.filter(x => sirve(x, k)) }));
 /** Dirección de un paso; sin casa, «Diseñar la casa» lleva a elegir una. */
-export const ruta = (p: string, k: string | null) => p == 'ubicar' ? './lugar.html#casa' : p != 'casa' ? `./${p}.html` : k && k != 'M' && Object.hasOwn(LETRAS, k[0]) ? `./${LETRAS[k[0]][1]}.html` : './#casas';
+export const ruta = (p: string, k: string | null) => p == 'ubicar' ? './lugar.html#casa' : p == 'equipos' ? './lugar.html#equipos' : p != 'casa' ? `./${p}.html` : k && k != 'M' && Object.hasOwn(LETRAS, k[0]) ? `./${LETRAS[k[0]][1]}.html` : './#casas';
 /** El paso que viene, saltando los que se pueden omitir. Sin casa, comparar ayuda a elegirla. */
 export function siguiente(p: string, k: string | null): Paso | null { const l = ETAPAS.flatMap(e => e.l), i = l.findIndex(x => x.p == p); return i < 0 ? null : l.slice(i + 1).find(x => (!x.op || x.p == 'elige' && !k) && sirve(x, k)) ?? null }
 /** Pasos que la persona ya vio y decidió en cada casa: cambió algo en la página o siguió al paso que viene. Abrirla no cuenta. */
@@ -38,7 +39,7 @@ export function puesta(k: string): boolean { const t = lee('sitio'); return !!t?
 export const conLugar = () => { const t = lee('terreno'); return !!t?.lugar || typeof t?.lon == 'number' || !!lee('sitio')?.listo };
 /** Primer paso sin decidir de esta casa; con todos, el modo obra. */
 export function pendiente(k: string): Paso {
-  const hecho: Record<string, () => boolean> = { lugar: conLugar, ubicar: () => puesta(k) || visto(k, 'ubicar'), confort: () => visto(k, 'confort'), calefaccion: () => !!fuenteDe(k), instalaciones: () => visto(k, 'instalaciones'), obra: () => visto(k, 'obra') };
+  const hecho: Record<string, () => boolean> = { lugar: conLugar, ubicar: () => puesta(k) || visto(k, 'ubicar'), equipos: () => visto(k, 'equipos') || Object.keys(lee('sitio')?.eq ?? {}).length > 0, confort: () => visto(k, 'confort'), calefaccion: () => !!fuenteDe(k), instalaciones: () => visto(k, 'instalaciones'), obra: () => visto(k, 'obra') };
   const l = etapas(k).flatMap(e => e.l); return l.find(x => hecho[x.p] && !hecho[x.p]()) ?? l.find(x => x.p == 'modo-obra')!;
 }
 /** Lo que vale para toda la casa y se escribe una vez: personas que viven y rumbo del frente. */

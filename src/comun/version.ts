@@ -4,10 +4,10 @@ import { toast } from './util';
 declare const VERSION: { commit: string; fecha: string };
 const CADA = 30 * 60e3, QUIETO = 5e3, REPO = 'https://github.com/Debaq/calculadoras-cabanas'; let pendiente = false, uso = Date.now();
 function pie() {
-  if (!VERSION.commit) return; const p = document.createElement('p'), a = document.createElement('a'); p.className = 'version'; p.style.cssText = 'margin:14px 0 6px;font-size:13px;text-align:center'; a.href = `${REPO}/commit/${VERSION.commit}`; a.style.cssText = 'color:#5b607c;display:inline-block;padding:6px 4px'; a.textContent = `Versión ${VERSION.commit} · ${VERSION.fecha}`; p.append(a); (document.querySelector('footer') ?? document.querySelector('#medidas') ?? document.querySelector('.panel') ?? document.body).append(p);
+  if (!VERSION.commit) return; const p = document.createElement('p'), a = document.createElement('a'); p.className = 'version'; p.style.cssText = 'margin:14px 0 6px;font-size:13px;text-align:center'; a.href = `${REPO}/commit/${VERSION.commit}`; a.style.cssText = 'color:#5b607c;display:inline-block;padding:6px 4px'; a.textContent = `Versión ${VERSION.commit} · ${VERSION.fecha}`; p.append(a); (document.querySelector('[data-version]') ?? document.querySelector('footer') ?? document.querySelector('#medidas') ?? document.querySelector('.panel') ?? document.body).append(p);
 }
 /** Descargando datos, eligiendo un respaldo o con una ventana abierta no se recarga nunca; con la app a la vista, tampoco mientras se usa. */
-const ocupado = () => !!document.querySelector('dialog[open],[data-ocupado],#rev #si') || document.visibilityState == 'visible' && (Date.now() - uso < QUIETO || !!document.activeElement?.matches('input:not([type=checkbox]):not([type=range]),select,textarea'));
+const ocupado = () => !!document.querySelector('dialog[open],[data-ocupado],.tarea,#rev #si') || document.visibilityState == 'visible' && (Date.now() - uso < QUIETO || !!document.activeElement?.matches('input:not([type=checkbox]):not([type=range]),select,textarea'));
 const panel = () => document.querySelector<HTMLElement>('.der'), detalles = () => [...document.querySelectorAll('details')];
 function recarga() {
   if (!pendiente || ocupado()) return; pendiente = false;
