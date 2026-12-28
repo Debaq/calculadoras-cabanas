@@ -1,6 +1,8 @@
 import './inicio.css';
-import { $, baja, esc, graba, lee } from './comun/util';
-import { CLAVES, Copia, abre, cuenta, escribe, funde, junta, MAX, texto } from './comun/respaldo';
+import { $, $$, baja, esc, graba, lee } from './comun/util';
+import { APARTE, CLAVES, MAX, Paquete, abre, cuenta, escribe, foto, junta, texto } from './comun/respaldo';
+import { Dif, cambio, compara, ficha, mezcla, mio as guardado, nombreDe } from './comun/versiones';
+import { anteriores, cuando } from './comun/anteriores';
 import { ETAPAS, LETRAS, actual, casas, conLugar, etapas, nombre, pendiente, ponActual, ruta } from './comun/actual';
 import { hayLugar, terreno } from './comun/terreno';
 // muestra el proyecto en curso de cada calculadora
@@ -17,18 +19,27 @@ mio(); $('#mio').addEventListener('change', e => { ponActual((e.target as HTMLSe
 const b = $<HTMLButtonElement>('#instalar'); let ev: (Event & { prompt(): Promise<void> }) | null = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e as typeof ev; b.hidden = false }); b.onclick = async () => { await ev?.prompt(); b.hidden = true }; addEventListener('appinstalled', () => b.hidden = true);
 // respaldo: un archivo con todo
-const rev = $('#rev'), fecha = (t: string) => new Date(t + 'T12:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' }), lista = (d: Copia) => `<ul>${cuenta(d).map(x => `<li>${esc(x)}</li>`).join('')}</ul>`; let leido: Copia | null = null;
+const rev = $('#rev'), fecha = (t: string) => new Date(t + 'T12:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' }); let leido: Paquete | null = null;
 const ultimo = () => { const u = lee('respaldo'), n = cuenta(junta()).length; $('#ulti').textContent = typeof u == 'string' && /^\d{4}-\d\d-\d\d$/.test(u) ? `Último: ${fecha(u)}` : n ? 'Todavía no haces ninguno' : 'Descargar o cargar todos tus datos'; $<HTMLButtonElement>('#baja').disabled = !n }; ultimo();
-$('#baja').onclick = () => { const h = new Date(), f = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`; baja(`respaldo-cabanas-${f}.json`, texto(f), 'application/json'); graba('respaldo', f); ultimo() };
+$('#baja').onclick = () => { const h = new Date(), f = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`; baja(`respaldo-cabanas-${f}.json`, texto(f, undefined, guardado()), 'application/json'); graba('respaldo', f); ultimo() };
 $('#sube').onclick = () => $('#arch').click();
+/** Lo que llega se compara parte por parte: lo más nuevo se toma solo y se pregunta por lo que cambió en los dos lados o por lo que aquí es más nuevo. */
+function revisa(q: Paquete, tit: string) {
+  leido = q; const a = guardado(), l = compara(a, q), viene = l.filter(x => x.e == 'viene'), duda = l.filter(x => x.e != 'viene'), lado = (x: Dif, suya: boolean) => { const o = suya ? q : a, c = cambio(x.p, o); return `<label><input type="radio" name="d-${x.p}" value="${suya ? 1 : 0}" ${x.e == 'mia' && !suya ? 'checked' : ''}><span><b>${suya ? 'La que llega' : 'La de aquí'}</b><small>${[c ? `Cambió ${cuando(c)}` : '', esc(ficha(x.p, o.d))].filter(Boolean).join('. ')}</small></span></label>` }, choca = duda.some(x => x.e == 'choca');
+  const previas = q.vs.filter(v => !a.vs.some(x => x.id == v.id)).length, casas = Object.keys(q.d).filter(k => k.endsWith('-proy')).reduce((n, k) => n + q.d[k].filter((v: any) => !(a.d[k] ?? []).some((x: any) => x?.id == v.id)).length, 0), nv = previas + casas, nada = !l.length && !nv;
+  rev.innerHTML = `<p><b>${tit}</b></p>${nada ? '<p>Ya tienes lo mismo aquí. No hay nada que cargar.</p>' : ''}${viene.length || nv ? `<p>Se agrega o se pone al día:</p><ul>${viene.map(x => `<li>${esc(nombreDe(x.p, q.d))}</li>`).join('')}${nv ? `<li>${nv} ${nv == 1 ? 'versión guardada' : 'versiones guardadas'}</li>` : ''}</ul>` : ''}${duda.length ? `<p>${choca ? 'Elige con cuál quedarte. La otra queda guardada como versión.' : 'Aquí tienes algo más nuevo. Se conserva, salvo que elijas la que llega.'}</p>${duda.length > 1 ? '<div class="bot"><button type="button" data-todas="0">Todas las de aquí</button><button type="button" data-todas="1">Todas las que llegan</button></div>' : ''}${duda.map(x => `<fieldset><legend>${esc(nombreDe(x.p, x.p in a.d ? a.d : q.d))}<small>${x.e == 'choca' ? 'Cambió en los dos lados' : 'La de aquí es más nueva'}</small></legend>${lado(x, false)}${lado(x, true)}</fieldset>`).join('')}` : ''}<div class="bot">${nada ? '' : '<button id="si" class="fuerte">Cargar</button>'}<button id="no">${nada ? 'Cerrar' : 'Cancelar'}</button></div>`; falta();
+}
+const elegidas = () => Object.fromEntries($$<HTMLInputElement>('#rev input:checked').map(i => [i.name.slice(2), i.value == '1'])), falta = () => { const b = $<HTMLButtonElement>('#si'); if (b) b.disabled = $$('#rev fieldset').some(x => !x.querySelector(':checked')) };
 $('#arch').onchange = async e => {
-  const i = e.target as HTMLInputElement, a = i.files?.[0]; if (!a) return; const r = a.size > MAX ? 'Ese archivo es demasiado grande.' : abre(await a.text()); i.value = ''; leido = typeof r == 'string' ? null : r.d;
-  rev.innerHTML = typeof r == 'string' ? `<p>${r}</p>` : `<p><b>Respaldo${r.f ? ` del ${fecha(r.f)}` : ''}</b></p>${lista(r.d)}<p>Reemplaza lo que tengas en este equipo de esa lista. Tus versiones guardadas y los demás precios se conservan.</p><div class="bot"><button id="si" class="fuerte">Cargar</button><button id="no">Cancelar</button></div>`;
+  const i = e.target as HTMLInputElement, a = i.files?.[0]; if (!a) return; const r = a.size > MAX ? 'Ese archivo es demasiado grande.' : abre(await a.text()); i.value = ''; if (typeof r == 'string') { leido = null; rev.innerHTML = `<p>${r}</p>` } else revisa(r, `Respaldo${r.f ? ` del ${fecha(r.f)}` : ''}`);
 };
+rev.addEventListener('change', falta);
 rev.addEventListener('click', e => {
-  const id = (e.target as Element).id; if (id == 'no') { rev.innerHTML = ''; leido = null }
-  else if (id == 'si' && leido) { const hay = junta(); if (!escribe(funde(hay, leido))) { rev.innerHTML = '<p>No cabe en este navegador. No se cambió nada.</p>'; return } for (const k of ['actual', 'pasos', ...(leido.terreno ? ['clima'] : [])]) if (!leido[k]) localStorage.removeItem(k); try { sessionStorage.setItem('antes', JSON.stringify(hay)) } catch { sessionStorage.setItem('antes', '') } location.hash = 'respaldo'; location.reload() }
-  else if (id == 'atras') { const a = JSON.parse(sessionStorage.getItem('antes') || 'null'); if (a && escribe(a, CLAVES)) { sessionStorage.removeItem('antes'); location.reload() } }
+  const b = e.target as HTMLElement, id = b.id; if (id == 'no') { rev.innerHTML = ''; leido = null }
+  else if (b.dataset.todas) { $$<HTMLInputElement>(`#rev input[value="${b.dataset.todas}"]`).forEach(i => { i.checked = true }); falta() }
+  else if (id == 'si' && leido) { const hay = foto(), r = mezcla(guardado(), leido, elegidas()); if (!leido.d.pasos && !Object.keys(r.d.pasos ?? {}).length) { delete r.d.pasos; r.borra.push('pasos') } if (!escribe(r.d, r.borra)) { rev.innerHTML = '<p>No cabe en este navegador. No se cambió nada.</p>'; return } try { sessionStorage.setItem('antes', JSON.stringify(hay)) } catch { sessionStorage.setItem('antes', '') } location.hash = 'respaldo'; location.reload() }
+  else if (id == 'atras') { const a = JSON.parse(sessionStorage.getItem('antes') || 'null'); if (a && escribe(a, [...CLAVES, ...APARTE])) { sessionStorage.removeItem('antes'); location.reload() } }
 });
-try { const a = sessionStorage.getItem('antes'); if (a !== null) rev.innerHTML = `<p>Respaldo cargado.</p>${a ? '<div class="bot"><button id="atras">Deshacer</button></div>' : ''}` } catch { /* sin almacenamiento */ }
+try { const a = sessionStorage.getItem('antes'); if (a !== null) rev.innerHTML = `<p>Datos cargados.</p>${a ? '<div class="bot"><button id="atras">Deshacer</button></div>' : ''}` } catch { /* sin almacenamiento */ }
+anteriores($('#previas'), undefined, '', n => { $('#dprevias').hidden = !n; $('#nprevias').textContent = String(n) });
 if (location.hash == '#respaldo') { const d = $<HTMLDetailsElement>('#respaldo'); d.open = true; d.scrollIntoView() }

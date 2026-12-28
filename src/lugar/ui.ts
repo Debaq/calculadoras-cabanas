@@ -4,6 +4,7 @@ import '../confort/confort.css';
 import './lugar.css';
 import L from 'leaflet';
 import { $, $$, clon, esc, f, fp, graba, lee, num, toast } from '../comun/util';
+import { anteriores } from '../comun/anteriores';
 import { linea, opciones } from '../comun/app';
 import { girable } from '../comun/tres';
 import { ACC, altoArb, describe, ponTerreno, terreno } from '../comun/terreno';
@@ -356,6 +357,9 @@ function ve(t: string) {
   if (!TRAMO.lugar.includes(t)) { if (hayCasa()) primera(); else t = 'casa' } para(); M.sale(); E.sale(); cierraExa(); capas(false); etapa = t; if (HASH[tramo()] != location.hash && !(location.hash == '#zona' && t == 'suelo')) history.replaceState(null, '', location.pathname + location.search + HASH[tramo()]); const id = $('#' + t)?.classList.contains('panel') ? t : 'medidas', cm = $('#cajamapa'); $$('nav button').forEach(x => x.setAttribute('aria-selected', String(x.dataset.t == t))); $$('.panel').forEach(p => p.classList.toggle('activo', p.id == id)); $$('.et').forEach(x => { x.hidden = x.dataset.et != t }); document.body.classList.toggle('conmapa', DEMAPA.includes(t));
   const h = $(`#${id} [data-mapa]`); if (h) h.append(cm); else if (id == 'medidas') $('#medidas').prepend(cm); if (t == 'casa') formCasa(); render(); scrollTo(0, 0); $$('.hoja').forEach(x => { x.scrollTop = 0 }); if (cm.offsetParent) encuadra();
 }
+
+const VER = anteriores($('#lver'), 'terreno', 'boton', n => { $('#nver').textContent = n ? `${n} ${n == 1 ? 'guardada' : 'guardadas'}` : 'Ninguna todavía' });
+$('#guardaver').onclick = () => { guarda(); const i = $<HTMLInputElement>('#nomver'), ok = VER.guarda(i.value.trim()); if (ok) i.value = ''; toast(ok ? 'Versión guardada' : 'No cabe otra versión en este navegador') };
 
 /* ========== EVENTOS ========== */
 let reloj = 0; const para = () => { clearInterval(reloj); reloj = 0; $('#anda').textContent = 'Ver el día' };

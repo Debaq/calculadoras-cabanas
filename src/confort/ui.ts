@@ -1,6 +1,6 @@
 import '../comun/estilo.css';
 import './confort.css';
-import { $, $$, clon, esc, f, fp, suma } from '../comun/util';
+import { $, $$, clon, esc, f, fp, graba, suma } from '../comun/util';
 import { Capa, Cond, DIAS, EST, Elem, MATS, Sup, TI, TipoE, activas, condensa, espesorPara, ganancia, giros, humedad, largoDia, luzMedia, principal, radiacion, sol, tiro, transmitancia, ventilacion } from './calculo';
 import { LUGARES, Orient, ZONAS, Zona, clima, maxVent } from './norma';
 import { BASE, capasDe, VENT, c, perdidas } from './base';
@@ -126,7 +126,7 @@ function normaHTML() { $('#normac').innerHTML = `<p>${S.lugar ? esc(S.lugar) + '
 const visible = () => $$('.der .panel').find(p => p.classList.contains('activo'))?.id;
 function render(todo = false) {
   D = calcula(); resumen(); const v = visible(); if (v == 'capas' || todo) capasHTML(); if (v == 'sol' || todo) solHTML(); if (v == 'aire' || todo) aireHTML(); if (v == 'norma' || todo) normaHTML();
-  HO.guarda(); try { localStorage.setItem('confort', JSON.stringify(S)) } catch { /* sin almacenamiento */ }
+  HO.guarda(); graba('confort', S);
 }
 document.addEventListener('input', e => {
   const t = e.target as HTMLInputElement, d = t.dataset, n = parseFloat(t.value.replace(',', '.'));

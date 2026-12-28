@@ -12,21 +12,37 @@ function limpio(x: any, n = 0): any {
   if (Array.isArray(x)) return x.map(y => limpio(y, n + 1)); const o: Record<string, any> = {}; if (obj(x)) for (const k of Object.keys(x)) if (k != '__proto__' && k.length < 80) o[limpio(k)] = limpio(x[k], n + 1); return o;
 }
 export function junta(): Copia { const o: Copia = {}; for (const k of CLAVES) { const v = lee(k); if (v !== null) o[k] = v } return o }
-export const texto = (f: string, d = junta()) => JSON.stringify({ app: APP, v: 1, f, d });
+/** Lo que acompaña a los datos: marcas de cada parte, cuándo cambió y versiones anteriores. Ver `versiones.ts`. */
+export const APARTE = ['marcas', 'toques', 'versiones'];
+export interface Marca { /** resumen del contenido */ h: string; /** revisiones por las que pasó, la última al final */ r: string[] }
+export interface Version { id: string; /** parte */ p: string; n: string; /** segundos */ f: number; d: Copia }
+export interface Paquete { d: Copia; m: Record<string, Marca>; t: Record<string, number>; vs: Version[] }
+export const texto = (f: string, d = junta(), x: Partial<Paquete> = {}) => JSON.stringify({ app: APP, v: 1, f, d, m: x.m, t: x.t, vs: x.vs });
+/** El dato de esa clave, revisado; nada si no sirve. */
+function valida(k: string, v: unknown): any {
+  if (k == 'precios') return obj(v) ? Object.fromEntries(Object.entries(v).filter(([n, p]) => n != '__proto__' && n.length < 200 && typeof p == 'number' && p > 0).slice(0, 2000)) : undefined;
+  if (k.endsWith('-proy')) return Array.isArray(v) ? limpio(v.filter(p => obj(p) && obj(p.S) && /^\w{1,20}$/.test(String(p.id)))) : undefined;
+  return obj(v) && (!(k in CASAS) || obj(v.S)) ? limpio(v) : undefined;
+}
+const datos = (g: any): Copia => { const d: Copia = {}; if (obj(g)) for (const k of CLAVES) { const v = Object.hasOwn(g, k) ? valida(k, g[k]) : undefined; if (v !== undefined) d[k] = v } return d };
+/** Marcas, fechas y versiones que vengan bien escritas; lo demás se ignora. */
+export function acompana(g: any): Omit<Paquete, 'd'> {
+  const m: Paquete['m'] = {}, t: Paquete['t'] = {}, vs: Version[] = [];
+  for (const k of CLAVES) { const x = obj(g?.m) && Object.hasOwn(g.m, k) ? g.m[k] : null; if (obj(x) && Array.isArray(x.r)) m[k] = { h: String(x.h).slice(0, 20), r: x.r.filter((r: unknown) => typeof r == 'string' && /^\w{1,12}$/.test(r)).slice(-40) }; const s = obj(g?.t) && Object.hasOwn(g.t, k) ? g.t[k] : null; if (typeof s == 'number' && s >= 0 && s < 1e11) t[k] = Math.floor(s) }
+  for (const x of Array.isArray(g?.vs) ? g.vs.slice(0, 200) : []) if (obj(x) && /^\w{1,20}$/.test(String(x.id)) && CLAVES.includes(x.p) && typeof x.f == 'number' && x.f > 0 && x.f < 1e11) { const d = datos(x.d); if (Object.keys(d).length) vs.push({ id: String(x.id), p: x.p, n: limpio(String(x.n ?? '')).slice(0, 60), f: x.f, d }) }
+  return { m, t, vs };
+}
 /** Devuelve solo lo que esta aplicación conoce, o el motivo por el que no sirve. */
-export function abre(t: string): { d: Copia; f: string } | string {
+export function abre(t: string): Paquete & { f: string } | string {
   let g: any; try { g = JSON.parse(t) } catch { return 'Ese archivo no es un respaldo.' } if (g?.app != APP || !obj(g.d)) return obj(g) && typeof g.app == 'string' && obj(g.S) ? 'Esa copia es de una sola casa. Cárgala en Proyectos, dentro de su calculadora.' : 'Ese archivo no es un respaldo.';
-  if (g.v > 1) return 'Ese respaldo es de una versión más nueva. Actualiza la app y prueba otra vez.'; const d: Copia = {};
-  for (const k of CLAVES) { const v = g.d[k]; if (k == 'precios') { if (obj(v)) d[k] = Object.fromEntries(Object.entries(v).filter(([n, p]) => n != '__proto__' && n.length < 200 && typeof p == 'number' && p > 0).slice(0, 2000)) } else if (k.endsWith('-proy')) { if (Array.isArray(v)) d[k] = limpio(v.filter(p => obj(p) && obj(p.S) && /^\w{1,20}$/.test(String(p.id)))) } else if (obj(v) && (!(k in CASAS) || obj(v.S))) d[k] = limpio(v) }
-  return Object.keys(d).length ? { d, f: /^\d{4}-\d\d-\d\d$/.test(g.f) ? g.f : '' } : 'El respaldo está vacío.';
+  if (g.v > 1) return 'Ese respaldo es de una versión más nueva. Actualiza la app y prueba otra vez.'; const d = datos(g.d);
+  return Object.keys(d).length ? { d, ...acompana(g), f: /^\d{4}-\d\d-\d\d$/.test(g.f) ? g.f : '' } : 'El respaldo está vacío.';
 }
-/** Lo del archivo manda. Las versiones guardadas y los precios que solo están en el equipo se conservan. */
-export function funde(hay: Copia, d: Copia): Copia {
-  const o: Copia = { ...d }; for (const k in d) if (k.endsWith('-proy') && Array.isArray(hay[k])) { const ids = new Set(d[k].map((p: any) => p.id)); o[k] = [...d[k], ...hay[k].filter((p: any) => !ids.has(p?.id))] } else if (k == 'precios' && obj(hay[k])) o[k] = { ...hay[k], ...d[k] }; return o;
-}
-/** Escribe todo o nada. */
+/** Todo lo guardado, con lo que lo acompaña. */
+export const foto = (): Copia => { const o = junta(); for (const k of APARTE) { const v = lee(k); if (v !== null) o[k] = v } return o };
+/** Escribe todo o nada. Lo de `APARTE` va al final: grabar un dato mueve su fecha. */
 export function escribe(d: Copia, borra: string[] = []): boolean {
-  const antes = junta(); for (const k of borra) localStorage.removeItem(k); if (Object.entries(d).every(([k, v]) => graba(k, v))) return true;
-  for (const k of CLAVES) localStorage.removeItem(k); for (const k in antes) graba(k, antes[k]); return false;
+  const antes = foto(), pon = (o: Copia) => Object.entries(o).sort(([a], [b]) => +APARTE.includes(a) - +APARTE.includes(b)).every(([k, v]) => graba(k, v)); for (const k of borra) localStorage.removeItem(k); if (pon(d)) return true;
+  for (const k of [...CLAVES, ...APARTE]) localStorage.removeItem(k); pon(antes); return false;
 }
 export function cuenta(d: Copia): string[] { return [...Object.keys(CASAS).flatMap(k => { const n = d[k + '-proy']?.length ?? 0; return d[k] || n ? [`${CASAS[k]}${d[k]?.S?.nombre ? `: ${d[k].S.nombre}` : ''}${n ? ` (${n} ${n == 1 ? 'versión guardada' : 'versiones guardadas'})` : ''}`] : [] }), ...Object.keys(OTROS).filter(k => d[k]).map(k => k == 'precios' ? `${Object.keys(d[k]).length} ${Object.keys(d[k]).length == 1 ? 'precio' : 'precios'}` : OTROS[k])] }

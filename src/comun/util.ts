@@ -12,6 +12,17 @@ export const red = (x: number) => Math.round(x * 100) / 100;
 /** Lee un número escrito por el usuario (coma o punto) y lo deja dentro de los límites. */
 export const num = (t: unknown, [a, b]: number[]) => { const n = parseFloat(String(t).replace(',', '.')); return isFinite(n) ? Math.min(b, Math.max(a, n)) : null };
 export const lee = (k: string) => { try { return JSON.parse(localStorage.getItem(k) || 'null') } catch { return null } };
-export const graba = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); return true } catch { return false } };
+/** Cuándo cambió la persona cada dato, en segundos. 0: solo se abrió la página y quedó el ejemplo con que parte. Lo que no está es de antes de llevar esta cuenta. */
+export const toques = (): Record<string, number> => { const g = lee('toques'); return g && typeof g == 'object' && !Array.isArray(g) ? g : {} };
+/** Sin cuenta de cambios: lo que se escribe para la app y no es un dato de la persona. */
+const APARTE = ['toques', 'marcas', 'versiones', 'vista', 'respaldo'];
+/** `si` en verdadero: lo que se escribe ahora lo pidió la persona, aunque todavía no toque esta página (llegó por un enlace). */
+export const pedido = { si: false };
+export const graba = (k: string, v: unknown) => {
+  try {
+    const t = JSON.stringify(v), a = localStorage.getItem(k); localStorage.setItem(k, t); if (a === t || APARTE.includes(k)) return true;
+    const suyo = pedido.si || (navigator.userActivation?.hasBeenActive ?? true); if (suyo || a === null) try { localStorage.setItem('toques', JSON.stringify({ ...toques(), [k]: suyo ? Math.floor(Date.now() / 1000) : 0 })) } catch { /* el dato ya quedó */ } return true;
+  } catch { return false }
+};
 export function toast(t: string) { const o = $('#toast'); o.textContent = t; o.classList.add('ver'); setTimeout(() => o.classList.remove('ver'), 2200) }
 export function baja(nom: string, txt: string, tipo: string) { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([txt], { type: tipo })); a.href = u; a.download = nom; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 3000) }

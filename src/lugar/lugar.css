@@ -54,3 +54,4 @@ body.lugar{display:flex;flex-direction:column;min-height:100dvh;padding:0}.lugar
 @media (max-height:640px) and (max-width:999px){.mapaw{min-height:120px}}
 #pie .boton:disabled{opacity:.45}
 .leaflet-control-attribution a{text-decoration:underline}#sig .boton{line-height:1.2;text-align:center;justify-content:center}
+.ver{padding:10px 0;border-top:1px solid var(--linea);overflow-wrap:anywhere}.ver small{display:block;color:var(--tinta2);font-size:14px}.ver .botones{margin:6px 0 0}
