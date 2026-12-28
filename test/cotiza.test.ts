@@ -1,0 +1,9 @@
+import { expect, it } from 'vitest';
+import type { Item } from '../src/comun/precios';
+import { csv, leeCsv, lista, monto } from '../src/resumen/precios';
+const x = (nom: string, c: number, u = 'un', det = ''): Item => ({ id: nom, nom, c, u, det }), g = (...i: Item[]) => [{ t: 'G', i }];
+const L = () => lista([{ de: 'Casa', mat: g(x('Clavo "2"', 2, 'kg'), x('Madera; 2x4', 10, 'un', 'seca'), { ...x('Mío', 1), own: true }), precio: i => i.nom[0] == 'C' ? 50 : 0, refe: () => ({ p: 1000, t: true }) }, { de: 'Huerta', mat: g(x('Madera; 2x4', 2.5), x('Malla', 3, 'm²'), x('Malla', 1, 'rollo')), precio: () => 0, refe: () => null }]);
+it('junta repetidos y pone primero lo que más pesa', () => { const l = L(); expect(l.map(a => [a.x.nom, a.c, a.de.length])).toEqual([['Madera; 2x4', 12.5, 2], ['Clavo "2"', 2, 1], ['Malla', 3, 1], ['Malla', 1, 1]]); expect(l[2].r).toBe(0) });
+it('montos', () => { for (const [t, v] of [['5690', 5690], ['5.690', 5690], ['5,690', 5690], ['$ 1.234.567', 1234567], ['5.690,50', 5690.5], ['5,690.50', 5690.5], ['350,5', 350.5], ['12.5', 12.5], ['', null], ['-5', null], ['consultar', null], ['0', null]] as const) expect(monto(t), t).toBe(v) });
+it('la planilla va y vuelve, aunque la guarde Excel con otro separador', () => { const l = L(), t = csv(l).split('\r\n').map((f, i) => i == 1 ? f + '3.500' : i == 3 ? f + '900' : f).join('\r\n'); let r = leeCsv(t, l)!; expect(r.ok.map(([a, v]) => [a.x.nom, a.x.u, v])).toEqual([['Madera; 2x4', 'un', 3500], ['Clavo "2"', 'kg', 50], ['Malla', 'm²', 900]]); expect(r.no).toEqual([]);
+  r = leeCsv('material,unidad,PRECIO\n"madera; 2X4",un,"4,000"\nOtro,un,5\nMalla,rollo,ver', l)!; expect(r.ok.map(a => a[1])).toEqual([4000]); expect(r.no).toEqual(['Otro', 'Malla']); expect(leeCsv('hola', l)).toBeNull(); expect(leeCsv('Material;Precio\nMalla;5', l)!.no).toEqual(['Malla']) });

@@ -4,3 +4,5 @@
 .parte{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--linea)}.parte:first-of-type{border-top:0}.parte a{color:var(--tinta);font-weight:600}.parte b{text-align:right;font-variant-numeric:tabular-nums}.parte small{grid-column:1/-1;font-size:13.5px;color:var(--tinta2)}
 .vacio{background:var(--papel);border:1px solid var(--linea);border-radius:8px;padding:16px}
 @media print{body.proyecto #medidas,body.proyecto .der>.panel{display:block!important}.pasos2 a::after{content:""}#s-casa{border:0}.grupo{break-inside:avoid}}
+.usar{min-height:36px;margin-top:4px;width:100%;border:1px solid var(--tiza);border-radius:6px;background:none;color:var(--tiza);font-size:13.5px;font-weight:600;padding:0 8px}@media(min-width:1000px){.usar{width:auto;margin:0}}#preciosc .precio label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#preciosc .seg{margin:0 0 10px}.cotiza{margin-bottom:10px}
+@media print{body.proyecto .der>#precios{display:none!important}}

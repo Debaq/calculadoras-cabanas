@@ -14,11 +14,13 @@ import { ambiente, sano as sanoCa } from '../calor/datos';
 import { calcula as calculaC } from '../calor/calculo';
 import { materiales as matC } from '../calor/fichas';
 import { Plan, programa } from '../obra/calculo';
+import { refe } from '../elige/precios';
+import { Precio, lista } from './precios';
 import { calor, extras, huerta, obras, sana } from '../obra/datos';
 export type Ext = 'ins' | 'hue' | 'cal' | 'mo';
 /** `v`: lo que da hoy su página; `puesto`: lo que está sumado en la casa; `sin`: materiales sin precio */
 export interface Parte { k: Ext; n: string; p: string; v: number; puesto: number; sin: number; tot: number }
-export interface Resumen { k: string; n: string; tipo: string; piso: number; mon: string; mal: number; mat: number; sin: number; tot: number; total: number; l: [string, number][]; partes: Parte[]; obra: Plan | null; pasos: { p: string; n: string; e: number; op?: true; ok: boolean; d: string }[] }
+export interface Resumen { k: string; n: string; tipo: string; piso: number; mon: string; mal: number; mat: number; sin: number; tot: number; total: number; l: [string, number][]; partes: Parte[]; /** todos los materiales, sin repetir */ pre: Precio[]; /** total si a lo que falta se le pone el precio de referencia y se suman las partes al día; nada si no hace falta o la moneda no es el peso */ est: number | null; obra: Plan | null; pasos: { p: string; n: string; e: number; op?: true; ok: boolean; d: string }[] }
 const prueba = <T>(g: () => T): T | null => { try { return g() } catch { return null } }, it = (m: Grupo[]) => m.flatMap(g => g.i).filter(x => !x.own && x.c > 0);
 const parte = (k: Ext, n: string, p: string, m: Grupo[] | null, B: Costos): Parte | null => { if (!m) return null; const l = it(m), pr = (x: Item) => precio(x, {}); return { k, n, p, v: Math.round(suma(l, x => x.c * pr(x))), puesto: B[k], sin: l.filter(x => !pr(x)).length, tot: l.length } };
 /** Dónde está guardada una casa: proyecto en curso o versión. */
@@ -30,10 +32,12 @@ export function reune(k: string): Resumen | null {
   const mI = I?.art ? prueba(() => { const o = obraDe(k, casa); return matI(I, o, calculaI(I, o)) }) : null, mH = !bod && H?.casa == k ? prueba(() => { const s = sanoHu(H); return matH(s, calculaH(s, casaHu(s))) }) : null, mC = !bod && C?.casa == k ? prueba(() => { const s = sanoCa(C); return s.hace.length ? matC(s, calculaC(s, ambiente(s))) : null }) : null;
   const so = sana(O), dat = O?.casa == k ? prueba(() => obras()[k]) : null, obra = dat ? prueba(() => programa(so, { ...dat, ...extras(so, huerta(), calor()) })) : null;
   const partes = [parte('ins', 'Agua, luz y estufa', 'instalaciones', mI, B), parte('cal', 'Calefacción natural', 'calefaccion', mC, B), parte('hue', 'Huerta, lluvia y gallinero', 'huerta', mH, B), obra && so.valor > 0 ? { k: 'mo', n: 'Mano de obra', p: 'obra', v: Math.round(obra.costo), puesto: Math.round(T.mo), sin: 0, tot: 0 } as Parte : null].filter(x => !!x);
+  const pesos = B.mon.trim() == '$', nada = () => null, pre = lista([{ de: 'Casa', mat: a.mat, precio: x => precio(x, P), refe: pesos ? refe : nada }, ...([['Agua, luz y estufa', mI], ['Calefacción', mC], ['Huerta', mH]] as [string, Grupo[] | null][]).filter(x => x[1]).map(([de, m]) => ({ de, mat: m!, precio: (x: Item) => precio(x, {}), refe: nada }))]);
+  const esti = pesos && l.some(x => !precio(x, P) && refe(x)) ? costos(a.mat, area, alDia(B, { partes } as Resumen) as Costos, x => precio(x, P) || refe(x)?.p || 0).total : null;
   const sit = lee('sitio'), en = !!sit?.listo && [sit, ...(Array.isArray(sit.lote) ? sit.lote : [])].some((u: any) => u?.casa == k && Array.isArray(u.c)), con = (x: any) => !!x, hechas = obra ? obra.T.filter(t => so.hecho.includes(t.id)).length : 0;
   const est: Record<string, [boolean, string]> = { casa: [!a.mal, a.mal ? `${a.mal} ${a.mal == 1 ? 'aviso' : 'avisos'} por corregir` : 'Sin avisos de resistencia'], lugar: [en, en ? 'Casa puesta en el terreno' : sit?.listo ? 'Falta poner la casa en el terreno' : 'Falta marcar el deslinde'], confort: [con(confDe(lee('confort'), k)), ''], calefaccion: [!!mC, ''], instalaciones: [!!mI, ''], huerta: [!!mH, ''], obra: [!!obra, ''], 'modo-obra': [!!obra && hechas == obra.T.length, obra ? `${hechas} de ${obra.T.length} etapas terminadas` : ''], mantencion: [!!lee('cuidado')?.hecho?.[k] && Object.keys(lee('cuidado').hecho[k]).length > 0, ''] };
   const pasos = etapas(k).flatMap((e, i) => e.l.filter(x => x.p in est).map(x => ({ ...x, e: i, ok: est[x.p][0], d: est[x.p][1] || (est[x.p][0] ? 'Con datos de esta casa' : x.op ? 'Opcional' : 'Sin abrir para esta casa') })));
-  return { k, n: String(g.S.nombre || casa.n), tipo: casa.tipo, piso: casa.piso, mon: B.mon, mal: a.mal, mat: T.mat, sin: l.filter(x => !precio(x, P)).length, tot: l.length, total: T.total, l: ([['Materiales de la casa', T.mat], ...EXTRAS.map(([c, t]) => [t, c == 'mo' ? T.mo : B[c]]), [`Imprevistos (${B.imp} %)`, T.imp], [`Impuestos (${B.tax} %)`, T.tax]] as [string, number][]).filter((x, i) => !i || x[1]), partes, obra, pasos };
+  return { k, n: String(g.S.nombre || casa.n), tipo: casa.tipo, piso: casa.piso, mon: B.mon, mal: a.mal, mat: T.mat, sin: l.filter(x => !precio(x, P)).length, tot: l.length, total: T.total, l: ([['Materiales de la casa', T.mat], ...EXTRAS.map(([c, t]) => [t, c == 'mo' ? T.mo : B[c]]), [`Imprevistos (${B.imp} %)`, T.imp], [`Impuestos (${B.tax} %)`, T.tax]] as [string, number][]).filter((x, i) => !i || x[1]), partes, pre, est: esti, obra, pasos };
 }
 /** Partes con costo que no están sumadas o cambiaron desde que se sumaron. */
 export const viejas = (r: Resumen) => r.partes.filter(p => p.v > 0 && p.v != p.puesto);
