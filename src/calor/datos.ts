@@ -8,7 +8,8 @@ import { Casa, guardadas, manual } from '../confort/casas';
 import { termica } from '../confort/termica';
 import type { Dentro } from '../comun/calor3d';
 import type { Fijo } from '../comun/muebles';
-import { horizonte } from '../lugar/calculo';
+import { entreCasas, horizonte } from '../lugar/calculo';
+import { bultos, sanaCosas } from '../lugar/cosas';
 import { Amb, Clima, DEF, Est, LIM, APILA, MASA, NOM, OTR, Otr, Res, Sis, TIE, anual, calcula, lena } from './calculo';
 export const G = guardadas(), ENTERO = ['pers', 'frente'];
 const nu = (v: unknown, [a, b]: number[], d: number) => typeof v == 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d, doce = (a: unknown, x: number, y: number): a is number[] => Array.isArray(a) && a.length == 12 && a.every(v => typeof v == 'number' && v >= x && v <= y);
@@ -44,7 +45,7 @@ export function obraCalor(k: string): { casa: string; ca: Partial<Record<Sis, nu
   const q: Record<Sis, number> = { trombe: S.a, agua: d.agua.n, aire: S.a, inver: d.inver.piso, piso: S.ap, cohete: t(d.cohete.kg), chica: 1, rusa: t(d.rusa.kg), campana: t(d.campana.kg), cocina: t(d.cocina.kg), masa: t(d.masa.kg), tubos: S.tl, serp: 1, losa: d.losa.area, bomba: 1, geo: d.geo.area }; for (const s of r.sis) ca[s] = Math.round(q[s] * 10) / 10; return { casa: S.casa, ca };
 }
 /** Sombra de los cerros, si la casa está puesta en Mi terreno. */
-export function sombra(k: string): ((az: number) => number) | undefined { const t = lee('sitio'), u = puestaEn(t, k); if (!u || !t.malla?.z || !Array.isArray(t.lejos)) return undefined; try { const h = horizonte(t.malla, t.lejos, t.des, u.c, t.arb ?? 0); return Number.isFinite(h(0)) ? h : undefined } catch { return undefined } }
+export function sombra(k: string): ((az: number) => number) | undefined { const t = lee('sitio'), u = puestaEn(t, k); if (!u || !t.malla?.z || !Array.isArray(t.lejos)) return undefined; try { const h = entreCasas(horizonte(t.malla, t.lejos, t.des, u.c, t.arb ?? 0), t.malla, u.c, bultos(sanaCosas(t.cosas))); return Number.isFinite(h(0)) ? h : undefined } catch { return undefined } }
 export function ambiente(S: Est, K = casaDe(S)): Amb { const t = termica(S.casa, K); return { K, H: t.H, Umuro: t.U.muro.U, Uven: VENT[t.ven].U, gven: VENT[t.ven].g, Te: t.Te, lat: S.clima?.lat ?? t.lat, tapa: sombra(S.casa) } }
 /** Todo lo que se guarda de una casa. */
 export function paquete(S: Est) { const R = calcula(S, ambiente(S)); return { ...S, tam: tam(S, R), dentro: dentro(S, R) } }

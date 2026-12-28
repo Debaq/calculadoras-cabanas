@@ -48,6 +48,7 @@ export function arranca(des: () => boolean, mueve: (lat: number, lon: number) =>
   $('#dlugar').addEventListener('click', e => { const t = terreno(); if ((e.target as Element).id != 'bajac' || !t) return; if (t.lon !== null) fija(t.lat, t.lon); else comuna(t.lugar, false) });
   if (location.hash == '#zona') { const d = $<HTMLDetailsElement>('#zona'); d.open = true; d.scrollIntoView() }
 }
+export const repinta = () => { form(); pinta() };
 /** Pendiente en % y rumbo hacia donde baja. La que escribió la persona se conserva. */
 export function pendiente([pend, baja]: [number, number], pd: OrigenP) {
   const t = terreno(); if (!t || t.pd == 'mano' || t.pend === pend && t.baja === baja && t.pd == pd) return; ponTerreno({ pend, baja, pd }); const i = document.querySelector<HTMLInputElement>('#z-pend'); if (i && i != document.activeElement) i.value = String(pend); $('#z-pd').textContent = ORIP[pd]; pinta();

@@ -80,11 +80,11 @@ export function mejorFrente(sup: Sup[], lat: number, g: P, w: number, l: number,
 /* ========== DÓNDE CONSTRUIR ========== */
 export interface Lugar { p: P; nota: number; pend: number; sol: number; alto: number; acc: number | null }
 /** Recorre el terreno y califica: pendiente 40 %, sol de invierno 35 %, que no sea un bajo 15 % y cercanía al acceso 10 %. */
-export function buscar(m: Malla, lejos: number[], des: P[], lat: number, o: { w: number; l: number; retiro: number; arb: number; acc: P | null; otras?: Puesta[]; /** metros libres entre casas */ sep?: number }): Lugar[] {
+export function buscar(m: Malla, lejos: number[], des: P[], lat: number, o: { w: number; l: number; retiro: number; arb: number; acc: P | null; otras?: Puesta[]; /** metros libres entre casas */ sep?: number; /** rocas y árboles que dan sombra */ bul?: Puesta[]; /** no se puede poner ahí algo de ese radio */ no?: (p: P, r: number) => boolean }): Lugar[] {
   const xs = des.map(p => p[0]), ys = des.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), W = Math.max(...xs) - x0, H = Math.max(...ys) - y0, paso = Math.max(3, Math.sqrt(W * H / 350)), libre = o.retiro + Math.hypot(o.w, o.l) / 2, n = invierno(lat), dia = largoDia(lat, n), out: Lugar[] = [];
   for (let x = x0 + paso / 2; x < x0 + W; x += paso) for (let y = y0 + paso / 2; y < y0 + H; y += paso) {
-    const p: P = [x, y]; if (!dentro(des, p) || aBorde(des, p) < libre || o.otras?.some(k => dist(p, k.c) < Math.hypot(o.w, o.l) / 2 + Math.hypot(k.w, k.l) / 2 + (o.sep ?? 0))) continue;
-    const pend = Math.hypot(...gradiente(m, p)), s = horasSol(lat, n, entreCasas(horizonte(m, lejos, des, p, o.arb), m, p, o.otras)).horas, r = 40, alto = altura(m, p) - [0, 45, 90, 135, 180, 225, 270, 315].reduce((t, a) => t + altura(m, [x + r * Math.sin(a * R), y + r * Math.cos(a * R)]), 0) / 8, acc = o.acc ? dist(p, o.acc) : null;
+    const p: P = [x, y]; if (!dentro(des, p) || aBorde(des, p) < libre || o.no?.(p, Math.hypot(o.w, o.l) / 2) || o.otras?.some(k => dist(p, k.c) < Math.hypot(o.w, o.l) / 2 + Math.hypot(k.w, k.l) / 2 + (o.sep ?? 0))) continue;
+    const pend = Math.hypot(...gradiente(m, p)), s = horasSol(lat, n, entreCasas(horizonte(m, lejos, des, p, o.arb), m, p, [...o.otras ?? [], ...o.bul ?? []])).horas, r = 40, alto = altura(m, p) - [0, 45, 90, 135, 180, 225, 270, 315].reduce((t, a) => t + altura(m, [x + r * Math.sin(a * R), y + r * Math.cos(a * R)]), 0) / 8, acc = o.acc ? dist(p, o.acc) : null;
     out.push({ p, pend, sol: s, alto, acc, nota: .4 * lim(1 - pend / .35) + .35 * lim(s / dia) + .15 * lim(.5 + alto / 4) + .1 * (acc === null ? .5 : lim(1 - acc / 200)) });
   }
   return out.sort((a, b) => b.nota - a.nota);
@@ -188,15 +188,15 @@ export const entreCasas = (t: Tapa, m: Malla, p: P, ks: Puesta[] = []): Tapa => 
 export const inclinacion = (lat: number) => Math.min(70, Math.abs(lat) + 15);
 export const alSol = (lat: number) => lat < 0 ? 0 : 180;
 /** Busca un punto para un equipo. Devuelve null si nada cumple. */
-export function ubica(q: Eq, m: Malla, lejos: number[], des: P[], lat: number, k: Puesta, e: Equipos, o: { arb: number; torre: number; tam?: typeof TAM; otras?: Puesta[]; /** otras casas a las que sirve; si falta, todas */ sirve?: Puesta[]; /** equipos que no usa esta casa, para no ponerlo encima */ mas?: [Eq, P][] }): P | null {
+export function ubica(q: Eq, m: Malla, lejos: number[], des: P[], lat: number, k: Puesta, e: Equipos, o: { arb: number; torre: number; tam?: typeof TAM; otras?: Puesta[]; /** otras casas a las que sirve; si falta, todas */ sirve?: Puesta[]; /** equipos que no usa esta casa, para no ponerlo encima */ mas?: [Eq, P][]; bul?: Puesta[]; no?: (p: P, r: number) => boolean }): P | null {
   const r = Math.hypot(k.w, k.l) / 2, z0 = q == 'fos' ? Math.min(...[k, ...o.sirve ?? o.otras ?? []].map(x => altura(m, x.c))) : altura(m, k.c), { f } = ejes(k.az), n = invierno(lat); let mejor: P | null = null, nota = -Infinity; const estorba = [...(Object.entries(e) as [Eq, P][]).filter(([i, x]) => x && i != q), ...o.mas ?? []].filter(([i]) => i != 'acc');
   const rq = radio(q, o.tam), [a, b] = q == 'pan' ? [r + 4, r + 50] : q == 'gen' ? [r + 8, r + 25] : q == 'fos' ? [r + 5, r + 30] : q == 'gal' ? [r + 10 + rq, r + 60] : q == 'com' ? [r + 8, r + 45] : q == 'hue' || q == 'inv' ? [r + 3 + rq, r + 60] : q == 'cam' ? [r + 2 + rq, r + 60] : q == 'toa' ? [r + 8, r + 40] : q == 'est' || q == 'len' ? [r + 1 + rq, r + 20] : [r + o.torre, r + 120];
   for (let d = a; d <= b; d += q == 'eol' ? 8 : 4) for (let az = 0; az < 360; az += 15) {
-    const p: P = [k.c[0] + d * Math.sin(az * R), k.c[1] + d * Math.cos(az * R)]; if (!dentro(des, p) || aBorde(des, p) < (q == 'eol' ? o.torre : 3 + (rq > 1.5 ? rq - 1.5 : 0)) || o.otras?.some(x => dist(p, x.c) < Math.hypot(x.w, x.l) / 2 + a - r)) continue;
+    const p: P = [k.c[0] + d * Math.sin(az * R), k.c[1] + d * Math.cos(az * R)]; if (!dentro(des, p) || aBorde(des, p) < (q == 'eol' ? o.torre : 3 + (rq > 1.5 ? rq - 1.5 : 0)) || o.no?.(p, rq) || o.otras?.some(x => dist(p, x.c) < Math.hypot(x.w, x.l) / 2 + a - r)) continue;
     if (estorba.some(([i, x]) => dist(p, x) < Math.max(4, rq + radio(i, o.tam) + 1, lejosDe(q, i)))) continue; const dz = altura(m, p) - z0;
-    const v = q == 'pan' ? radiacion(lat, n, alSol(lat), inclinacion(lat), conCasas(horizonte(m, lejos, des, p, o.arb), m, p, [k, ...o.otras ?? []])).E * (1 - .004 * d)
+    const v = q == 'pan' ? radiacion(lat, n, alSol(lat), inclinacion(lat), conCasas(entreCasas(horizonte(m, lejos, des, p, o.arb), m, p, o.bul), m, p, [k, ...o.otras ?? []])).E * (1 - .004 * d)
       : q == 'gen' ? -((p[0] - k.c[0]) * f[0] + (p[1] - k.c[1]) * f[1]) / d - .02 * d : q == 'fos' ? -Math.abs(dz + .03 * d) - .02 * d - (dz > 0 ? 5 : 0)
-      : q == 'hue' || q == 'inv' ? horasSol(lat, 258, conCasas(horizonte(m, lejos, des, p, o.arb), m, p, [k, ...o.otras ?? []])).horas - 25 * Math.hypot(...gradiente(m, p, 6)) - .04 * d : q == 'gal' ? -10 * Math.hypot(...gradiente(m, p, 6)) - .04 * d - (dz > 1 ? 1 : 0) : q == 'com' ? -.03 * d - (e.hue ? .1 * dist(p, e.hue) : 0) : q == 'est' ? .3 * Math.min(dz, 3) - .05 * d : q == 'len' ? -.05 * d : q == 'cam' ? -20 * Math.hypot(...gradiente(m, p, 6)) - .05 * d : q == 'toa' ? -.05 * Math.abs(d - r - 24) - (dz < -1 ? .5 : 0) : dz - .02 * d;
+      : q == 'hue' || q == 'inv' ? horasSol(lat, 258, conCasas(entreCasas(horizonte(m, lejos, des, p, o.arb), m, p, o.bul), m, p, [k, ...o.otras ?? []])).horas - 25 * Math.hypot(...gradiente(m, p, 6)) - .04 * d : q == 'gal' ? -10 * Math.hypot(...gradiente(m, p, 6)) - .04 * d - (dz > 1 ? 1 : 0) : q == 'com' ? -.03 * d - (e.hue ? .1 * dist(p, e.hue) : 0) : q == 'est' ? .3 * Math.min(dz, 3) - .05 * d : q == 'len' ? -.05 * d : q == 'cam' ? -20 * Math.hypot(...gradiente(m, p, 6)) - .05 * d : q == 'toa' ? -.05 * Math.abs(d - r - 24) - (dz < -1 ? .5 : 0) : dz - .02 * d;
     if (v > nota) { nota = v; mejor = p }
   } return mejor;
 }

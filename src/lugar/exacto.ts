@@ -70,6 +70,6 @@ export function puntas([a, b]: Cota, d: P[], busca: (a: string) => P | null): [P
   const f = (x: Pc) => x.a && x.a[0] != 'l' ? busca(x.a) ?? x.p : x.p, g = (x: Pc, o: Pc) => { const i = +x.a.slice(1); return x.a[0] == 'l' && o.a[0] != 'l' && d[i] ? pie(d[i], d[(i + 1) % d.length], f(o)) : f(x) }; return [g(a, b), g(b, a)];
 }
 /** Renumera lo atado al poner (`mas` = 1) o quitar (`mas` = -1) la esquina o casa `i`. */
-export function renumera(c: Cota[], t: 'd' | 'c', i: number, mas: 1 | -1): Cota[] {
-  return c.map(k => k.map(x => { const m = x.a.match(/^([dlce])(-?\d+)(.*)$/); if (!m || !(t == 'd' ? 'dl' : 'ce').includes(m[1]) || +m[2] < 0) return x; const j = +m[2]; if (mas < 0 && (j == i || m[1] == 'l' && j == i - 1)) return { a: '', p: x.p }; return j >= i ? { a: `${m[1]}${j + mas}${m[3]}`, p: x.p } : x }) as Cota);
+export function renumera(c: Cota[], t: 'd' | 'c' | 'k' | 'h', i: number, mas: 1 | -1): Cota[] {
+  return c.map(k => k.map(x => { const m = x.a.match(/^([dlcekh])(-?\d+)(.*)$/); if (!m || !({ d: 'dl', c: 'ce', k: 'k', h: 'h' }[t]).includes(m[1]) || +m[2] < 0) return x; const j = +m[2]; if (mas < 0 && (j == i || m[1] == 'l' && j == i - 1)) return { a: '', p: x.p }; return j >= i ? { a: `${m[1]}${j + mas}${m[3]}`, p: x.p } : x }) as Cota);
 }

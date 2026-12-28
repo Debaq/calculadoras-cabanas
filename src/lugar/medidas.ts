@@ -8,7 +8,7 @@ import { Cota, Pc, aUtm, alLado, angulo, cambiaLado, convergencia, corre, cruza,
 export interface Med { cotas: Cota[]; /** esquinas que no se arrastran */ fijo: boolean; coor: 'utm' | 'geo'; /** norte de los rumbos: geográfico, del plano UTM o de la brújula */ nor: 'geo' | 'utm' | 'mag'; /** declinación magnética, positiva al este */ decl: number; ver: boolean }
 export const MED0: Med = { cotas: [], fijo: false, coor: 'utm', nor: 'geo', decl: 0, ver: true };
 const pto = (v: any): v is P => Array.isArray(v) && v.length == 2 && v.every(x => typeof x == 'number' && isFinite(x));
-export const sanaMed = (g: any): Med => ({ cotas: Array.isArray(g?.cotas) ? g.cotas.filter((c: any) => Array.isArray(c) && c.length == 2 && c.every(x => x && pto(x.p) && /^([dl]\d+|c\d+(:\d)?|e-?\d+:\w{3})?$/.test(x.a))).map((c: any) => c.map((x: any) => ({ a: x.a, p: x.p })) as Cota).slice(0, 60) : [], fijo: g?.fijo === true, coor: g?.coor == 'geo' ? 'geo' : 'utm', nor: ['utm', 'mag'].includes(g?.nor) ? g.nor : 'geo', decl: typeof g?.decl == 'number' && Math.abs(g.decl) <= 60 ? g.decl : 0, ver: g?.ver !== false });
+export const sanaMed = (g: any): Med => ({ cotas: Array.isArray(g?.cotas) ? g.cotas.filter((c: any) => Array.isArray(c) && c.length == 2 && c.every(x => x && pto(x.p) && /^([dlkh]\d+|c\d+(:\d)?|e-?\d+:\w{3})?$/.test(x.a))).map((c: any) => c.map((x: any) => ({ a: x.a, p: x.p })) as Cota).slice(0, 60) : [], fijo: g?.fijo === true, coor: g?.coor == 'geo' ? 'geo' : 'utm', nor: ['utm', 'mag'].includes(g?.nor) ? g.nor : 'geo', decl: typeof g?.decl == 'number' && Math.abs(g.decl) <= 60 ? g.decl : 0, ver: g?.ver !== false });
 export interface Ancla { a: string; n: string; p: P }
 export interface Ctx {
   S(): Med & { lat: number; lon: number; des: P[]; listo: boolean; malla: Malla | null; act: number; c: P | null }; mapa: L.Map; visible(): string; render(): void;
@@ -54,7 +54,7 @@ export function crea(C: Ctx) {
   C.mapa.on('click', e => { if (!mide) return; m.push(iman(e.latlng)); medirHTML(); dibuja() });
   /* ---- punto exacto ---- */
   /** Lo que se puede poner en esta pestaña. */
-  function blancos(): Ancla[] { const v = C.visible(), s = C.S(), a = C.anclas(); return v == 'medidas' ? [...(s.listo ? [] : [{ a: 'n', n: 'Esquina nueva', p: [0, 0] as P }]), ...a.filter(x => x.a[0] == 'd')] : v == 'casa' ? a.filter(x => x.a == `c${s.act}`) : a.filter(x => x.a[0] == 'e') }
+  function blancos(): Ancla[] { const v = C.visible(), s = C.S(), a = C.anclas(); return v == 'medidas' ? [...(s.listo ? [] : [{ a: 'n', n: 'Esquina nueva', p: [0, 0] as P }]), ...a.filter(x => 'dkh'.includes(x.a[0]))] : v == 'casa' ? a.filter(x => x.a == `c${s.act}`) : a.filter(x => x.a[0] == 'e') }
   const cual = () => { const l = blancos(), k = 'x' + C.visible(); return l.find(x => x.a == X[k]) ?? l[0] ?? null };
   const coords = (p: P): [string, string] => { const s = C.S(), [a, o] = aMapa(s, p); if (s.coor == 'geo') return [a.toFixed(7), o.toFixed(7)]; const u = aUtm(a, o, husoDe(s.lon)); return [u.e.toFixed(2), u.n.toFixed(2)] };
   function puntoHTML() {
@@ -65,7 +65,7 @@ export function crea(C: Ctx) {
       : mo == 'dos' ? elige('xra', 'Desde', ro, ra) + caja('xd1', 'Medida (m)', X.xd1 ?? '') + elige('xrb', 'Y desde', ro.filter(x => x[0] != ra), rb) + caja('xd2', 'Medida (m)', X.xd2 ?? '') + elige('xlado', 'Parado en el primero y mirando al segundo, queda a la', [['i', 'Izquierda'], ['d', 'Derecha']], X.xlado)
       : mo == 'gps' ? `<p class="ancho" id="gpst">${gpsT()}</p>` : `${elige('xpaso', 'Cada toque', [['0.01', '1 cm'], ['0.1', '10 cm'], ['1', '1 m'], ['10', '10 m']], X.xpaso)}<div class="cruz ancho"><button class="boton" data-mv="0,1" aria-label="Al norte">↑ N</button><button class="boton" data-mv="-1,0" aria-label="Al oeste">← O</button><button class="boton" data-mv="1,0" aria-label="Al este">E →</button><button class="boton" data-mv="0,-1" aria-label="Al sur">S ↓</button></div>`;
     const bot = mo == 'paso' ? '' : mo == 'gps' ? `<button class="boton fuerte" data-xp="gps">${gps ? 'Usar este punto' : 'Empezar a medir'}</button>${gps ? '<button class="boton" data-xp="nogps">Cancelar</button>' : ''}` : `<button class="boton fuerte" data-xp="pon">${nue ? 'Agregar la esquina' : 'Poner ahí'}</button>`;
-    return (l.length > 1 || v != 'casa' ? elige('xq', v == 'equipos' ? 'Equipo' : 'Punto', l.map(x => [x.a, x.n]), t.a) : '') + elige('xmodo', 'Cómo', modos, mo) + cuerpo + `<div class="botones ancho">${bot}${v == 'medidas' && !nue ? `<button class="boton" data-xp="mitad">Agregar esquina después</button>${s.des.length > (s.listo ? 3 : 0) ? '<button class="boton" data-xp="quita">Quitar esta</button>' : ''}` : ''}</div>`;
+    return (l.length > 1 || v != 'casa' ? elige('xq', v == 'equipos' ? 'Equipo' : 'Punto', l.map(x => [x.a, x.n]), t.a) : '') + elige('xmodo', 'Cómo', modos, mo) + cuerpo + `<div class="botones ancho">${bot}${v == 'medidas' && t.a[0] == 'd' ? `<button class="boton" data-xp="mitad">Agregar esquina después</button>${s.des.length > (s.listo ? 3 : 0) ? '<button class="boton" data-xp="quita">Quitar esta</button>' : ''}` : ''}</div>`;
   }
   const norteHTML = () => { const s = C.S(); return elige('xnor', 'Los rumbos se miden desde el', [['geo', 'Norte geográfico'], ['utm', 'Norte del plano (UTM)'], ['mag', 'Norte de la brújula']], s.nor) + (s.nor == 'mag' ? caja('xdecl', 'Declinación (°, al este +)', f(s.decl, 1)) : '') };
   function ladosHTML() {
@@ -112,5 +112,5 @@ export function crea(C: Ctx) {
     else if (t.id == 'xq') { X['x' + C.visible()] = t.value; pinta() } else if (d.x && t.tagName == 'SELECT') { if (t.id == 'xmodo') paraGps(); X[t.id] = t.value; pinta() }
     else if (d.xl || d.xr) { const i = +(d.xl ?? d.xr!), a = s.des[i], b = s.des[i + 1], l = d.xl ? num(t.value, [.01, 2e4]) : dist(a, b), r = d.xr ? rumboDe(t.value) : null; if (l === null || d.xr && r === null) { toast(d.xl ? 'Escribe el largo en metros' : "Escribe el rumbo, como 87,5 o N 45°30' E"); pinta(); return } C.pone(cambiaLado(s.des, i, l, r === null ? rumbo(a, b) : aG(r))) }
   });
-  return { pinta, midiendo: () => mide, cotas: (): [P, P][] => C.S().cotas.map(punt), sale: () => { mide = false; m = []; paraGps() }, rt, coords };
+  return { pinta, /** abre un punto para ponerlo por GPS o coordenadas */ elige: (a: string, modo: string) => { paraGps(); X['x' + C.visible()] = a; X.xmodo = modo; pinta() }, midiendo: () => mide, cotas: (): [P, P][] => C.S().cotas.map(punt), sale: () => { mide = false; m = []; paraGps() }, rt, coords };
 }
