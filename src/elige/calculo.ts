@@ -1,5 +1,5 @@
 /** ¿Qué casa me conviene?: compara las nueve casas con los mismos m², precios, equipo y clima. No depende de la pantalla. */
-import type { Item } from '../comun/precios';
+import type { Refe, Item } from '../comun/precios';
 import { clon, suma } from '../comun/util';
 import { Clima, DEF as CALOR, PUCON, anual, calcula, lena } from '../calor/calculo';
 import { VENT } from '../confort/base';
@@ -64,14 +64,14 @@ export function notas(k: K, S: Est, piso: number, banos: number): Nota[] {
   if (S.nieve && ['Y', 'D'].includes(k)) p('ojo', k == 'Y' ? 'Con nieve hay que barrer el techo parejo.' : 'Con nieve, revisa los sellos cada año.');
   if (piso < S.m2 * .8) p('ojo', 'Es más chica de lo que pides.'); if (piso > S.m2 * 1.2) p('ojo', 'Es más grande de lo que pides.'); return o;
 }
-export interface Precio { x: Item; p: number; de: 'tuyo' | 'tienda' | 'estimado'; v: number }
+export interface Precio { x: Item; p: number; de: 'tuyo' | 'tienda' | 'estimado'; /** el de referencia, con su lugar y fecha */ r: Refe | null; v: number }
 export interface Res { k: K; n: string; url: string; mod: string; mide: string; piso: number; banos: number; tipo: string; mat: number; mano: number; inst: number; imp: number; total: number; hh: number; sem: number; dif: number; porque: string; lena: number; notas: Nota[]; grupo: 0 | 1 | 2; sinPrecio: string[]; items: Precio[]; tienda: number }
 export interface Fuentes { precio(x: Item): number; termica(k: string, K: Casa, partida?: boolean): Termica; datos(k: string, c: Casa, S: any): Datos }
 const cache = new Map<string, { a: ReturnType<typeof arma>; mod: Mod; mide: string }>();
 export function una(k: K, S: Est, F: Fuentes): Res {
   const id = JSON.stringify([k, S.m2, S.ter, S.mueve, S.nieve]); let c = cache.get(id); if (!c) { const e = elige(k, S); c = { a: arma(k, e.s), mod: e.mod, mide: e.mide }; if (cache.size > 150) cache.clear(); cache.set(id, c) }
   const { a, mod, mide } = c, piso = a.K.piso, banos = a.K.banos, sinPrecio: string[] = [], items: Precio[] = [];
-  for (const x of a.mat.flatMap(g => g.i)) { if (x.own || APARTE.test(x.nom)) continue; const p = F.precio(x), r = p ? null : refe(x); if (!p && !r) { sinPrecio.push(x.nom); continue } items.push({ x, p: p || r!.p, de: p ? 'tuyo' : r!.t ? 'tienda' : 'estimado', v: x.c * (p || r!.p) }) }
+  for (const x of a.mat.flatMap(g => g.i)) { if (x.own || APARTE.test(x.nom)) continue; const p = F.precio(x), r = p ? null : refe(x); if (!p && !r) { sinPrecio.push(x.nom); continue } items.push({ x, p: p || r!.p, de: p ? 'tuyo' : r!.l ? 'tienda' : 'estimado', r, v: x.c * (p || r!.p) }) }
   const D = { ...F.datos(k, a.K, a.S), banos: Math.max(1, banos) }, q = EXP[S.exp].q, r: Record<string, number> = {}; for (const t of tareas(D)) r[t.id] = t.r * q; const P = programa({ casa: k, man: [], ini: '2027-10-04', gente: S.gente, hora: S.hora, dias: S.dias, lluvia: 20, plazo: 0, valor: 0, camion: 'tres', r, no: [], hecho: [], listo: [], hue: false, cal: false } satisfies Obra, D);
   const T = F.termica(k, a.K, true), C = CLIMAS[S.cli] ?? PUCON, b = calcula({ ...CALOR, clima: C }, { K: a.K, H: T.H, Umuro: T.U.muro.U, Uven: VENT[T.ven].U, gven: VENT[T.ven].g, Te: T.Te, lat: C.lat });
   const mat = suma(items, i => i.v), mano = P.hh * S.valor, inst = S.luz * piso + S.ins, imp = (mat + mano + inst) * S.imp / 100, total = mat + mano + inst + imp, no = notas(k, S, piso, banos);

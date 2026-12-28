@@ -1,15 +1,15 @@
 /** Todos los materiales de un proyecto en una lista sin repetidos, y la planilla para cotizar. Sin DOM. */
-import { Grupo, Item, clave } from '../comun/precios';
-/** `p`: precio de la persona; `r`: de referencia, 0 si no hay; `t`: visto en tienda; `de`: páginas que lo piden */
-export interface Precio { k: string; x: Item; c: number; p: number; r: number; t: boolean; de: string[] }
+import { Grupo, Item, Refe, clave, origen } from '../comun/precios';
+/** `p`: precio de la persona; `r`: de referencia, 0 si no hay; `o`: el de referencia con su lugar y fecha; `de`: páginas que lo piden */
+export interface Precio { k: string; x: Item; c: number; p: number; r: number; o: Refe | null; de: string[] }
 /** Lo que más pesa primero; al final, lo que no tiene precio ni referencia. */
-export function lista(l: { de: string; mat: Grupo[]; precio: (x: Item) => number; refe: (x: Item) => { p: number; t: boolean } | null }[]): Precio[] {
-  const m = new Map<string, Precio>(); for (const q of l) for (const x of q.mat.flatMap(g => g.i)) { if (x.own || !(x.c > 0)) continue; const k = clave(x), a = m.get(k), r = q.refe(x); if (a) { a.c += x.c; if (!a.de.includes(q.de)) a.de.push(q.de); a.p ||= q.precio(x); if (!a.r && r) { a.r = r.p; a.t = r.t } } else m.set(k, { k, x, c: x.c, p: q.precio(x), r: r?.p ?? 0, t: !!r?.t, de: [q.de] }) }
+export function lista(l: { de: string; mat: Grupo[]; precio: (x: Item) => number; refe: (x: Item) => Refe | null }[]): Precio[] {
+  const m = new Map<string, Precio>(); for (const q of l) for (const x of q.mat.flatMap(g => g.i)) { if (x.own || !(x.c > 0)) continue; const k = clave(x), a = m.get(k), r = q.refe(x); if (a) { a.c += x.c; if (!a.de.includes(q.de)) a.de.push(q.de); a.p ||= q.precio(x); if (!a.r && r) { a.r = r.p; a.o = r } } else m.set(k, { k, x, c: x.c, p: q.precio(x), r: r?.p ?? 0, o: r, de: [q.de] }) }
   return [...m.values()].sort((a, b) => b.c * (b.p || b.r) - a.c * (a.p || a.r) || a.x.nom.localeCompare(b.x.nom, 'es'));
 }
-const CAB = ['Material', 'Detalle', 'Cantidad', 'Unidad', 'Precio unitario'], q = (v: string) => `"${v.replace(/"/g, '""')}"`;
+const CAB = ['Material', 'Detalle', 'Cantidad', 'Unidad', 'Precio unitario', 'Referencia', 'Origen de la referencia'], q = (v: string) => `"${v.replace(/"/g, '""')}"`;
 /** Planilla para mandar a la ferretería. La cantidad usa coma decimal, como Excel en español. */
-export const csv = (l: Precio[]) => '\ufeff' + [CAB.join(';'), ...l.map(a => [q(a.x.nom), q(a.x.det ?? ''), String(+a.c.toFixed(2)).replace('.', ','), q(a.x.u), a.p ? String(a.p).replace('.', ',') : ''].join(';'))].join('\r\n');
+export const csv = (l: Precio[]) => '\ufeff' + [CAB.join(';'), ...l.map(a => [q(a.x.nom), q(a.x.det ?? ''), String(+a.c.toFixed(2)).replace('.', ','), q(a.x.u), a.p ? String(a.p).replace('.', ',') : '', a.r || '', a.o ? q(origen(a.o)) : ''].join(';'))].join('\r\n');
 /** Acepta 5690, 5.690, 5,690, $ 1.234.567 y 5.690,50. Un separador seguido de tres cifras es de miles. */
 export function monto(t: string): number | null {
   let s = t.replace(/[$\s\u00a0]|CLP/gi, ''); if (!/^\d[\d.,]*$/.test(s)) return null;

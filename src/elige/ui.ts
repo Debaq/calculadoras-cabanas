@@ -3,7 +3,7 @@ import '../confort/confort.css';
 import './elige.css';
 import { $, $$, clon, esc, f, fp, graba, lee, num } from '../comun/util';
 import { linea, opciones } from '../comun/app';
-import { ponPrecio, precio, relee } from '../comun/precios';
+import { ponPrecio, precio, relee, origen } from '../comun/precios';
 import { termica } from '../confort/termica';
 import { base, deCasa } from '../obra/datos';
 import { DIAS } from '../obra/calculo';
@@ -32,14 +32,14 @@ function tarjeta(r: Res, i: number, x: { t: number; s: number; l: number }) {
 function ordenHTML() {
   const x = { t: Math.max(...L.map(r => r.total)), s: Math.max(...L.map(r => r.sem)), l: Math.max(...L.map(r => r.lena), 1) }, g = [0, 1, 2].map(i => L.filter(r => r.grupo == i)); let n = 0; const t = (r: Res) => tarjeta(r, n++, x);
   $('#ordenc').innerHTML = `<p class="nota">Orden: ${PRI[S.prio].toLowerCase()}. Todas con ${S.gente} ${S.gente == 1 ? 'persona' : 'personas'} y la estructura calculada${S.nieve ? ' con nieve' : ''}.</p>${!g[0].length ? `<p class="aviso">${g[1].length ? `Ninguna entra en ese presupuesto. La más barata cuesta ${M(Math.min(...g[1].map(r => r.total)))}. Prueba con menos m².` : 'Ninguna va con esas condiciones. Cambia el terreno, el acceso o «Poder moverla».'}</p>` : ''}${g[0].map(t).join('')}${g[1].length ? `<h3 class="sub">Pasan tu presupuesto</h3>${g[1].map(t).join('')}` : ''}${g[2].length ? `<h3 class="sub">No van en tu caso</h3>${g[2].map(t).join('')}` : ''}
-  <p class="nota">Es una comparación para decidir, no una cotización. Precios de ${FECHA}, en pesos chilenos con IVA. La leña es seca, para tener 19 °C adentro con las capas de partida de cada casa. El plazo descuenta un 20 % de días de lluvia. La dificultad es criterio nuestro.</p>`;
+  <p class="nota">Es una comparación para decidir, no una cotización. Precios estimativos de ${FECHA}, en pesos chilenos con IVA. La leña es seca, para tener 19 °C adentro con las capas de partida de cada casa. El plazo descuenta un 20 % de días de lluvia. La dificultad es criterio nuestro.</p>`;
 }
 let P: Precio[] = [];
 function preciosHTML() {
   const m = new Map<string, Precio & { mx: number; en: string[] }>(); for (const r of L) for (const i of r.items) { const c = `${i.x.nom}|${i.x.u}|${i.p}`, o = m.get(c); if (o) { o.mx = Math.max(o.mx, i.v / r.mat); if (!o.en.includes(r.n)) o.en.push(r.n) } else m.set(c, { ...i, mx: i.v / r.mat, en: [r.n] }) }
-  const l = [...m.values()].sort((a, b) => b.mx - a.mx), fila = (q: typeof l[0], i: number) => `<div class="pre"><label for="p-${i}">${q.x.nom}</label><input id="p-${i}" type="number" inputmode="decimal" min="0" step="any" data-p="${i}" placeholder="${q.de == 'tuyo' ? '' : fp(q.p)}" value="${q.de == 'tuyo' ? q.p : ''}"><small>$ por ${({ un: 'unidad', sacos: 'saco', paquetes: 'paquete', planchas: 'plancha', rollos: 'rollo' } as Record<string, string>)[q.x.u] ?? q.x.u}. ${q.de == 'tuyo' ? 'Precio tuyo' : q.de == 'tienda' ? `De tienda: ${fp(q.p)}` : `Estimado: ${fp(q.p)}`}. Hasta ${f(q.mx * 100, 0)} % en ${q.en.length > 2 ? `${q.en.length} casas` : q.en.join(' y ').toLowerCase()}</small></div>`; P = l;
+  const l = [...m.values()].sort((a, b) => b.mx - a.mx), fila = (q: typeof l[0], i: number) => `<div class="pre"><label for="p-${i}">${q.x.nom}</label><input id="p-${i}" type="number" inputmode="decimal" min="0" step="any" data-p="${i}" placeholder="${q.de == 'tuyo' ? '' : fp(q.p)}" value="${q.de == 'tuyo' ? q.p : ''}"><small>$ por ${({ un: 'unidad', sacos: 'saco', paquetes: 'paquete', planchas: 'plancha', rollos: 'rollo' } as Record<string, string>)[q.x.u] ?? q.x.u}. ${q.r ? `${fp(q.p)}. ${origen(q.r)}` : 'Precio tuyo'}. Hasta ${f(q.mx * 100, 0)} % en ${q.en.length > 2 ? `${q.en.length} casas` : q.en.join(' y ').toLowerCase()}</small></div>`; P = l;
   const n = { a: l.filter(q => q.de == 'tuyo').length, b: l.filter(q => q.de == 'tienda').length, c: l.filter(q => q.de == 'estimado').length };
-  $('#preciosc').innerHTML = `<p class="nota">Escribe los de tu zona: valen en toda la app. Los de tienda se vieron en ${FECHA} en sodimac.cl y en vendedores de containers. Primero van los que más pesan.</p><div class="grupo">${linea('Tuyos', String(n.a))}${linea('De tienda', String(n.b))}${linea('Estimados', String(n.c))}</div><div class="grupo">${l.slice(0, 30).map(fila).join('')}</div><details><summary>Los demás (${l.length > 30 ? l.length - 30 : 0})</summary><div class="cuerpo">${l.slice(30).map((q, i) => fila(q, i + 30)).join('')}</div></details>`;
+  $('#preciosc').innerHTML = `<p class="nota">Escribe los de tu zona: valen en toda la app. Los demás son estimativos: cada uno dice de dónde sale y su fecha. Primero van los que más pesan.</p><div class="grupo">${linea('Tuyos', String(n.a))}${linea('Estimativos, vistos en tienda', String(n.b))}${linea('Estimativos, cálculo propio', String(n.c))}</div><div class="grupo">${l.slice(0, 30).map(fila).join('')}</div><details><summary>Los demás (${l.length > 30 ? l.length - 30 : 0})</summary><div class="cuerpo">${l.slice(30).map((q, i) => fila(q, i + 30)).join('')}</div></details>`;
 }
 const visible = () => $$('.der .panel').find(p => p.classList.contains('activo'))?.id;
 function render(todo = false) {

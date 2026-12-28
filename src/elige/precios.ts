@@ -1,7 +1,7 @@
 /** Precios de referencia en pesos chilenos con IVA, para comparar casas cuando la persona no ha escrito los suyos. Sin DOM.
  *  `t`: visto en sodimac.cl o en vendedores de containers el 26-12-2026, llevado a la unidad de la lista. Lo demás es estimado. */
-import type { Item } from '../comun/precios';
-export const FECHA = 'diciembre de 2026';
+import type { Item, Refe } from '../comun/precios';
+export const FECHA = 'diciembre de 2026', VISTO = '26-12-2026';
 type Regla = [RegExp, number | ((x: Item, m: RegExpMatchArray) => number), 't'?];
 const n = (s: string) => parseFloat(s.replace(',', '.')), largo = (x: Item) => n(/Largo ([\d,]+) m/.exec(x.det)?.[1] ?? '3');
 /** $ por metro de madera cepillada seca */
@@ -28,4 +28,4 @@ const REGLAS: Regla[] = [
 ];
 /** Lo que se cuenta igual para todas, fuera de la lista de cada casa. */
 export const APARTE = /^(Juego de baño|Mueble de cocina|Puntos eléctricos|Red de agua)/;
-export function refe(x: Item): { p: number; t: boolean } | null { for (const [re, p, t] of REGLAS) { const m = re.exec(x.nom); if (m) return { p: Math.round(typeof p == 'number' ? p : p(x, m)), t: t == 't' } } return null }
+export function refe(x: Item): Refe | null { for (const [re, p, t] of REGLAS) { const m = re.exec(x.nom); if (m) return { p: Math.round(typeof p == 'number' ? p : p(x, m)), l: t == 't' ? x.nom.startsWith('Container') ? 'vendedores de containers' : 'Sodimac' : '', f: VISTO } } return null }

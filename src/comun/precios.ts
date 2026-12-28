@@ -16,3 +16,7 @@ export function ponPrecio(x: Item, v: number, viejos: Viejos) { relee(); if (v >
 export function adopta(mat: Grupo[], viejos: Viejos, manda = false) { let n = 0; for (const g of mat) for (const x of g.i) if (!x.own && viejos[x.id] > 0 && (manda || !(clave(x) in T))) { T[clave(x)] = viejos[x.id]; n++ } if (n) graba(K, T) }
 export const todos = (): Lista => ({ ...T });
 export function mezcla(p: unknown) { if (!p || typeof p != 'object') return; relee(); for (const [k, v] of Object.entries(p).slice(0, 2000)) if (k.length < 200 && k.includes('|') && typeof v == 'number' && v > 0) T[k] = v; graba(K, T) }
+/** Precio de referencia. `l`: tienda donde se vio; vacío si es un cálculo propio. `f`: fecha, en día-mes-año. */
+export interface Refe { p: number; l: string; f: string }
+/** Todo precio de referencia es estimativo: se dice siempre, con su lugar y su fecha. */
+export const origen = (r: Refe) => `Precio estimativo: ${r.l || 'cálculo propio, no de tienda'}, ${r.f}`;
