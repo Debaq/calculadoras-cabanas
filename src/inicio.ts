@@ -7,7 +7,7 @@ import { TSIS, ZSIS } from './comun/lateral';
 import { zonaSismica } from './comun/sismo';
 import { LUGARES } from './confort/norma';
 // muestra el proyecto en curso de cada calculadora
-for (const [k, clave] of [['A', 'casaA'], ['C', 'casaC'], ['D', 'domo'], ['R', 'cabana'], ['T', 'tiny'], ['B', 'arbol'], ['P', 'palafito'], ['K', 'troncos'], ['Y', 'yurta'], ['E', 'escala'], ['U', 'muebles']]) {
+for (const [k, clave] of [['A', 'casaA'], ['C', 'casaC'], ['D', 'domo'], ['R', 'cabana'], ['T', 'tiny'], ['B', 'arbol'], ['P', 'palafito'], ['K', 'troncos'], ['Y', 'yurta'], ['G', 'bodega'], ['E', 'escala'], ['U', 'muebles']]) {
   try { const n = JSON.parse(localStorage.getItem(clave) || 'null')?.S?.nombre, e = $(`[data-k=${k}] .sigue`); if (n) { e.innerHTML = `<span class="oculto">Seguir con </span>${esc(n)}`; e.hidden = false } } catch { /* sin almacenamiento */ }
 }
 // terreno: se escribe una vez y lo usan todas

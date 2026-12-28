@@ -25,7 +25,7 @@ const deMuro = (S: Estado, c: Lado, u: number) => c == 'F' ? u - S.W / 2 : c == 
 const lat = (c: Lado) => c == 'I' || c == 'D';
 
 function planta(S: Estado, M: Modelo, cw: number) {
-  const { W, L, T, em } = M, w = W / 2, eN = M.nat?.e ?? 0, T1 = M.amp ? em : Math.max(T, eN), dib = Math.min(cw, 460), g = hoja(-w - eN, w + eN, -L - eN, T1, { l: 5, r: 3, t: 4, b: T || M.rue ? 5 : 6 }, dib, S.cotasPl), Y = (y: number) => -y;
+  const { W, L, T, em } = M, w = W / 2, eN = M.nat?.e ?? 0, T1 = M.amp ? em : Math.max(T, eN, ...(M.bod ? S.vanos.filter(v => v.c == 'F' && v.t == 'puerta' && v.w >= 1.2).map(v => v.w / 2) : [])), dib = Math.min(cw, 460), g = hoja(-w - eN, w + eN, -L - eN, T1, { l: 5, r: 3, t: 4, b: T || M.rue ? 5 : 6 }, dib, S.cotasPl), Y = (y: number) => -y;
   if (T) { g.rc(-w, 0, W, T, '#f2e9d6', C.g, .8); for (let y = .15; y < T; y += .15) g.ln(-w, y, w, y, '#e0d2b4', .6); g.tx(0, T / 2, `Terraza ${f(W * T, 1)} m²`, { c: SUB }) }
   if (M.nat) { g.rc(-w - eN, -L - eN, W + 2 * eN, L + 2 * eN, GRU[M.nat.k][0], C.t, 1); S.vanos.forEach(v => { const v0 = v.x - v.w / 2; lat(v.c) ? g.rc(v.c == 'I' ? -w - eN : w, Y(v0 + v.w), eN, v.w, '#fff', C.t, .7) : g.rc(v0 - w, v.c == 'F' ? 0 : -L - eN, v.w, eN, '#fff', C.t, .7) }) }
   g.rc(-w, -L, W, L, C.t, C.t, 1); g.rc(-w + em, -L + em, W - 2 * em, L - (M.amp ? 1 : 2) * em, '#fff', null); if (M.amp) g.rc(-w, 0, W, em, '#b9bdcf', C.t, 1);
@@ -37,11 +37,13 @@ function planta(S: Estado, M: Modelo, cw: number) {
   S.vanos.forEach(v => {
     const v0 = v.x - v.w / 2, x = v.c == 'I' ? -w : w - em, p = lat(v.c) ? [x, Y(v0 + v.w), em, v.w] : [v0 - w, v.c == 'F' ? M.amp ? 0 : -em : -L, v.w, em]; g.rc(p[0], p[1], p[2], p[3], '#fff', C.t, .8);
     if (v.t == 'ventana') { if (lat(v.c)) g.ln(x + em / 2, p[1], x + em / 2, p[1] + p[3], '#3b7fa3', 2); else g.ln(p[0], p[1] + em / 2, p[0] + p[2], p[1] + em / 2, '#3b7fa3', 2) }
-    else { const s = v.c == 'I' || v.c == 'P' ? 1 : -1; if (lat(v.c)) { const xi = v.c == 'I' ? -w + em : w - em; g.ln(xi, p[1], xi + s * v.w, p[1], C.t, 1.6); g.pa(`M${xi + s * v.w} ${p[1]}Q${xi + s * v.w} ${p[1] + v.w} ${xi} ${p[1] + v.w}`, 'none', C.g, .7, [3, 3]) } else { const yi = v.c == 'F' ? M.amp ? 0 : -em : -L + em; g.ln(p[0], yi, p[0], yi + s * v.w, C.t, 1.6); g.pa(`M${p[0]} ${yi + s * v.w}Q${p[0] + v.w} ${yi + s * v.w} ${p[0] + v.w} ${yi}`, 'none', C.g, .7, [3, 3]) } }
+    else if (M.bod && v.w >= 1.2) { // dos hojas que abren hacia afuera
+      const o = (u: number, n: number): [number, number] => v.c == 'F' ? [u - w, n] : v.c == 'P' ? [u - w, -L - n] : v.c == 'I' ? [-w - n, -u] : [w + n, -u], h = v.w / 2; for (const [u, s] of [[v0, 1], [v0 + v.w, -1]]) { const a = o(u, 0), b = o(u, h), q = o(u + s * h, h), z = o(u + s * h, 0); g.ln(a[0], a[1], b[0], b[1], C.t, 1.6); g.pa(`M${b[0]} ${b[1]}Q${q[0]} ${q[1]} ${z[0]} ${z[1]}`, 'none', C.g, .7, [3, 3]) }
+    } else { const s = v.c == 'I' || v.c == 'P' ? 1 : -1; if (lat(v.c)) { const xi = v.c == 'I' ? -w + em : w - em; g.ln(xi, p[1], xi + s * v.w, p[1], C.t, 1.6); g.pa(`M${xi + s * v.w} ${p[1]}Q${xi + s * v.w} ${p[1] + v.w} ${xi} ${p[1] + v.w}`, 'none', C.g, .7, [3, 3]) } else { const yi = v.c == 'F' ? M.amp ? 0 : -em : -L + em; g.ln(p[0], yi, p[0], yi + s * v.w, C.t, 1.6); g.pa(`M${p[0]} ${yi + s * v.w}Q${p[0] + v.w} ${yi + s * v.w} ${p[0] + v.w} ${yi}`, 'none', C.g, .7, [3, 3]) } }
   });
   if (M.esc) { const e = M.esc, y1 = M.yAlt, y0 = y1 - e.run; g.rc(e.x - .28, -y1, .56, e.run, '#f3e3c2', C.t, .8); for (let i = 1; i <= e.n; i++) g.ln(e.x - .28, -(y0 + e.run * i / (e.n + 1)), e.x + .28, -(y0 + e.run * i / (e.n + 1)), C.t, .7) }
   const d = S.dist, y1 = M.y1, m = (y1 + L - em) / 2, t = (x: number, y: number, s: string) => g.tx(x, -y, s, { b: 1 }), xi = -w + em;
-  t(0, d == 'dorm2' ? (y1 - 1.9) * .6 : (d == 'libre' ? L / 2 : y1 / 2), M.arb ? 'Interior' : M.amp ? 'Ampliación' : M.rue || L < 5 ? 'Estar y cocina' : 'Estar, comedor y cocina');
+  t(0, d == 'dorm2' ? (y1 - 1.9) * .6 : (d == 'libre' ? L / 2 : y1 / 2), M.bod ? 'Bodega' : M.arb ? 'Interior' : M.amp ? 'Ampliación' : M.rue || L < 5 ? 'Estar y cocina' : 'Estar, comedor y cocina');
   if (d == 'bano') t(0, m, 'Baño'); if (d == 'dorm') { t(xi + S.wb / 2, m, 'Baño'); t((xi + S.wb + w - em) / 2, m, 'Dormitorio') } if (d == 'dorm2') { t(-w / 2, m, 'Dormitorio'); t(w / 2, m, 'Dormitorio'); t(w - em - S.wb / 2, y1 - .95, 'Baño') }
   g.dh(-w, w, -L - eN, -1); g.dv(-L, 0, -w - eN, -1.6); if (T) g.dv(0, T, -w - eN, -1.6); if (eN) g.dh(w, w + eN, -L - eN, -1);
   const co = (c: Lado) => S.vanos.filter(v => v.c == c && v.z < 2).flatMap(v => [v.x - v.w / 2, v.x + v.w / 2]).concat([0, lat(c) ? L : W]).sort((a, b) => a - b).filter((x, i, a) => !i || x - a[i - 1] > .01);
@@ -143,7 +145,7 @@ function camino(S: Estado, M: Modelo, cw: number) {
 export function laminas(S: Estado, M: Modelo): Lamina[] {
   const v = (c: Lado) => S.vanos.filter(v => v.c == c).length;
   return [
-    { t: 'Planta', nota: `${f(M.aPiso, 1)} m² interiores. ${DIST[S.dist]}.`, d: w => planta(S, M, w) },
+    { t: 'Planta', nota: `${f(M.aPiso, 1)} m² interiores. ${M.bod ? `Piso para ${f(S.qPiso, 1)} kPa` : DIST[S.dist]}.`, d: w => planta(S, M, w) },
     { t: 'Corte transversal', nota: `La figura mide 1,70 m. Techo de ${f(S.pend, 0)}°.`, d: w => corte(S, M, w) },
     ...(['F', 'D', 'P', 'I'] as Lado[]).filter(c => !M.amp || c != 'F').map(c => ({ t: `Fachada ${{ F: 'frontal', D: 'derecha', P: 'de atrás', I: 'izquierda' }[c]}`, nota: `${v(c) ? `${v(c)} ${v(c) == 1 ? 'abertura' : 'aberturas'}` : 'Sin aberturas'}. Alturas desde el ${M.losa ? 'piso' : 'terreno'}.`, d: (w: number) => fachada(S, M, c, w) })),
     ...(['F', 'P', 'I', 'D'] as Lado[]).filter(c => muroCom(S, c) != 'usa').map(c => ({ t: `${M.troncos ? 'Troncos' : 'Entramado'}, ${LADO[c].toLowerCase()}`, nota: `${M.troncos ? `${Math.round(S.hm / M.hil)} hiladas de ${f(M.hil * 100, 1)} cm` : `${NOM(S.secMuro)} cada ${f(S.sepM)} m como máximo`}, visto desde afuera. En verde, los tramos que frenan viento y sismo.`, d: (w: number) => muro(S, M, c, w) })),

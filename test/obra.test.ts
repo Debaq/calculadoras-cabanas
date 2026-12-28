@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { Datos, Est, aDia, aFecha, aISO, feriado, herramientas, ics, pascua, programa, tareas, tramites } from '../src/obra/calculo';
 const S0: Est = { casa: '', man: [], ini: '2027-01-04', gente: 3, hora: 8, dias: 'lv', lluvia: 20, plazo: 7, valor: 5000, camion: 'tres', r: {}, no: [], hecho: [], listo: [], hue: true, cal: true };
 const D0: Datos = { k: 'R', n: 'X', tipo: 'Cabaña rectangular', piso: 40, muro: 70, techo: 50, vanos: 10, banos: 1, dorm: 2, apoyos: 12, losa: 0, kg: 8000, kgF: 6000 };
-const TIPOS = ['Cabaña rectangular', 'Casa en A', 'Container', 'Domo', 'Tiny house', 'Tiny house con ruedas', 'Casa en el árbol', 'Palafito', 'Casa de troncos', 'Yurta', 'Escalera o terraza'];
+const TIPOS = ['Cabaña rectangular', 'Casa en A', 'Container', 'Domo', 'Tiny house', 'Tiny house con ruedas', 'Casa en el árbol', 'Palafito', 'Casa de troncos', 'Yurta', 'Bodega', 'Escalera o terraza'];
 const D = (t: string, losa = 0): Datos => ({ ...D0, tipo: t, losa, apoyos: losa ? 0 : 12, ...(/Escalera/.test(t) ? { ter: 14, pel: 6, bar: 12 } : {}) });
 it('Pascua y feriados', () => { expect(aISO(pascua(2027))).toBe('2027-03-28'); expect(aISO(pascua(2026))).toBe('2026-04-05'); expect(feriado(aDia('2027-03-26'))).toBe(true); expect(feriado(aDia('2027-09-18'))).toBe(true); expect(feriado(aDia('2027-09-20'))).toBe(false) });
 it.each(TIPOS)('%s: orden, gente y espera del hormigón', t => {

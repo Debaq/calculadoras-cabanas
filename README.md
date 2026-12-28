@@ -2,7 +2,7 @@
 
 **Abrir la app: https://debaq.github.io/calculadoras-cabanas/**
 
-PWA con trece calculadoras y una página para planear el terreno. Nueve casas: cabaña rectangular, tiny house con o sin ruedas, casa en el árbol, casa en A, container, domo, casa de troncos, palafito y yurta. Y cuatro comunes: escaleras y terrazas, clima y confort, agua, luz y estufa, y organización de la obra.
+PWA con catorce calculadoras y una página para planear el terreno. Nueve casas: cabaña rectangular, tiny house con o sin ruedas, casa en el árbol, casa en A, container, domo, casa de troncos, palafito y yurta. Una bodega. Y cuatro comunes: escaleras y terrazas, clima y confort, agua, luz y estufa, y organización de la obra.
 
 ```sh
 npm install
@@ -123,6 +123,7 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 - Equipos por casa: `sitio.eq` son los comunes. Cada casa guarda en `suyo` los grupos que tiene aparte y en `pro` dónde están; todo parte común. La electricidad (empalme, paneles, generador y turbinas) es un solo grupo: se comparte o se aparta completa. Los avisos revisan los comunes y los de cada casa. «Pasar todo» escribe Agua, luz y estufa de cada casa puesta; dos casas con el mismo proyecto comparten registro.
 - Ampliación: cabañas y tiny house fija de marco, sobre pilotes o losa y sin muro grueso. `ampliar` crea un proyecto con `ant`, la casa a la que se pega por atrás (puede tener su propio `ant`). Ancho, muros, techo, aleros y apoyo (`IGUAL`) salen de ella. El muro del frente queda fuera del largo y no se construye; las aberturas en `F` son el paso. Los pilotes nuevos parten a un ancho de base de la casa. `modelo` revisa la casa que ya está con ese muro abierto y contado a la mitad para cada parte. Mi terreno usa `entera`; Confort y Agua, luz y estufa suman las partes en `casaR`; Organizar la obra cuenta solo la nueva. Los pernos de unión cada 60 cm son un supuesto.
 - Muro compartido: cabañas, tiny house fija y palafito guardan `mcI` y `mcD` (`no`, `pone`, `usa`). «Compartir el muro» en Mi terreno los escribe en los dos proyectos o versiones; construye la casa de número menor. Pide proyectos distintos, mismo largo, terraza, alto y grueso, y ninguna abertura ahí. La que lo construye pone marco, tablero y aislante; ninguna pone forro ni membrana, y cada una termina su cara. Ese muro frena la mitad para cada casa, y su marco y su fundación cargan también el techo de la vecina, supuesta igual (supuesto). Cada casa cuenta sus propios pilotes o losa. Confort lo toma sin pérdida de calor.
+- Bodega en el terreno: ocupa lugar, da sombra, se puede parear y cuenta como una de las 12, pero no lleva agua, fosa, energía ni huerta. Esos equipos se reparten solo entre las casas.
 - Mejor lugar: pendiente 40 %, sol del día más corto 35 %, que no sea un bajo 15 % y cercanía al acceso 10 %. Los pesos son un supuesto.
 - Sol: hora solar y cielo despejado. Cuenta cerros hasta 7 km, lomas cercanas y, si se indican, árboles en el deslinde. La luz por las ventanas descuenta aleros, techo de la terraza y tabiques con sus puertas cerradas; en container y domo no cuenta aleros.
 - Distancias supuestas: generador a 6 m de la casa, torre de viento a su propia altura de la casa y del deslinde, fosa a 20 m del pozo.
@@ -131,6 +132,16 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 
 - Asentamiento de 6 % del alto, según ICC 400. Holgura sobre puertas y ventanas, tabiques con junta deslizante y soportes ajustables en los pilares.
 - Supuestos propios: 6 kN por barra entre hiladas, coeficiente R = 2 ante sismo y 500 kg/m³.
+
+## Bodega
+
+- `bodega.html`: el motor de `src/recta` con `guarda` distinto de `no`. Letra `G`, clave `bodega`. Cuatro modelos: herramientas, taller, leñera cerrada y carga pesada sobre losa.
+- Carga del piso según lo que se guarda: cajas y sacos livianos 6 kPa, mercadería pesada 12 kPa (NCh1537.Of86, tabla 3); leña apilada hasta 1,5 m, 9 kPa, a 600 kg por estéreo (FAO, pino radiata parcialmente seco, 550 a 650); herramientas 3 kPa, supuesto. Se puede cambiar de 1,5 a 15.
+- Sismo: 50 % de lo guardado, en vez del 25 % de una casa (NCh433, 5.5.1).
+- El tablero de 18 mm del piso se revisa entre vigas, con 5 MPa a flexión y 4.500 MPa de rigidez (supuestos) y flecha de L/360. Si no alcanza, la corrección junta las vigas hasta 30 cm.
+- Sin aislante, forro, piso terminado ni barrera de vapor; el tablero de los muros queda y frena el viento y el sismo. No comparte muro ni se amplía.
+- Aparece en Mi terreno, Organizar la obra y Modo obra. No aparece en Confort, Agua, luz y estufa, Calefacción, Huerta, Mantención ni en la comparación de casas. En la obra, las horas de faena, electricidad y repisas son supuestos.
+- Pruebas: `test/bodega.test.ts` y `node test/bodega.mjs URL carpeta [ancho]`.
 
 ## Yurta
 

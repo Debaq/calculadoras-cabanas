@@ -49,7 +49,7 @@ La app enseña cómo se construye. Cada cifra dice su origen y cada persona ve s
 - Otros países: normas, medidas de madera, moneda y clima.
 - Otros idiomas.
 - Exportar a DXF o IFC para llevar los planos a otros programas.
-- Más construcciones: bodega, baño seco, sauna, galpón e invernadero grande.
+- Más construcciones: baño seco, sauna, galpón e invernadero grande.
 - Ver la casa en el terreno con la cámara del teléfono.
 - Galería de casas terminadas que la gente quiera mostrar. Necesita servidor y moderación.
 

@@ -38,9 +38,9 @@ export function casaDomo(S0: any): Casa {
 /** Una ampliación se suma a la casa que ya está, salvo con `sola`, que deja lo que falta construir. */
 export function casaR(S0: any, sola = false): Casa {
   const S = completaR(S0), M = modeloR(S, true), AZ: Record<Lado, number> = { F: 0, D: 270, P: 180, I: 90 }, inc = Math.round(S.pend), an = M.plano ? 1 : M.cos;
-  const muro = (c: Lado): Sup => { const v = S.vanos.filter(q => q.c == c); return { t: 'muro', az: AZ[c], inc: 90, area: M.muros[c].area, vid: suma(v.filter(vidriada), q => q.w * q.h), pta: suma(v.filter(q => !vidriada(q)), q => q.w * q.h) } };
+  const vid = (v: Van) => M.bod ? v.t != 'puerta' : vidriada(v), muro = (c: Lado): Sup => { const v = S.vanos.filter(q => q.c == c); return { t: 'muro', az: AZ[c], inc: 90, area: M.muros[c].area, vid: suma(v.filter(vid), q => q.w * q.h), pta: suma(v.filter(q => !vid(q)), q => q.w * q.h) } };
   const techo = (az: number, k: number): Sup => ({ t: 'techo', az, inc, area: S.W * S.L * k / an, vid: 0, pta: 0 });
-  const K: Casa = { n: S.nombre, tipo: M.arb ? 'Casa en el árbol' : M.rue ? 'Tiny house con ruedas' : M.pal ? 'Palafito' : M.troncos ? 'Casa de troncos' : 'Cabaña rectangular', piso: M.aPiso + M.aAlt, vol: M.vol, sup: [...(['F', 'D', 'P', 'I'] as Lado[]).filter(c => muroCom(S, c) == 'no').map(muro), ...(M.dos ? [techo(270, .5), techo(90, .5)] : [techo(270, 1)])], apoyo: M.losa ? 'terreno' : 'ventilado', dorm: ({ dorm: 1, dorm2: 2 }[S.dist] ?? 0) + (M.La ? 1 : 0) || 1, banos: S.dist == 'libre' ? 0 : 1, alto: M.H, ter: { muro: S.int, e: S.eBarro * 1000, techo: S.rcie, ...(M.nat ? { nat: { k: M.nat.k, e: M.nat.e, rev: NAT[M.nat.k].rev } } : {}), ...(S.cub == 'vivo' ? { vivo: true } : {}) } };
+  const K: Casa = { n: S.nombre, tipo: M.bod ? 'Bodega' : M.arb ? 'Casa en el árbol' : M.rue ? 'Tiny house con ruedas' : M.pal ? 'Palafito' : M.troncos ? 'Casa de troncos' : 'Cabaña rectangular', piso: M.aPiso + M.aAlt, vol: M.vol, sup: [...(['F', 'D', 'P', 'I'] as Lado[]).filter(c => muroCom(S, c) == 'no').map(muro), ...(M.dos ? [techo(270, .5), techo(90, .5)] : [techo(270, 1)])], apoyo: M.losa ? 'terreno' : 'ventilado', dorm: M.bod ? 0 : ({ dorm: 1, dorm2: 2 }[S.dist] ?? 0) + (M.La ? 1 : 0) || 1, banos: S.dist == 'libre' ? 0 : 1, alto: M.H, ter: { muro: S.int, e: S.eBarro * 1000, techo: S.rcie, ...(M.nat ? { nat: { k: M.nat.k, e: M.nat.e, rev: NAT[M.nat.k].rev } } : {}), ...(S.cub == 'vivo' ? { vivo: true } : {}) } };
   if (!amplia(S)) return K; const dorm = { dorm: 1, dorm2: 2 }[S.dist] ?? 0; if (sola) return { ...K, tipo: 'Ampliación', dorm };
   const A = casaR(S.ant), sup = A.sup.filter(s => s.t != 'muro' || s.az != 180); for (const s of K.sup) { const o = sup.find(o => o.t == s.t && o.az == s.az && o.inc == s.inc); if (o) { o.area += s.area; o.vid += s.vid; o.pta += s.pta } else sup.push(s) }
   return { ...K, piso: A.piso + K.piso, vol: A.vol + K.vol, sup, dorm: A.dorm + dorm, banos: A.banos + K.banos };
@@ -51,13 +51,15 @@ export function casaY(S0: any): Casa {
 }
 /** Versiones guardadas en cada calculadora, con clave «letra:id». */
 export function guardadasV(): Record<string, Casa> {
-  const o: Record<string, Casa> = {}; for (const k in CLAVE) try { const v = JSON.parse(localStorage.getItem(CLAVE[k] + '-proy') || 'null'); if (Array.isArray(v)) for (const p of v) if (p?.id && p.S) try { o[`${k}:${p.id}`] = { ...deEstado(k, p.S), n: `${p.n} (versión guardada)` } } catch { /* proyecto de otra versión */ } } catch { /* dañado */ } return o;
+  const o: Record<string, Casa> = {}; for (const k in CLAVE) if (habitable(k)) try { const v = JSON.parse(localStorage.getItem(CLAVE[k] + '-proy') || 'null'); if (Array.isArray(v)) for (const p of v) if (p?.id && p.S) try { o[`${k}:${p.id}`] = { ...deEstado(k, p.S), n: `${p.n} (versión guardada)` } } catch { /* proyecto de otra versión */ } } catch { /* dañado */ } return o;
 }
 /** Dónde guarda su proyecto cada calculadora de casas. */
-export const CLAVE: Record<string, string> = { A: 'casaA', C: 'casaC', D: 'domo', R: 'cabana', T: 'tiny', B: 'arbol', P: 'palafito', K: 'troncos', Y: 'yurta' };
+export const CLAVE: Record<string, string> = { A: 'casaA', C: 'casaC', D: 'domo', R: 'cabana', T: 'tiny', B: 'arbol', P: 'palafito', K: 'troncos', Y: 'yurta', G: 'bodega' };
+/** Nadie vive en una bodega: no lleva clima, calefacción, agua ni huerta. Cuenta en el terreno y en la obra. */
+const habitable = (k: string) => k != 'G';
 const LEE: Record<string, (s: any) => Casa> = { A: casaA, C: casaC, D: casaDomo, Y: casaY };
 export const manual = (L: number, W: number, H: number, v: number[]): Casa => ({ n: 'Casa a mano', tipo: 'Rectangular', piso: L * W, vol: L * W * H, sup: [...[[0, W], [90, L], [180, W], [270, L]].map(([az, l], i) => ({ t: 'muro' as const, az, inc: 90, area: l * H, vid: Math.min(v[i], l * H), pta: i ? 0 : 1.9 })), { t: 'techo', az: 0, inc: 0, area: L * W, vid: 0, pta: 0 }], apoyo: 'ventilado', dorm: 1, banos: 1, alto: H });
 export const deEstado = (k: string, s: any): Casa => (LEE[k] ?? casaR)(s);
-export function guardadas(): Record<string, Casa> {
-  const o: Record<string, Casa> = {}; for (const k in CLAVE) { const s = lee(CLAVE[k]); if (s) try { o[k] = deEstado(k, s) } catch { /* proyecto de otra versión */ } } return o;
+export function guardadas(bodega = false): Record<string, Casa> {
+  const o: Record<string, Casa> = {}; for (const k in CLAVE) if (bodega || habitable(k)) { const s = lee(CLAVE[k]); if (s) try { o[k] = deEstado(k, s) } catch { /* proyecto de otra versión */ } } return o;
 }

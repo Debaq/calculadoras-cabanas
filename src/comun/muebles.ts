@@ -2,7 +2,7 @@
 import type { V3 } from './tres';
 export interface Rect { x0: number; x1: number; y0: number; y1: number }
 type RGB = [number, number, number];
-export type TipoM = 'cama' | 'ropero' | 'velador' | 'meson' | 'refri' | 'sofa' | 'comedor' | 'estufa' | 'ducha' | 'inodoro' | 'lavamanos' | 'calor';
+export type TipoM = 'cama' | 'ropero' | 'velador' | 'meson' | 'refri' | 'sofa' | 'comedor' | 'estufa' | 'ducha' | 'inodoro' | 'lavamanos' | 'calor' | 'estante' | 'banco' | 'cajas' | 'lena';
 /** Pieza con medidas propias, como una estufa de masa: `m` son las formas que se prueban, ancho por fondo. */
 export interface Fijo { s: string; n: string; m: [number, number][]; h: number }
 /** `o`: esquina junto al muro; `d`: a lo largo del muro; `n`: hacia el ambiente; `w` × `p` × `h`. */
@@ -10,7 +10,8 @@ export interface Mueble { t: TipoM; o: [number, number]; d: [number, number]; n:
 /** Medidas que se prueban, de la más cómoda a la más chica, y espacio libre al frente. */
 const MED: Record<TipoM, { m: [number, number][]; h: number; libre: number }> = {
   cama: { m: [[1.5, 2], [1.4, 1.9], [.9, 1.9], [1.9, .9]], h: .5, libre: .5 }, ropero: { m: [[1.8, .6], [1.2, .6], [.8, .55]], h: 2, libre: .6 }, velador: { m: [[.45, .4]], h: .5, libre: .2 }, meson: { m: [[3, .6], [2.4, .6], [1.8, .6], [1.2, .6], [.9, .5]], h: .9, libre: .7 }, refri: { m: [[.6, .65]], h: 1.7, libre: .7 },
-  sofa: { m: [[2, .85], [1.6, .8], [1.2, .75]], h: .8, libre: .6 }, comedor: { m: [[1.4, 1.5], [1.2, 1.4], [.8, 1.3]], h: .75, libre: .3 }, estufa: { m: [[.6, .5]], h: .85, libre: .9 }, ducha: { m: [[.8, .8], [.7, .7]], h: .08, libre: .5 }, inodoro: { m: [[.5, .65]], h: .75, libre: .5 }, lavamanos: { m: [[.55, .42], [.4, .3]], h: .85, libre: .5 }, calor: { m: [], h: 0, libre: .6 }
+  sofa: { m: [[2, .85], [1.6, .8], [1.2, .75]], h: .8, libre: .6 }, comedor: { m: [[1.4, 1.5], [1.2, 1.4], [.8, 1.3]], h: .75, libre: .3 }, estufa: { m: [[.6, .5]], h: .85, libre: .9 }, ducha: { m: [[.8, .8], [.7, .7]], h: .08, libre: .5 }, inodoro: { m: [[.5, .65]], h: .75, libre: .5 }, lavamanos: { m: [[.55, .42], [.4, .3]], h: .85, libre: .5 }, calor: { m: [], h: 0, libre: .6 },
+  estante: { m: [[2.4, .5], [1.8, .5], [1.2, .45], [.8, .4]], h: 1.8, libre: .7 }, banco: { m: [[1.8, .6], [1.4, .6], [1, .5]], h: .9, libre: .7 }, cajas: { m: [[1.2, .8], [.8, .6], [.6, .5]], h: 1.1, libre: .5 }, lena: { m: [[3, .7], [2.4, .7], [1.8, .7], [1.5, .35], [1, .35]], h: 1.5, libre: .5 }
 };
 /** Ventana en un muro: tramo que ocupa y altura a la que parte. */
 export interface Hueco { lado: 'F' | 'P' | 'I' | 'D'; a: number; b: number; z: number }
@@ -51,6 +52,10 @@ function partes(m: Mueble): [number, number, number, number, number, number, RGB
     case 'bomba': return [[0, w, 0, p, h - .3, h, BL], [.04, w - .04, p, p + .01, h - .28, h - .22, AC]];
     default: return [[0, w, 0, p, 0, h, BL], [w * .2, w * .8, p, p + .01, h * .7, h * .85, NE]];
   } switch (m.t) {
+    case 'estante': return [[0, .04, 0, p, 0, h, RO], [w - .04, w, 0, p, 0, h, RO], ...[.15, .7, 1.25, h - .04].map((z): [number, number, number, number, number, number, RGB] => [.04, w - .04, 0, p, z, z + .04, TA]), [.15, w * .4, .06, p - .06, .19, .5, [176, 150, 116]], [w * .5, w - .15, .06, p - .06, .74, 1.05, AZ]];
+    case 'banco': return [[0, w, 0, p, h - .06, h, TA], ...[[0, 0], [w - .08, 0], [0, p - .08], [w - .08, p - .08]].map(([a, b]): [number, number, number, number, number, number, RGB] => [a, a + .08, b, b + .08, 0, h - .06, RO])];
+    case 'cajas': return [[0, w, 0, p, 0, .12, RO], [.04, w * .52, .04, p - .04, .12, .62, TA], [w * .55, w - .04, .04, p - .04, .12, .72, [200, 170, 126]], [.1, w * .5, .08, p - .08, .62, h, [200, 170, 126]]];
+    case 'lena': { const o: [number, number, number, number, number, number, RGB][] = []; for (let z = 0, i = 0; z < h - .01; z += .25, i++) o.push([0, w, 0, p, z, Math.min(h, z + .25), i % 2 ? [168, 122, 78] : [148, 104, 66]]); return o }
     case 'cama': return [[0, w, 0, p, 0, .45, B], w > p ? [.05, .38, .08, p - .08, .45, .55, BL] : [.08, w - .08, .05, .38, .45, .55, BL]];
     case 'meson': return [[0, w, 0, p, 0, .86, ME], [0, w, 0, p, .86, .9, NE], [w * .15, w * .15 + .5, .1, p - .1, .9, .91, [170, 178, 184]]];
     case 'sofa': return [[0, w, 0, .22, 0, h, AZ2], [0, w, .22, p, 0, .42, AZ]];

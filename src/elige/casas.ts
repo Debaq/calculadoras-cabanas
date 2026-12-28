@@ -17,8 +17,8 @@ export const CASAS9: Record<K, Info> = {
   A: { n: 'Casa en A', url: 'casa-en-A', m: A as any, casa: casaA, mods: A.MODELOS as any, mide: 'L' }, C: { n: 'Casa container', url: 'casa-container', m: C as any, casa: casaC, mods: sin(C.MODELOS as any, 'cochera') }, D: { n: 'Domo geodésico', url: 'domo', m: D as any, casa: casaDomo, mods: sin(D.MODELOS as any, 'invernadero', 'eventos', 'glamping'), mide: 'D' },
   K: { n: 'Casa de troncos', url: 'troncos', m: R as any, casa: casaR, mods: r('troncos'), mide: 'L' }, P: { n: 'Palafito', url: 'palafito', m: R as any, casa: casaR, mods: r('palafito'), mide: 'L' }, Y: { n: 'Yurta', url: 'yurta', m: Y as any, casa: casaY, mods: Y.MODELOS as any, mide: 'D' }
 };
-/** Deja el estado como lo dejaría su calculadora y arma su lista. Con `corrige`, además agranda lo que no resista. */
-export function arma(k: K, s: any, corrige = true) { const { m, casa } = CASAS9[k], S0 = m.completa(clon(s)), r = corrige ? m.corrige(S0) : S0, S = r.S ?? r, M = m.modelo(S); return { S, M, K: casa(S), mat: m.materiales(S, M), mal: ((M.avisos ?? M.av ?? []) as any[]).filter(a => a.n == 'error').length } }
+/** `k` puede ser una bodega: usa el motor de la cabaña. Deja el estado como lo dejaría su calculadora y arma su lista. Con `corrige`, además agranda lo que no resista. */
+export function arma(k: K, s: any, corrige = true) { const { m, casa } = CASAS9[k] ?? CASAS9.R, S0 = m.completa(clon(s)), r = corrige ? m.corrige(S0) : S0, S = r.S ?? r, M = m.modelo(S); return { S, M, K: casa(S), mat: m.materiales(S, M), mal: ((M.avisos ?? M.av ?? []) as any[]).filter(a => a.n == 'error').length } }
 export type Armada = ReturnType<typeof arma>;
 /** Alarga o acorta un modelo; las ventanas de los costados se corren con él. */
 export function estira(k: K, s: any, q: number) {
