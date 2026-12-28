@@ -1,6 +1,7 @@
 import './inicio.css';
 import { $, baja, esc, graba, lee } from './comun/util';
 import { CLAVES, Copia, abre, cuenta, escribe, funde, junta, MAX, texto } from './comun/respaldo';
+import { ETAPAS, LETRAS, actual, casas, etapas, nombre, pendiente, ponActual, ruta } from './comun/actual';
 import { SUELOS } from './comun/suelo';
 import { LIMT, ponTerreno, terreno } from './comun/terreno';
 import { TSIS, ZSIS } from './comun/lateral';
@@ -10,6 +11,12 @@ import { LUGARES } from './confort/norma';
 for (const [k, clave] of [['A', 'casaA'], ['C', 'casaC'], ['D', 'domo'], ['R', 'cabana'], ['T', 'tiny'], ['B', 'arbol'], ['P', 'palafito'], ['K', 'troncos'], ['Y', 'yurta'], ['G', 'bodega'], ['E', 'escala'], ['U', 'muebles']]) {
   try { const n = JSON.parse(localStorage.getItem(clave) || 'null')?.S?.nombre, e = $(`[data-k=${k}] .sigue`); if (n) { e.innerHTML = `<span class="oculto">Seguir con </span>${esc(n)}`; e.hidden = false } } catch { /* sin almacenamiento */ }
 }
+// la casa actual y lo que sigue
+function mio() {
+  const k = actual(), m = $('#mio'); m.hidden = !k; if (!k) return; const s = pendiente(k), i = etapas(k).findIndex(e => e.l.some(x => x.p == s.p)), l = casas(), t = k == 'M' ? '' : LETRAS[k[0]][2];
+  m.innerHTML = `<small>Tu casa actual${t ? `: ${t}` : ''}</small><h2>${esc(nombre(k))}</h2><div class="bot"><a class="fuerte" href="${ruta(s.p, k)}">Seguir: ${s.n}</a>${ruta('casa', k).startsWith('./#') ? '' : `<a href="${ruta('casa', k)}">Ver el diseño</a>`}</div><p>Etapa ${i + 1} de 4, ${ETAPAS[i].n.toLowerCase()}.</p>${l.filter(x => x != k).length ? `<label>Cambiar de casa<select id="cambia">${[...new Set([k, ...l])].map(x => `<option value="${esc(x)}">${esc(nombre(x))}${x == 'M' ? '' : ` (${LETRAS[x[0]][2]})`}</option>`).join('')}</select></label>` : ''}`;
+}
+mio(); $('#mio').addEventListener('change', e => { ponActual((e.target as HTMLSelectElement).value); mio(); $('#cambia').focus() });
 // terreno: se escribe una vez y lo usan todas
 const nom = (l: typeof LUGARES[0]) => `${l.comuna}${l.lim ? ` (${l.lim})` : ''}`, t = terreno(), v = t ?? { lugar: '', zona: '', suelo: 'nose', qSuelo: 0, viento: .7, nieve: .5, zsis: '3', tsis: 'E' };
 const num = (k: 'qSuelo' | 'viento' | 'nieve', et: string) => `<label>${et}<input type="number" inputmode="decimal" step="any" data-t="${k}" value="${v[k]}"></label>`;
@@ -37,7 +44,7 @@ $('#arch').onchange = async e => {
 };
 rev.addEventListener('click', e => {
   const id = (e.target as Element).id; if (id == 'no') { rev.innerHTML = ''; leido = null }
-  else if (id == 'si' && leido) { const hay = junta(); if (!escribe(funde(hay, leido))) { rev.innerHTML = '<p>No cabe en este navegador. No se cambió nada.</p>'; return } try { sessionStorage.setItem('antes', JSON.stringify(hay)) } catch { sessionStorage.setItem('antes', '') } location.hash = 'respaldo'; location.reload() }
+  else if (id == 'si' && leido) { const hay = junta(); if (!escribe(funde(hay, leido))) { rev.innerHTML = '<p>No cabe en este navegador. No se cambió nada.</p>'; return } if (!leido.actual) localStorage.removeItem('actual'); try { sessionStorage.setItem('antes', JSON.stringify(hay)) } catch { sessionStorage.setItem('antes', '') } location.hash = 'respaldo'; location.reload() }
   else if (id == 'atras') { const a = JSON.parse(sessionStorage.getItem('antes') || 'null'); if (a && escribe(a, CLAVES)) { sessionStorage.removeItem('antes'); location.reload() } }
 });
 try { const a = sessionStorage.getItem('antes'); if (a !== null) rev.innerHTML = `<p>Respaldo cargado.</p>${a ? '<div class="bot"><button id="atras">Deshacer</button></div>' : ''}` } catch { /* sin almacenamiento */ }

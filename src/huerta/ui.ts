@@ -8,10 +8,11 @@ import { CLAVE } from '../confort/casas';
 import { CUL, GAL, INV, LIM, MOD, Mod, Res, TECHO, avisos, calcula, materiales, tam } from './calculo';
 import { PLASTICO, ZONA, heladas } from './siembra';
 import { G, casaDe, sano } from './datos';
+import { sigue } from '../comun/actual';
 import { instalDe } from '../instal/guardado';
 import { bajaClima, busca } from './clima';
 const MES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-let S = sano(lee('huerta')), R: Res, bajando = false;
+let S = sano(lee('huerta')), R: Res, bajando = false; S.casa = sigue(S.casa, G);
 const casa = () => casaDe(S);
 const n0 = (k: string, t: string, extra = '') => `<div class="campo${extra}"><label for="n-${k}">${t}</label><input id="n-${k}" type="number" inputmode="decimal" step="any" data-n="${k}" value="${(S as any)[k]}"></div>`, sel = (k: string, t: string, o: [string, string][], v = (S as any)[k]) => `<div class="campo ancho"><label for="s-${k}">${t}</label><select id="s-${k}" data-s="${k}">${opciones(o, v)}</select></div>`;
 function armaForm() {

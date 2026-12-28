@@ -5,16 +5,19 @@ import { Capa, Cond, DIAS, EST, Elem, MATS, Sup, TI, TipoE, activas, condensa, e
 import { LUGARES, Orient, ZONAS, Zona, clima, maxVent } from './norma';
 import { BASE, capasDe, VENT, c, perdidas } from './base';
 import { Casa, guardadas, manual } from './casas';
+import { cambiaConf } from './guardado';
+import { sigue } from '../comun/actual';
 import { ponTerreno, terreno } from '../comun/terreno';
 import { zonaSismica } from '../comun/sismo';
 
 /* ========== ESTADO ========== */
-interface Est { casa: string; man: number[]; lugar: string; zona: Zona; lat: number; frente: number; el: Record<TipoE, Elem>; ven: string; pers: number; dorm: number; banos: number; coc: number; HRi: number; aAlta: number; aBaja: number; ropa: number; gas: number; nub: number }
+interface Est { casa: string; man: number[]; lugar: string; zona: Zona; lat: number; frente: number; el: Record<TipoE, Elem>; ven: string; pers: number; dorm: number; banos: number; coc: number; HRi: number; aAlta: number; aBaja: number; ropa: number; gas: number; nub: number; /** capas, rumbo y recintos de las demás casas */ por?: Record<string, unknown> }
 const DEF: Est = { casa: '', man: [8, 6, 2.5, 3, 3, 2, 1], lugar: '', zona: 'F', lat: -39.3, frente: 0, el: clon(BASE.A), ven: 'dvh', pers: 2, dorm: 1, banos: 1, coc: 12, HRi: 75, aAlta: .3, aBaja: .3, ropa: 0, gas: 0, nub: 50 };
 const clave = (l: typeof LUGARES[0]) => `${l.comuna}${l.lim ? ` (${l.lim})` : ''}`;
 let S: Est = clon(DEF), el: TipoE = 'muro', casas = guardadas(), nuevo = true;
 try { const g = JSON.parse(localStorage.getItem('confort') || 'null'); if (g?.el) { S = { ...clon(DEF), ...g }; nuevo = false } } catch { /* sin almacenamiento */ }
 if (!S.casa || S.casa != 'M' && !casas[S.casa]) { S.casa = Object.keys(casas)[0] ?? 'M'; if (nuevo && S.casa != 'M') S.el = capasDe(S.casa, casas[S.casa]) }
+{ const k = sigue(S.casa, casas); if (k != S.casa) if (nuevo) { S.casa = k; if (k != 'M') S.el = capasDe(k, casas[k]) } else S = cambiaConf(S, k, k == 'M' ? manual(S.man[0], S.man[1], S.man[2], S.man.slice(3)) : casas[k]) }
 if (nuevo) { const t = terreno()?.lugar, l = LUGARES.find(x => clave(x) == t) ?? LUGARES.find(x => x.comuna == 'Villarrica'); if (l) { S.lugar = clave(l); S.zona = l.zona; S.lat = l.lat } }
 const casa = (): Casa => S.casa == 'M' ? manual(S.man[0], S.man[1], S.man[2], S.man.slice(3)) : casas[S.casa];
 if (nuevo) { const k = casa(); S.dorm = k.dorm; S.banos = Math.max(1, k.banos) }
@@ -134,7 +137,7 @@ let tk = 0;
 document.addEventListener('change', e => {
   const t = e.target as HTMLSelectElement & HTMLInputElement, d = t.dataset;
   if (d.n && d.n != 'frac') { const n = d.n; t.value = String(n.startsWith('man') ? S.man[+n.slice(3)] : (S as unknown as Record<string, number>)[n]) }
-  if (d.s) { const k = d.s; if (k == 'est') { S.el[el].est = t.value; S.el[el].frac = EST[t.value].frac; if (t.value != 'no' && !S.el[el].capas.some(x => x.x)) { const p = principal(S.el[el]); if (p >= 0) S.el[el].capas[p].x = true } } else Object.assign(S, { [k]: k == 'ropa' || k == 'gas' ? +t.value : t.value }); if (k == 'casa') { const K = casa(); S.dorm = K.dorm; S.banos = Math.max(1, K.banos); armaForm() } if (k == 'zona') { S.lugar = ''; $<HTMLInputElement>('#lugar').value = '' } render() }
+  if (d.s) { const k = d.s; if (k == 'est') { S.el[el].est = t.value; S.el[el].frac = EST[t.value].frac; if (t.value != 'no' && !S.el[el].capas.some(x => x.x)) { const p = principal(S.el[el]); if (p >= 0) S.el[el].capas[p].x = true } } else if (k == 'casa') { S = cambiaConf(S, t.value, t.value == 'M' ? manual(S.man[0], S.man[1], S.man[2], S.man.slice(3)) : casas[t.value]); armaForm() } else Object.assign(S, { [k]: k == 'ropa' || k == 'gas' ? +t.value : t.value }); if (k == 'zona') { S.lugar = ''; $<HTMLInputElement>('#lugar').value = '' } render() }
   else if (d.cm) { const x = S.el[el].capas[+d.cm]; x.m = t.value; x.e = MATS[t.value].e; render() } else if (d.cx) { S.el[el].capas[+d.cx].x = t.checked; render() }
 });
 document.addEventListener('click', e => {

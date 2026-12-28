@@ -8,6 +8,7 @@ import { Item, ponPrecio, precio, relee } from '../comun/precios';
 import { TI } from '../confort/calculo';
 import { CLAVE, Casa, guardadas, guardadasV, manual } from '../confort/casas';
 import { ART, Art, DEF, EQ, Est, Inst, LIM, Obra, PERM, calcula, materiales } from './calculo';
+import { sigue } from '../comun/actual';
 import { ajusta, estufa, instalDe, obraDe } from './guardado';
 
 /* ========== ESTADO ========== */
@@ -27,12 +28,13 @@ const SN: [string, string][] = [['si', 'Sí'], ['no', 'No']], OPC: Record<string
 let S = sano(g0), D: Inst, K: Casa, O: Obra, T0 = 0;
 /** Lo guardado de las demás casas. */
 const por: Record<string, any> = g0?.por && typeof g0.por == 'object' && !Array.isArray(g0.por) ? { ...g0.por } : {}, varias = () => (lee('sitio')?.lote?.length ?? 0) > 1;
-if (S.casa != 'M' && !casas[S.casa]) S.casa = Object.keys(casas)[0] ?? 'M';
+if (S.casa != 'M' && !casas[S.casa]) S.casa = Object.keys(casas)[0] ?? 'M'; const va = sigue(S.casa, casas); if (nuevo) S.casa = va;
 const casa = () => S.casa == 'M' ? manual(S.man[0], S.man[1], S.man[2], [3, 3, 2, 1]) : casas[S.casa]; K = casa();
 const obra = () => { const o = obraDe(S.casa, K); T0 = o.Te; return o };
 /** Cambia de casa: guarda la anterior y trae lo de la nueva, o parte con sus personas y su calor. */
-function cambia(k: string) { por[S.casa] = clon(suelta()); const g = instalDe(k, { por }); S = sano(g ?? { ...S, pmas: 0, wmas: 0, dmas: 0, cfos: 'si', cene: 'si', amas: 0, qmas: 0, hmas: 0, cagu: 'si' }); S.casa = k; delete por[k]; K = casa(); if (!g) { ajusta(S, K); estufa(S, obra()) } }
+function cambia(k: string, v: any = clon(suelta())) { por[S.casa] = v; const g = instalDe(k, { por }); S = sano(g ?? { ...S, pmas: 0, wmas: 0, dmas: 0, cfos: 'si', cene: 'si', amas: 0, qmas: 0, hmas: 0, cagu: 'si' }); S.casa = k; delete por[k]; K = casa(); if (!g) { ajusta(S, K); estufa(S, obra()) } }
 const suelta = () => ({ ...S, m3: D.lena ? +D.m3.toFixed(1) : 0 });
+if (va != S.casa) { const { por: _, ...v } = g0; cambia(va, v) }
 
 /* ========== FORMULARIO ========== */
 const nume = (k: string, t: string) => `<div class="campo"><label for="n-${k}">${t}</label><input id="n-${k}" type="number" inputmode="decimal" step="any" data-n="${k}" value="${(S as any)[k]}"></div>`, selec = (k: string, t: string) => `<div class="campo ancho"><label for="s-${k}">${t}</label><select id="s-${k}" data-s="${k}">${opciones(OPC[k], (S as any)[k])}</select></div>`;

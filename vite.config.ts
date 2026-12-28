@@ -9,8 +9,8 @@ const paneles = (): Plugin => ({
   name: 'paneles-comunes',
   transformIndexHtml: { order: 'pre', handler: html => html.replace(/<!-- paneles casa="(.*?)" propio="(.*?)" -->/, (_, casa, propio) => readFileSync(new URL('src/comun/paneles.html', import.meta.url), 'utf8').replaceAll('{{casa}}', casa).replaceAll('{{propio}}', propio)) }
 });
-/** Versión a la vista y actualización, en todas las páginas. */
-const version = (): Plugin => ({ name: 'aviso-version', transformIndexHtml: { order: 'pre', handler: html => html.replace('</body>', '<script type="module" src="/src/comun/version.ts"></script>\n</body>') } });
+/** Versión a la vista y actualización, en todas las páginas; el menú de etapas, en todas menos la portada. */
+const version = (): Plugin => ({ name: 'aviso-version', transformIndexHtml: { order: 'pre', handler: html => html.replace('</body>', `<script type="module" src="/src/comun/version.ts"></script>\n${html.includes('class="volver"') ? '<script type="module" src="/src/comun/flujo.ts"></script>\n' : ''}</body>`) } });
 const git = (q: string) => { try { return execSync(`git log -1 --date=format:%d-%m-%Y --format=${q}`).toString().trim() } catch { return '' } };
 export default defineConfig({
   define: { VERSION: JSON.stringify({ commit: git('%h'), fecha: git('%cd') }) },

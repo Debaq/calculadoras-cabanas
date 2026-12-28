@@ -4,6 +4,7 @@ import './calor.css';
 import { $, $$, baja, esc, f, fp, graba, lee, num, suma, toast } from '../comun/util';
 import { linea, opciones } from '../comun/app';
 import { Item, ponPrecio, precio, relee } from '../comun/precios';
+import { sigue } from '../comun/actual';
 import { busca } from '../huerta/clima';
 import { bajaSol } from './clima';
 import { CLAVE } from '../confort/casas';
@@ -11,7 +12,7 @@ import { DM, EST, Efe, LIM, MASA, MES, NMES, NOM, OTR, Res, SOL, Sis, Sol, TIE, 
 import { dentro, ENTERO, G, ambiente, casaDe, rumboDe, sano, tam } from './datos';
 import { corte } from './dibujos';
 import { FTE, FUENTES, ficha, materiales } from './fichas';
-let S = sano(lee('calor')), R: Res, bajando = false, imprime = false;
+let S = sano(lee('calor')), R: Res, bajando = false, imprime = false; { const k = sigue(S.casa, G); if (k != S.casa) { S.casa = k; S.frente = rumboDe(k) } }
 const RUM = ['norte', 'nororiente', 'oriente', 'suroriente', 'sur', 'surponiente', 'poniente', 'norponiente'], rumbo = (a: number) => RUM[Math.round(a / 45) % 8];
 const n0 = (k: string, t: string) => `<div class="campo"><label for="n-${k}">${t}</label><input id="n-${k}" type="number" inputmode="decimal" step="any" data-n="${k}" value="${(S as any)[k]}"></div>`, sel = (k: string, t: string, o: [string, string][]) => `<div class="campo ancho"><label for="s-${k}">${t}</label><select id="s-${k}" data-s="${k}">${opciones(o, (S as any)[k])}</select></div>`;
 function armaForm() {

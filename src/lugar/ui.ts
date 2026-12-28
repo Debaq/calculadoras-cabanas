@@ -8,7 +8,9 @@ import { linea, opciones } from '../comun/app';
 import { girable } from '../comun/tres';
 import { ponTerreno, terreno } from '../comun/terreno';
 import { radiacion, sol } from '../confort/calculo';
-import { CLAVE } from '../confort/casas';
+import { CLAVE, guardadas } from '../confort/casas';
+import { cambiaConf } from '../confort/guardado';
+import { ponActual, sigue as laActual } from '../comun/actual';
 import { DEF, Est, calcula } from '../instal/calculo';
 import { ajusta, estufa, instalDe, obraDe } from '../instal/guardado';
 import { AUTO, LUZ, Luz, aparta, equiposDe, grupoEq, ordena, reune, PAREO, V3, Caida, DIA, TAM, Eq, Equipos, Lugar, MES, Malla, P, Puesta, Tapa, aBorde, aLocal, acerca, aMapa, alSol, altura, area, buscar, caida, cerco, conCasas, deCaida, dentro, dist, ejes, entra, entreCasas, esquinas, gradiente, horasSol, horizonte, inclinacion, invierno, delante, manchas, mejorFrente, parea, pegadas, sigue, sombraLado, perimetro, revisa, separacion, separados, solCasa, ubica } from './calculo';
@@ -39,7 +41,7 @@ function sano(g: any): Est1 {
   Object.assign(o, sanaUni(g, o)); if (Array.isArray(g.lote)) o.lote = g.lote.slice(0, MAXC).map((u: unknown) => sanaUni(u, o)); o.act = Math.round(nu(g.act, 0, Math.max(0, o.lote.length - 1), 0)); o.sep = nu(g.sep, 0, 50, 6); o.ac = nu(g.ac, .1, 50, 2); o.retiro = nu(g.retiro, 0, 50, 5); o.arb = nu(g.arb, 0, 50, 0); o.hcer = nu(g.hcer, .5, 3, 1.8); o.pcer = nu(g.pcer, 0, 12, 3); o.eq = sanaEq(g.eq); o.mes = Math.round(nu(g.mes, 0, 11, 5)); o.hora = nu(g.hora, 4, 21, 12); return o;
 }
 const KS = new Map<string, Puesta3>(), kDe = (u: Uni) => { const id = u.casa == 'M' ? 'M' + u.man : u.casa; let k = KS.get(id); if (!k) KS.set(id, k = trae(u.casa, u.man)); return k };
-let S = sano(lee('sitio')), K: Puesta3 = kDe(S), zoom = 'cerca', bajando = false, tapa: Tapa = () => 0, Q: Caida = deCaida(0, 0);
+let S = sano(lee('sitio')); if (!S.c && S.lote.length < 2) S.casa = laActual(S.casa, G); let K: Puesta3 = kDe(S), zoom = 'cerca', bajando = false, tapa: Tapa = () => 0, Q: Caida = deCaida(0, 0);
 const toma = (u: Uni): Uni => clon({ casa: u.casa, man: u.man, c: u.c, az: u.az, medi: u.medi, esq: u.esq, cer: u.cer ?? null, suyo: u.suyo, pro: u.pro }), sinc = () => { S.lote[S.act] = toma(S) };
 const guarda = () => { sinc(); return graba('sitio', { ...S, ops: [] }) }, n1 = (x: number) => f(x, 1), ORI = ['norte', 'noreste', 'este', 'sureste', 'sur', 'suroeste', 'oeste', 'noroeste'], ori = (a: number) => ORI[Math.round(((a % 360) + 360) % 360 / 45) % 8], hora = (h: number) => `${Math.floor(h)}:${String(Math.round(h % 1 * 60)).padStart(2, '0')}`;
 const varias = () => S.lote.length > 1, esBod = (u: Uni) => u.casa[0] == 'G', quees = (i: number) => esBod(i == S.act ? S : S.lote[i]) ? 'Bodega' : 'Casa', nomN = (i: number) => `${quees(i)} ${i + 1}`, casaN = (i: number) => `la ${nomN(i).toLowerCase()}`, esta = () => varias() ? casaN(S.act) : `la ${quees(S.act).toLowerCase()}`;
@@ -271,7 +273,7 @@ function instalTodas(i: any) {
   for (const j of [...us.keys()].filter(j => j != S.act).concat(S.act)) { const u = us[j]; if (!u.c || esBod(u)) continue; const mio = instalDe(u.casa, i), g = { man: [8, 6, 2.5], ...(mio ?? arriba), ...baseDe(u), casa: u.casa } as any; if (u.casa == 'M') g.man = u.man; if (!mio) { ajusta(g, kDe(u)); estufa(g, obraDe(u.casa, kDe(u))); delete g.m3 } delete g.por; r[u.casa] = { ...g, ...paraInstal(j) } }
   const p = esBod(S) ? us.find(u => u.c && !esBod(u))?.casa : S.casa; if (!p) return i; const { [p]: mia, ...resto } = r; return { ...mia, por: resto };
 }
-function pasaTodo() { const c = lee('confort'), i = lee('instal'); pasaCasa(); ponTerreno({ lat: S.lat }); if (c?.el && !esBod(S)) graba('confort', { ...c, lat: S.lat, frente: S.az }); const it = instalTodas(i); if (it) graba('instal', it); toast('Datos pasados a tus calculadoras') }
+function pasaTodo() { const c = lee('confort'), i = lee('instal'); pasaCasa(); ponTerreno({ lat: S.lat }); const kk = guardadas()[S.casa]; if (c?.el && !esBod(S)) graba('confort', { ...(kk ? cambiaConf(c, S.casa, kk) : c), lat: S.lat, frente: S.az }); if (!esBod(S)) ponActual(S.casa); const it = instalTodas(i); if (it) graba('instal', it); toast('Datos pasados a tus calculadoras') }
 
 function render() {
   cuenta(); const v = visible(); if (v == 'medidas') { terrenoHTML(); cercoHTML() } if (v == 'casa') casaHTML(); if (v == 'sol') solHTML(); if (v == 'equipos') equiposHTML(); if (v == 'final') finalHTML(); pintaDes(); pintaOps(); pintaCasa(); pintaEq(); guarda();

@@ -21,6 +21,7 @@ npm run preview   # sirve dist/
 - `src/obra`: tareas, calendario, compras, fletes y trámites. Lee los proyectos guardados.
 - `src/confort`: capas, condensación, sol, aire y humedad. Las tablas de la norma chilena están en `norma.ts`, con su fuente.
 - `src/comun/version.ts`: muestra la versión (commit y fecha, que pone Vite al compilar) y actualiza sola. Busca cambios al abrir, al volver a la app, al recuperar internet y cada 30 minutos. Recarga tras 5 s sin uso, nunca mientras se escribe, y vuelve a la misma pestaña.
+- `src/comun/actual.ts` y `flujo.ts`: la casa actual (clave `actual`), las cuatro etapas y el paso que sigue. Todas las páginas parten con esa casa; elegir otra en cualquiera la cambia en todas, y mirar otro diseño no. Organizar la obra guarda por casa lo terminado y lo quitado (`obra.por`); Clima y confort, las capas, el rumbo y los recintos (`confort.por`). Pruebas: `test/actual.test.ts` y `node test/flujo.mjs URL carpeta [ancho]`.
 - `src/comun/app.ts`: cada panel se arma solo cuando se ve; los demás quedan pendientes. Prueba: `node test/version.mjs carpeta`.
 - `originales/`: los dos HTML de partida, sin cambios. Se abren solos con doble clic.
 - `test/*.mjs`: recorridos en Chromium sobre `npm run preview` (`captura`, `interaccion`, `comun`, `lateral`, `recta`, `instal`, `etapa6`, `offline`). `paridad` compara dos versiones publicadas estado por estado.

@@ -5,9 +5,10 @@ import { $, $$, baja, esc, f, fp, graba, lee, num, toast } from '../comun/util';
 import { linea, opciones } from '../comun/app';
 import { CLAVE, manual } from '../confort/casas';
 import { CAM, DIAS, Datos, LIM, Plan, aFecha, aISO, herramientas, ics, programa, tareas, tramites } from './calculo';
-import { calor, deCasa, extras, hoy, huerta, obras, sana } from './datos';
+import { sigue } from '../comun/actual';
+import { calor, cambiaCasa, deCasa, extras, hoy, huerta, obras, sana } from './datos';
 const O = obras(), HU = huerta(), CA = calor();
-let S = sana(lee('obra')), D: Datos, P: Plan; if (S.casa != 'M' && !O[S.casa]) S.casa = Object.keys(O)[0] ?? 'M';
+let S = sana(lee('obra')), D: Datos, P: Plan; if (S.casa != 'M' && !O[S.casa]) S.casa = Object.keys(O)[0] ?? 'M'; cambiaCasa(S, sigue(S.casa, O));
 const conHu = () => HU?.casa == S.casa, datos = (): Datos => ({ ...solo(), ...extras(S, HU, CA) }), solo = (): Datos => S.casa == 'M' ? deCasa('M', { ...manual(S.man[0], S.man[1], S.man[2], [3, 3, 2, 1]), n: 'Mi casa' }) : O[S.casa];
 const FE = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', timeZone: 'UTC' }), fe = (n: number) => FE.format(aFecha(n)), rango = (a: number, b: number) => a == b ? fe(a) : `${fe(a)} a ${fe(b)}`;
 const nume = (k: string, t: string) => `<div class="campo"><label for="n-${k}">${t}</label><input id="n-${k}" type="number" inputmode="decimal" step="any" data-n="${k}" value="${(S as any)[k]}"></div>`, sel = (k: string, t: string, o: [string, string][]) => `<div class="campo ancho"><label for="s-${k}">${t}</label><select id="s-${k}" data-s="${k}">${opciones(o, (S as any)[k])}</select></div>`;
@@ -44,7 +45,7 @@ document.addEventListener('input', e => {
   const t = e.target as HTMLInputElement, d = t.dataset; if (d.n) { const v = num(t.value, LIM[d.n]); if (v === null) return; (S as any)[d.n] = d.n == 'gente' || d.n == 'plazo' ? Math.round(v) : v; render() } else if (d.m) { const v = num(t.value, [1.5, 40]); if (v === null) return; S.man[+d.m] = v; render() } else if (d.ini !== undefined) { if (/^20\d\d-\d\d-\d\d$/.test(t.value)) { S.ini = t.value; render() } }
 });
 document.addEventListener('change', e => {
-  const t = e.target as HTMLInputElement, d = t.dataset; if (d.s) { (S as any)[d.s] = t.value; if (d.s == 'casa') { S.hecho = []; S.no = [] } render(); if (d.s == 'casa') { armaForm(); $<HTMLSelectElement>('#s-casa').focus() } } else if (d.n) t.value = String((S as any)[d.n]); else if (d.m) t.value = String(S.man[+d.m]);
+  const t = e.target as HTMLInputElement, d = t.dataset; if (d.s) { if (d.s == 'casa') cambiaCasa(S, t.value); else (S as any)[d.s] = t.value; render(); if (d.s == 'casa') { armaForm(); $<HTMLSelectElement>('#s-casa').focus() } } else if (d.n) t.value = String((S as any)[d.n]); else if (d.m) t.value = String(S.man[+d.m]);
   else if (d.hue !== undefined) { S.hue = t.checked; render() } else if (d.cal !== undefined) { S.cal = t.checked; render() } else if (d.h) { S.hecho = cambia(S.hecho, d.h, t.checked); render() } else if (d.l) { S.listo = cambia(S.listo, d.l, t.checked); graba('obra', S) } else if (d.r) { const v = num(t.value, [0, 2000]); if (v !== null) S.r[d.r] = v; render() }
 });
 document.addEventListener('click', e => {

@@ -10,7 +10,8 @@ import { NOM as NOMD } from '../domo/modelo';
 import * as E from '../escala/modelo';
 import { K, arma } from '../elige/casas';
 import { Datos, Prog, aDia, aFecha, aISO, programa } from '../obra/calculo';
-import { calor, deCasa, extras, hoy, huerta, obras, sana as sanaObra } from '../obra/datos';
+import { sigue } from '../comun/actual';
+import { calor, cambiaCasa, deCasa, extras, hoy, huerta, obras, sana as sanaObra } from '../obra/datos';
 import type { Grupo } from '../comun/precios';
 import { Hoja, Pz, ajusta, horas, medidas, ritmo, cortes, cuando, espera, faltan, listas, materiales, sana } from './calculo';
 import { Foto, achica, borra, de, guarda } from './fotos';
@@ -19,7 +20,7 @@ import { Datos as DatosU, deEtapa, uniones } from '../uniones/fichas';
 import { compras } from '../gastos/ui';
 import { botonesUnion, escuchaUniones } from '../uniones/ver';
 
-const O = obras(), HU = huerta(); let S = sanaObra(lee('obra')); if (S.casa != 'M' && !O[S.casa]) S.casa = Object.keys(O)[0] ?? 'M';
+const O = obras(), HU = huerta(); let S = sanaObra(lee('obra')); if (S.casa != 'M' && !O[S.casa]) S.casa = Object.keys(O)[0] ?? 'M'; { const k = sigue(S.casa, O); if (k != S.casa) { cambiaCasa(S, k); graba('obra', S) } }
 const D: Datos = { ...(S.casa == 'M' ? deCasa('M', { ...manual(S.man[0], S.man[1], S.man[2], [3, 3, 2, 1]), n: 'Mi casa' }) : O[S.casa]), ...extras(S, HU, calor()) }, H = hoy(); let P = programa(S, D);
 const B = sana(lee('bitacora')); B[S.casa] ??= {}; const hoja = (id: string): Hoja => B[S.casa][id] ??= { ok: [], n: [] };
 /** Piezas y materiales de la casa guardada; a mano no hay. */

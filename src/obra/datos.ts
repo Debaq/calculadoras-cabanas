@@ -42,5 +42,8 @@ const txt = (v: unknown, m: number) => Array.isArray(v) ? v.filter(x => typeof x
 export function sana(g: any): Est { // los datos guardados pueden venir de otra versión
   const o = clon(DEF); if (!g || typeof g != 'object') return o; for (const k in LIM) if (typeof g[k] == 'number' && isFinite(g[k])) (o as any)[k] = Math.min(LIM[k][1], Math.max(LIM[k][0], g[k]));
   if (g.dias in DIAS) o.dias = g.dias; if (g.camion in CAM) o.camion = g.camion; if (typeof g.casa == 'string') o.casa = g.casa; if (/^20\d\d-\d\d-\d\d$/.test(g.ini) && isFinite(aDia(g.ini))) o.ini = aISO(aDia(g.ini)); if (Array.isArray(g.man) && g.man.length == 3 && g.man.every((x: unknown) => typeof x == 'number' && x >= 1.5 && x <= 40)) o.man = g.man;
-  if (g.r && typeof g.r == 'object') for (const k of Object.keys(g.r).slice(0, 60)) if (typeof g.r[k] == 'number' && g.r[k] >= 0 && g.r[k] <= 2000) o.r[k] = g.r[k]; if (g.hue === false) o.hue = false; if (g.cal === false) o.cal = false; o.no = txt(g.no, 60); o.hecho = txt(g.hecho, 60); o.listo = txt(g.listo, 200); return o;
+  if (g.r && typeof g.r == 'object') for (const k of Object.keys(g.r).slice(0, 60)) if (typeof g.r[k] == 'number' && g.r[k] >= 0 && g.r[k] <= 2000) o.r[k] = g.r[k]; if (g.hue === false) o.hue = false; if (g.cal === false) o.cal = false; o.no = txt(g.no, 60); o.hecho = txt(g.hecho, 60); o.listo = txt(g.listo, 200);
+  if (g.por && typeof g.por == 'object') { o.por = {}; for (const k of Object.keys(g.por).slice(0, 20)) if (/^[A-Z]$/.test(k)) o.por[k] = { hecho: txt(g.por[k]?.hecho, 60), no: txt(g.por[k]?.no, 60) } } return o;
 }
+/** Cambia de casa sin perder lo marcado en la anterior. */
+export function cambiaCasa(S: Est, k: string) { if (k == S.casa) return; const por = S.por ??= {}; if (S.casa) por[S.casa] = { hecho: S.hecho, no: S.no }; S.hecho = por[k]?.hecho ?? []; S.no = por[k]?.no ?? []; delete por[k]; S.casa = k }

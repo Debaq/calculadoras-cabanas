@@ -4,7 +4,7 @@ export const CASAS: Record<string, string> = { casaA: 'Casa en A', casaC: 'Conta
 export const OTROS: Record<string, string> = { terreno: 'Datos de tu zona', sitio: 'Mi terreno', confort: 'Clima y confort', instal: 'Agua, luz y estufa', huerta: 'Huerta, lluvia y gallinero', calor: 'Calefacción natural', obra: 'Organizar la obra', bitacora: 'Notas de la obra', gastos: 'Compras de la obra', cuidado: 'Cuidar la casa', elige: 'Qué casa me conviene', tengo: 'Lo que ya tengo', precios: 'Precios' };
 export const APP = 'cabanas-todo', MAX = 2e7;
 export type Copia = Record<string, any>;
-export const CLAVES = [...Object.keys(CASAS).flatMap(k => [k, k + '-proy']), ...Object.keys(OTROS)];
+export const CLAVES = [...Object.keys(CASAS).flatMap(k => [k, k + '-proy']), ...Object.keys(OTROS), 'actual'];
 const obj = (x: unknown): x is Record<string, any> => !!x && typeof x == 'object' && !Array.isArray(x);
 /** El archivo viene de afuera: sin signos que abran etiquetas o atributos, ni claves especiales. */
 function limpio(x: any, n = 0): any {
