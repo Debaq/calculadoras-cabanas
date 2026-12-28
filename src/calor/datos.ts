@@ -1,5 +1,6 @@
 /** Lee lo guardado: casa, capas y terreno. */
-import { clon, lee } from '../comun/util';
+import { clon, graba, lee } from '../comun/util';
+import { Fuente, calorDe, conFuente, esFuente, fuenteDe } from './fuente';
 import { terreno } from '../comun/terreno';
 import { VENT } from '../confort/base';
 import { Casa, guardadas, manual } from '../confort/casas';
@@ -21,7 +22,7 @@ export function sano(g: any): Est {
   if (g.casa == 'M' || G[g.casa]) o.casa = g.casa; o.frente = rumboDe(o.casa); for (const k in LIM) (o as any)[k] = nu(g[k], LIM[k], (o as any)[k]); for (const k of ENTERO) (o as any)[k] = Math.round((o as any)[k]); if (Array.isArray(g.man) && g.man.length == 3) o.man = g.man.map((x: unknown, i: number) => nu(x, [1.5, 40], DEF.man[i])); if (typeof g.lugar == 'string') o.lugar = g.lugar.slice(0, 80);
   if (Object.hasOwn(MASA, g.mat)) o.mat = g.mat; if (g.vid == 'simple') o.vid = 'simple'; if (g.sel == 'selec') o.sel = 'selec'; if (g.cub == 'poli') o.cub = 'poli'; if (Array.isArray(g.hace)) o.hace = [...new Set(g.hace.filter((x: unknown) => typeof x == 'string' && Object.hasOwn(NOM, x)))] as Sis[]; if (['trombe', 'agua', 'aire', 'inver', 'piso'].includes(g.sol)) o.sol = g.sol; if (['cohete', 'chica', 'rusa', 'campana', 'cocina', 'masa'].includes(g.est)) o.est = g.est;
   if (typeof g.otr == 'string' && Object.hasOwn(OTR, g.otr)) o.otr = g.otr as Otr; if (typeof g.tie == 'string' && Object.hasOwn(TIE, g.tie)) o.tie = g.tie;
-  if (esClima(g.clima)) o.clima = { n: String(g.clima.n ?? '').slice(0, 80), lat: g.clima.lat, ano: g.clima.ano, T: g.clima.T, H: g.clima.H }; return o;
+  { const u = esFuente(g.fu) ? g.fu : null; if (u && (!['cohete', 'rusa', 'campana', 'cocina', 'bomba', 'geo'].includes(u) || o.hace.includes(u as Sis))) o.fu = u } if (esClima(g.clima)) o.clima = { n: String(g.clima.n ?? '').slice(0, 80), lat: g.clima.lat, ano: g.clima.ano, T: g.clima.T, H: g.clima.H }; return o;
 }
 /** Lo que Mi terreno dibuja: medidas del campo de tubos y de la toma de aire, y lo que va pegado al muro del sol (sistema, ancho, alto y fondo). */
 export interface Tam { casa: string; cam?: [number, number]; toa?: [number, number]; muro: [string, number, number, number][] }
@@ -35,10 +36,23 @@ export function dentro(S: Est, r: Res): Dentro {
   { const x = Math.sqrt(d.serp.est / 1000 / (Math.PI / 4 * 1.5)) + .1; q('serp', [[x, x]], 1.6) } q('bomba', [[.85, .22]], 2.15); q('geo', [[.6, .65]], 1.8); return { p, losa: r.sis.includes('losa') ? d.losa.s : 0 };
 }
 /** Tareas para el calendario: cantidad de cada sistema elegido. */
-export function obraCalor(): { casa: string; ca: Partial<Record<Sis, number>> } | null {
-  const g = lee('calor'); if (!g) return null; const S = sano(g); if (!S.hace.length) return null; const r = calcula(S, ambiente(S)), d = r.dim, ca: Partial<Record<Sis, number>> = {}, t = (k: number) => k / 1000;
+export function obraCalor(k: string): { casa: string; ca: Partial<Record<Sis, number>> } | null {
+  const g = calorDe(k); if (!g) return null; const S = sano(g); if (S.casa != k) return null; if (!S.hace.length) return null; const r = calcula(S, ambiente(S)), d = r.dim, ca: Partial<Record<Sis, number>> = {}, t = (k: number) => k / 1000;
   const q: Record<Sis, number> = { trombe: S.a, agua: d.agua.n, aire: S.a, inver: d.inver.piso, piso: S.ap, cohete: t(d.cohete.kg), chica: 1, rusa: t(d.rusa.kg), campana: t(d.campana.kg), cocina: t(d.cocina.kg), masa: t(d.masa.kg), tubos: S.tl, serp: 1, losa: d.losa.area, bomba: 1, geo: d.geo.area }; for (const s of r.sis) ca[s] = Math.round(q[s] * 10) / 10; return { casa: S.casa, ca };
 }
 /** Sombra de los cerros, si la casa está puesta en Mi terreno. */
 export function sombra(k: string): ((az: number) => number) | undefined { const t = lee('sitio'), u = puestaEn(t, k); if (!u || !t.malla?.z || !Array.isArray(t.lejos)) return undefined; try { const h = horizonte(t.malla, t.lejos, t.des, u.c, t.arb ?? 0); return Number.isFinite(h(0)) ? h : undefined } catch { return undefined } }
 export function ambiente(S: Est): Amb { const K = casaDe(S), t = termica(S.casa, K); return { K, H: t.H, Umuro: t.U.muro.U, Uven: VENT[t.ven].U, gven: VENT[t.ven].g, Te: t.Te, lat: S.clima?.lat ?? t.lat, tapa: sombra(S.casa) } }
+/** Todo lo que se guarda de una casa. */
+export function paquete(S: Est) { const R = calcula(S, ambiente(S)); return { ...S, tam: tam(S, R), dentro: dentro(S, R) } }
+/** Parte con los datos de una casa: los suyos, o los de partida con el clima ya bajado. */
+export function deCasa(k: string, g: any = lee('calor'), man?: number[]): Est {
+  const x = calorDe(k, g), S = sano(x ?? { casa: k, clima: g?.clima, lugar: g?.lugar, tie: g?.tie, Ti: g?.Ti, man }); S.fu ??= fuenteDe(k, g) ?? undefined; if (!x) S.frente = rumboDe(k); return S;
+}
+/** Las casas que no se están mirando. */
+export const otras = (g: any, k: string): Record<string, any> => { const o: Record<string, any> = {}; if (g?.por && typeof g.por == 'object' && !Array.isArray(g.por)) for (const c of Object.keys(g.por).slice(0, 40)) if (c != k && g.por[c] && typeof g.por[c] == 'object') o[c] = g.por[c]; if (typeof g?.casa == 'string' && g.casa && g.casa != k) { const { por: _, clima: _c, lugar: _l, ...x } = g; o[g.casa] = x } return o };
+/** Decide la fuente desde otra página, sin cambiar la casa que se mira en Calefacción. */
+export function decide(k: string, f: Fuente) {
+  const g = lee('calor'), S = deCasa(k, g); if (S.casa != k) return; S.hace = conFuente(S.hace, S.fu, f); S.fu = f; const p = paquete(S);
+  if (!g?.casa || g.casa == k) graba('calor', { ...p, por: otras(g, k) }); else { const { clima: _, lugar: _l, ...x } = p; graba('calor', { ...g, por: { ...g.por, [k]: x } }) }
+}

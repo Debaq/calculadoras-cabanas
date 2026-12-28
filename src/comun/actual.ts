@@ -1,4 +1,5 @@
 /** La casa en que se está trabajando y el orden de las etapas. Todas las páginas parten con la misma casa. */
+import { fuenteDe } from '../calor/fuente';
 import { graba, lee } from './util';
 /** Letra de cada construcción: dónde se guarda, su página y su nombre. */
 export const LETRAS: Record<string, [string, string, string]> = { A: ['casaA', 'casa-en-A', 'Casa en A'], C: ['casaC', 'casa-container', 'Casa container'], D: ['domo', 'domo', 'Domo'], R: ['cabana', 'cabana', 'Cabaña rectangular'], T: ['tiny', 'tiny', 'Tiny house'], B: ['arbol', 'arbol', 'Casa en el árbol'], P: ['palafito', 'palafito', 'Palafito'], K: ['troncos', 'troncos', 'Casa de troncos'], Y: ['yurta', 'yurta', 'Yurta'], G: ['bodega', 'bodega', 'Bodega'], E: ['escala', 'escaleras', 'Escalera o terraza'] };
@@ -16,7 +17,7 @@ export interface Paso { p: string; n: string; /** se puede saltar */ op?: true; 
 export const ETAPAS: { n: string; l: Paso[] }[] = [
   { n: 'Elegir la casa', l: [{ p: 'elige', n: '¿Qué casa me conviene?', op: true }, { p: 'con-lo-que-hay', n: 'Construir con lo que hay', op: true }, { p: 'casa', n: 'Diseñar la casa' }] },
   { n: 'El terreno', l: [{ p: 'lugar', n: 'Mi terreno' }] },
-  { n: 'Completar la casa', l: [{ p: 'confort', n: 'Clima y confort', casa: true }, { p: 'calefaccion', n: 'Calefacción natural', op: true, casa: true }, { p: 'instalaciones', n: 'Agua, luz y estufa', casa: true }, { p: 'escaleras', n: 'Escaleras y terrazas', op: true }, { p: 'muebles', n: 'Muebles y altillos', op: true }, { p: 'huerta', n: 'Huerta, lluvia y gallinero', op: true, casa: true }] },
+  { n: 'Completar la casa', l: [{ p: 'confort', n: 'Clima y confort', casa: true }, { p: 'calefaccion', n: 'Calefacción', casa: true }, { p: 'instalaciones', n: 'Agua, luz y estufa', casa: true }, { p: 'escaleras', n: 'Escaleras y terrazas', op: true }, { p: 'muebles', n: 'Muebles y altillos', op: true }, { p: 'huerta', n: 'Huerta, lluvia y gallinero', op: true, casa: true }] },
   { n: 'Construir y cuidar', l: [{ p: 'obra', n: 'Organizar la obra' }, { p: 'modo-obra', n: 'Modo obra' }, { p: 'mantencion', n: 'Cuidar la casa', casa: true }] }
 ];
 const sirve = (x: Paso, k: string | null) => !(x.casa && k == 'G');
@@ -27,7 +28,7 @@ export const ruta = (p: string, k: string | null) => p != 'casa' ? `./${p}.html`
 export function siguiente(p: string, k: string | null): Paso | null { const l = ETAPAS.flatMap(e => e.l), i = l.findIndex(x => x.p == p); return i < 0 ? null : l.slice(i + 1).find(x => !x.op && sirve(x, k)) ?? null }
 /** Primer paso que todavía no tiene datos de esta casa; con todos, el modo obra. */
 export function pendiente(k: string): Paso {
-  const con = (g: any) => !!g && (g.casa == k || !!g.por && typeof g.por == 'object' && Object.hasOwn(g.por, k)), hecho: Record<string, () => boolean> = { lugar: () => !!lee('sitio')?.listo, confort: () => con(lee('confort')), instalaciones: () => con(lee('instal')), obra: () => con(lee('obra')) };
+  const con = (g: any) => !!g && (g.casa == k || !!g.por && typeof g.por == 'object' && Object.hasOwn(g.por, k)), hecho: Record<string, () => boolean> = { lugar: () => !!lee('sitio')?.listo, confort: () => con(lee('confort')), calefaccion: () => !!fuenteDe(k), instalaciones: () => con(lee('instal')), obra: () => con(lee('obra')) };
   const l = etapas(k).flatMap(e => e.l); return l.find(x => hecho[x.p] && !hecho[x.p]()) ?? l.find(x => x.p == 'modo-obra')!;
 }
 /** Lo que vale para toda la casa y se escribe una vez: personas que viven y rumbo del frente. */

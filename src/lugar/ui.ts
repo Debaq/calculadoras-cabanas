@@ -13,6 +13,7 @@ import { cambiaConf } from '../confort/guardado';
 import { ponActual, ponHogar, sigue as laActual } from '../comun/actual';
 import { DEF, Est, calcula } from '../instal/calculo';
 import { ajusta, estufa, instalDe, obraDe } from '../instal/guardado';
+import { calorDe } from '../calor/fuente';
 import { AUTO, LUZ, Luz, aparta, equiposDe, grupoEq, ordena, reune, PAREO, V3, Caida, DIA, TAM, Eq, Equipos, Lugar, MES, Malla, P, Puesta, Tapa, aBorde, aLocal, acerca, aMapa, alSol, altura, area, buscar, caida, cerco, conCasas, deCaida, dentro, dist, ejes, entra, entreCasas, esquinas, gradiente, horasSol, horizonte, inclinacion, invierno, delante, manchas, mejorFrente, parea, pegadas, sigue, sombraLado, perimetro, revisa, separacion, separados, solCasa, ubica } from './calculo';
 import { bajaAlturas } from './alturas';
 import { Sitio, busca, coordenadas } from './buscador';
@@ -29,9 +30,9 @@ const DEH: Eq[] = ['est', 'hue', 'inv', 'gal', 'com', 'len'], DEC: Eq[] = ['cam'
 const sanaEq = (g: any): Equipos => { const o: Equipos = {}; for (const [k] of EQS) if (pto(g?.[k])) o[k] = g[k]; return o };
 /** Medidas que salieron de la página de la huerta. */
 const medida = (v: any) => Array.isArray(v) && v.length == 2 && v.every((x: unknown) => typeof x == 'number' && x > 0 && x < 200);
-const TM = (() => { const g = lee('huerta')?.tam, o = { ...TAM }; for (const k of DEH) if (Array.isArray(g?.[k]) && g[k].length == 2 && g[k].every((x: unknown) => typeof x == 'number' && x > 0 && x < 200)) o[k] = g[k] as [number, number]; const c = lee('calor')?.tam; for (const k of DEC) if (medida(c?.[k])) o[k] = c[k]; return o })();
+const TM = (() => { const g = lee('huerta')?.tam, o = { ...TAM }; for (const k of DEH) if (Array.isArray(g?.[k]) && g[k].length == 2 && g[k].every((x: unknown) => typeof x == 'number' && x > 0 && x < 200)) o[k] = g[k] as [number, number]; const c = (calorDe(lee('sitio')?.casa) ?? lee('calor'))?.tam; for (const k of DEC) if (medida(c?.[k])) o[k] = c[k]; return o })();
 /** Lo que Calefacción pone en el muro del sol de esta casa. */
-const alMuro = (): [string, number, number, number][] => { const t = lee('calor')?.tam; return t && t.casa == S.casa && Array.isArray(t.muro) ? t.muro.filter((x: any) => Array.isArray(x) && typeof x[0] == 'string' && x.slice(1).length == 3 && x.slice(1).every((v: unknown) => typeof v == 'number' && v > 0 && v < 40)) : [] };
+const alMuro = (): [string, number, number, number][] => { const t = calorDe(S.casa)?.tam; return t && t.casa == S.casa && Array.isArray(t.muro) ? t.muro.filter((x: any) => Array.isArray(x) && typeof x[0] == 'string' && x.slice(1).length == 3 && x.slice(1).every((v: unknown) => typeof v == 'number' && v > 0 && v < 40)) : [] };
 function sanaUni(g: any, o: Uni): Uni {
   return { casa: vale(g?.casa) ?? o.casa, man: Array.isArray(g?.man) && g.man.length == 3 ? g.man.map((x: unknown, i: number) => nu(x, 2, 30, o.man[i])) : [...o.man], c: pto(g?.c) ? g.c : null, az: nu(g?.az, 0, 359, 0), medi: g?.medi == 'si' ? 'si' : 'no', esq: Array.isArray(g?.esq) && g.esq.length == 4 ? g.esq.map((x: unknown) => nu(x, -10, 10, 0)) : [0, 0, 0, 0], cer: typeof g?.cer == 'number' ? nu(g.cer, .1, 50, 2) : null, suyo: Array.isArray(g?.suyo) ? [...GRU].filter(x => g.suyo.includes(x)) : [], pro: sanaEq(g?.pro) };
 }

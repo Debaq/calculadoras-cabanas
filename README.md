@@ -23,7 +23,7 @@ npm run preview   # sirve dist/
 - `src/comun/version.ts`: muestra la versión (commit y fecha, que pone Vite al compilar) y actualiza sola. Busca cambios al abrir, al volver a la app, al recuperar internet y cada 30 minutos. Recarga tras 5 s sin uso, nunca mientras se escribe, y vuelve a la misma pestaña.
 - `src/comun/actual.ts` y `flujo.ts`: la casa actual (clave `actual`), las cuatro etapas y el paso que sigue. Todas las páginas parten con esa casa; elegir otra en cualquiera la cambia en todas, y mirar otro diseño no. Organizar la obra guarda por casa lo terminado y lo quitado (`obra.por`); Clima y confort, las capas, el rumbo y los recintos (`confort.por`). Pruebas: `test/actual.test.ts` y `node test/flujo.mjs URL carpeta [ancho]`.
 - `resumen.html` y `src/resumen`: avance por etapas, presupuesto y pendientes de una casa. Usa los mismos cálculos de cada página, sin copiarlos. «Actualizar el presupuesto» suma instalaciones, calefacción, huerta y mano de obra en la casa; no cambia nada sin ese botón. Prueba: `node test/resumen.mjs URL carpeta [ancho]`.
-- `src/resumen/precios.ts`: pestaña Precios, con los materiales de la casa, instalaciones, calefacción y huerta sin repetir y lo que más pesa primero. Baja una planilla CSV para cotizar y la carga de vuelta, con separador `;`, `,` o tabulación y en UTF-8 o Windows-1252. El estimado pone los precios de referencia de `src/elige/precios.ts` donde faltan en la casa y los de `src/instal/precios.ts` en agua, luz y estufa, que cambian con la medida e interpolan entre las conocidas. Cada referencia lleva tienda y fecha, y se muestra siempre como estimativa (`origen` en `src/comun/precios.ts`). Calefacción natural y huerta no tienen referencia. Prueba: `test/preciosin.test.ts`. Prueba: `test/cotiza.test.ts`.
+- `src/resumen/precios.ts`: pestaña Precios, con los materiales de la casa, instalaciones, calefacción y huerta sin repetir y lo que más pesa primero. Baja una planilla CSV para cotizar y la carga de vuelta, con separador `;`, `,` o tabulación y en UTF-8 o Windows-1252. El estimado pone los precios de referencia de `src/elige/precios.ts` donde faltan en la casa y los de `src/instal/precios.ts` en agua, luz y estufa, que cambian con la medida e interpolan entre las conocidas. Cada referencia lleva tienda y fecha, y se muestra siempre como estimativa (`origen` en `src/comun/precios.ts`). Calefacción y huerta no tienen referencia. Prueba: `test/preciosin.test.ts`. Prueba: `test/cotiza.test.ts`.
 - Personas y rumbo del frente se escriben una vez por casa (clave `hogar`): los comparten Clima y confort, Calefacción, Huerta y Agua, luz y estufa. «Pasar todo» de Mi terreno también escribe el rumbo.
 - `src/comun/app.ts`: cada panel se arma solo cuando se ve; los demás quedan pendientes. Prueba: `node test/version.mjs carpeta`.
 - `originales/`: los dos HTML de partida, sin cambios. Se abren solos con doble clic.
@@ -92,7 +92,9 @@ Para agregar una casa: crear su `modelo`, `planos` y `vista3d`, y llamar a `calc
 - Invernadero: poste empotrado con 0,8 de la presión del viento, y cabio con nieve; flexión admisible de 7 MPa más 15 %.
 - En «Mi terreno»: gallinero y compostera a 20 m del pozo, gallinero a 8 m de la casa y huerta a 5 m de la fosa (supuestos).
 
-## Calefacción natural
+## Calefacción
+
+- Una sola decisión por casa: `fu` en la clave `calor` (`src/calor/fuente.ts`). Se elige en Calefacción o en Agua, luz y estufa y vale en las dos. Las otras casas van en `calor.por`; el clima bajado es común. Lo demás marcado queda como apoyo. Con estufa cohete, rusa, de campana, cocina o bomba de calor no se compra estufa de fierro ni cañón; la bomba de calor suma su circuito y su consumo en Luz (12 horas al día a plena potencia, supuesto). Lo guardado antes se interpreta: primero lo marcado en Calefacción y, si no hay, la estufa de Agua, luz y estufa. Pruebas: `test/fuente.test.ts` y `node test/calor.mjs URL carpeta`.
 
 - `src/calor`: `calculo.ts` (balance, sistemas y medidas, sin DOM), `fichas.ts` (pasos, origen de cada dato, advertencias y compras), `dibujos.ts` (cortes), `clima.ts`, `datos.ts` y `ui.ts`. `src/confort/termica.ts` entrega las pérdidas de la casa a esta página y a Agua, luz y estufa. Pruebas: `test/calor.test.ts` y `node test/calor.mjs URL carpeta`.
 - Clima: temperatura media y sol global por mes, Open-Meteo (ERA5), cinco años. Sin datos usa Pucón 2021 a 2025.
@@ -184,7 +186,7 @@ MIT. Ver `LICENSE`. Los resultados son de anteproyecto: la estructura definitiva
 - Usa los modelos de cada calculadora (`src/elige/casas.ts`). Alarga o acorta el más parecido a los m² pedidos, solo si su estructura resiste.
 - Costo: lista de materiales por precio. Manda el precio de la persona; si no hay, el de referencia de `src/elige/precios.ts` (marcado `t` si se vio en tienda el 26-12-2026; los demás son estimados). Baño, cocina, agua y electricidad se suman igual a todas y se sacan de la lista del container.
 - Plazo: `programa()` de la obra, con las horas por 1,5 sin experiencia y por 0,8 con un maestro. Supuesto propio.
-- Leña: balance mensual de Calefacción natural con las capas de partida de cada casa y el clima elegido (Open-Meteo, 2021 a 2025).
+- Leña: balance mensual de Calefacción con las capas de partida de cada casa y el clima elegido (Open-Meteo, 2021 a 2025).
 - Dificultad: criterio propio, en `DIF`.
 
 ## Modo obra
@@ -251,7 +253,7 @@ MIT. Ver `LICENSE`. Los resultados son de anteproyecto: la estructura definitiva
 
 ## Calefacción dentro de la casa
 
-- Calefacción natural guarda en `calor.dentro` las medidas de lo elegido. `src/comun/calor3d.ts` lo lee y `src/comun/muebles.ts` lo ubica primero, con la medida calculada; si no cabe, lo dice bajo el dibujo.
+- Calefacción guarda en `calor.dentro` las medidas de lo elegido. `src/comun/calor3d.ts` lo lee y `src/comun/muebles.ts` lo ubica primero, con la medida calculada; si no cabe, lo dice bajo el dibujo.
 - Prueba: `test/calor3d.test.ts` y `node test/calor3d.mjs URL carpeta`.
 
 ## Uniones

@@ -10,6 +10,7 @@ import { CLAVE, Casa, casaR, guardadas } from '../confort/casas';
 import { guardada } from '../huerta/datos';
 import { NAT } from '../comun/natural';
 import { obraCalor } from '../calor/datos';
+import { esPropia, fuenteDe } from '../calor/fuente';
 import { CAM, DIAS, Datos, Est, Hu, LIM, aDia, aISO } from './calculo';
 /** Apoyos, losa y pesos según la calculadora de cada casa. */
 export function base(k: string, S0: any): Partial<Datos> {
@@ -31,10 +32,10 @@ export function huerta(): { casa: string; hu: Hu } | null {
   return Object.values(hu).some(x => x > 0) ? { casa: S.casa, hu } : null;
 }
 
-/** Sistemas de Calefacción natural elegidos para una casa. */
-export const calor = () => { try { return obraCalor() } catch { return null } };
+/** Sistemas de Calefacción elegidos para una casa. */
+export const calor = (k: string) => { try { return obraCalor(k) } catch { return null } };
 /** Lo anotado en huerta y calefacción para esta casa. */
-export function extras(S: Est, HU: ReturnType<typeof huerta>, CA: ReturnType<typeof calor>): Partial<Datos> { return { ...(S.hue && HU?.casa == S.casa ? { hu: HU.hu } : {}), ...(S.cal && CA?.casa == S.casa ? { ca: CA.ca } : {}) } }
+export function extras(S: Est, HU: ReturnType<typeof huerta>, CA: ReturnType<typeof calor>): Partial<Datos> { return { ...(S.hue && HU?.casa == S.casa ? { hu: HU.hu } : {}), ...(S.cal && CA?.casa == S.casa ? { ca: CA.ca } : {}), ...(esPropia(fuenteDe(S.casa)) ? { sinEst: true as const } : {}) } }
 /** Hoy, como día desde 1970, en la hora del equipo. */
 export const hoy = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5 };
 export const DEF: Est = { casa: '', man: [8, 6, 2.5], ini: aISO(hoy() + 14), gente: 3, hora: 7, dias: 'lv', lluvia: 20, plazo: 7, valor: 0, camion: 'tres', r: {}, no: [], hecho: [], listo: [], hue: true, cal: true };

@@ -21,7 +21,7 @@ import { compras } from '../gastos/ui';
 import { botonesUnion, escuchaUniones } from '../uniones/ver';
 
 const O = obras(), HU = huerta(); let S = sanaObra(lee('obra')); if (S.casa != 'M' && !O[S.casa]) S.casa = Object.keys(O)[0] ?? 'M'; { const k = sigue(S.casa, O); if (k != S.casa) { cambiaCasa(S, k); graba('obra', S) } }
-const D: Datos = { ...(S.casa == 'M' ? deCasa('M', { ...manual(S.man[0], S.man[1], S.man[2], [3, 3, 2, 1]), n: 'Mi casa' }) : O[S.casa]), ...extras(S, HU, calor()) }, H = hoy(); let P = programa(S, D);
+const D: Datos = { ...(S.casa == 'M' ? deCasa('M', { ...manual(S.man[0], S.man[1], S.man[2], [3, 3, 2, 1]), n: 'Mi casa' }) : O[S.casa]), ...extras(S, HU, calor(S.casa)) }, H = hoy(); let P = programa(S, D);
 const B = sana(lee('bitacora')); B[S.casa] ??= {}; const hoja = (id: string): Hoja => B[S.casa][id] ??= { ok: [], n: [] };
 /** Piezas y materiales de la casa guardada; a mano no hay. */
 const casa = (() => { try { const s = lee(S.casa == 'E' ? 'escala' : CLAVE[S.casa])?.S; if (!s) return null; if (S.casa == 'E') { const x = E.completa(s), M = E.modelo(x); return { mat: E.materiales(x, M), pz: M.piezas as Pz[], ct: 0, fij: undefined, area: M.aTer + M.aEsc + M.aDes } } const a = arma(S.casa as K, s, false); return { mat: a.mat as Grupo[], pz: (a.M.piezas ?? []) as Pz[], ct: (a.M.clavosT ?? 0) as number, fij: a.M.fij, area: (a.M.g?.aBase ?? a.M.aPiso + (a.M.aAlt ?? 0)) as number } } catch { return null } })();

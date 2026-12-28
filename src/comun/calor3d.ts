@@ -1,5 +1,5 @@
-/** La calefacción elegida en Calefacción natural, para dibujarla dentro de la casa. Sin DOM. */
-import { lee } from './util';
+/** La calefacción elegida en Calefacción, para dibujarla dentro de la casa. Sin DOM. */
+import { calorDe } from '../calor/fuente';
 import type { V3 } from './tres';
 import type { Fijo, Mueble, Rect } from './muebles';
 export interface Dentro { p: Fijo[]; /** separación de los tubos del piso radiante, en metros; 0 sin piso */ losa: number }
@@ -9,7 +9,7 @@ export function limpia(d: any): Dentro {
   return { losa: n(d.losa, .08, .4) ? d.losa : 0, p: (Array.isArray(d.p) ? d.p : []).slice(0, 8).filter((x: any) => x && TIPOS.includes(x.s) && typeof x.n == 'string' && n(x.h, .2, 3) && Array.isArray(x.m) && x.m.length && x.m.length < 4 && x.m.every((q: any) => Array.isArray(q) && q.length == 2 && q.every(v => n(v, .1, 12)))).map((x: any): Fijo => ({ s: x.s, n: x.n.slice(0, 60), m: x.m, h: x.h })) };
 }
 /** Lo elegido para esta casa. `k`: letra de la calculadora. */
-export function calorEn(k: string): Dentro { try { const g = lee('calor'); return g?.casa === k ? limpia(g.dentro) : NADA } catch { return NADA } }
+export function calorEn(k: string): Dentro { try { return limpia(calorDe(k)?.dentro) } catch { return NADA } }
 /** Nombre corto para la planta. */
 export const CORTO: Record<string, string> = { cohete: 'Estufa cohete', rusa: 'Estufa rusa', campana: 'Campana', cocina: 'Cocina a leña', masa: 'Estufa', serp: 'Agua', bomba: '', geo: 'Bomba' };
 /** Con otro sistema elegido, la estufa de ejemplo sobra. El agua caliente necesita la estufa. */

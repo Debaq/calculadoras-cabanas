@@ -10,6 +10,8 @@ import { CLAVE, Casa, guardadas, guardadasV, manual } from '../confort/casas';
 import { ART, Art, DEF, EQ, Est, Inst, LIM, Obra, PERM, calcula, materiales } from './calculo';
 import { comparte, sigue } from '../comun/actual';
 import { ajusta, estufa, instalDe, obraDe } from './guardado';
+import { FUE, Fuente, esPropia, fuenteDe } from '../calor/fuente';
+import { decide } from '../calor/datos';
 
 /* ========== ESTADO ========== */
 interface Todo extends Est { casa: string; man: number[] }
@@ -23,7 +25,7 @@ const casas = { ...guardadas(), ...guardadasV() }, g0 = lee('instal'), nuevo = !
 const SN: [string, string][] = [['si', 'Sí'], ['no', 'No']], OPC: Record<string, [string, string][]> = {
   ab: [['red', 'Red pública o APR'], ['bomba', 'Estanque con bomba'], ['altura', 'Estanque en altura, sin bomba']], ac: [['calefon', 'Calefón a gas'], ['termo', 'Termo eléctrico'], ['no', 'Sin agua caliente']],
   des: [['red', 'Alcantarillado público'], ['dren', 'Fosa séptica y drenes'], ['pozo', 'Fosa séptica y pozo absorbente'], ['seco', 'Baño seco y drenes para aguas grises']], perm: PERM.map(p => [p[0], p[1]]),
-  src: [['red', 'Red eléctrica'], ['solar', 'Propia, sin red: sol, agua o viento']], fsol: SN, fhid: SN, feol: SN, fgen: SN, cfos: SN, cene: SN, cagu: SN, est: [['lena', 'A leña'], ['pellet', 'A pellet'], ['no', 'Sin estufa']]
+  src: [['red', 'Red eléctrica'], ['solar', 'Propia, sin red: sol, agua o viento']], fsol: SN, fhid: SN, feol: SN, fgen: SN, cfos: SN, cene: SN, cagu: SN, est: Object.entries(FUE)
 };
 let S = sano(g0), D: Inst, K: Casa, O: Obra, T0 = 0;
 /** Lo guardado de las demás casas. */
@@ -32,9 +34,11 @@ if (S.casa != 'M' && !casas[S.casa]) S.casa = Object.keys(casas)[0] ?? 'M'; cons
 const casa = () => S.casa == 'M' ? manual(S.man[0], S.man[1], S.man[2], [3, 3, 2, 1]) : casas[S.casa]; K = casa();
 const obra = () => { const o = obraDe(S.casa, K); T0 = o.Te; return o };
 const HO = comparte(() => S, 'pers');
+/** La estufa es la decidida para la casa en cualquiera de las dos páginas. */
+function mira() { S.est = fuenteDe(S.casa) ?? S.est } mira();
 /** Cambia de casa: guarda la anterior y trae lo de la nueva, o parte con sus personas y su calor. */
-function cambia(k: string, v: any = clon(suelta())) { por[S.casa] = v; const g = instalDe(k, { por }); S = sano(g ?? { ...S, pmas: 0, wmas: 0, dmas: 0, cfos: 'si', cene: 'si', amas: 0, qmas: 0, hmas: 0, cagu: 'si' }); S.casa = k; delete por[k]; K = casa(); if (!g) { ajusta(S, K); estufa(S, obra()) } HO.trae() }
-const suelta = () => ({ ...S, m3: D.lena ? +D.m3.toFixed(1) : 0 });
+function cambia(k: string, v: any = clon(suelta())) { por[S.casa] = v; const g = instalDe(k, { por }); S = sano(g ?? { ...S, pmas: 0, wmas: 0, dmas: 0, cfos: 'si', cene: 'si', amas: 0, qmas: 0, hmas: 0, cagu: 'si' }); S.casa = k; delete por[k]; mira(); K = casa(); if (!g) { ajusta(S, K); estufa(S, obra()) } HO.trae() }
+const suelta = () => ({ ...S, m3: D.quema ? +D.m3.toFixed(1) : 0 });
 if (va != S.casa) { const { por: _, ...v } = g0; cambia(va, v) }
 
 /* ========== FORMULARIO ========== */
@@ -47,7 +51,7 @@ function armaForm() {
   $('#fart').innerHTML = (Object.keys(ART) as Art[]).map(k => `<div class="campo"><label for="a-${k}">${ART[k].n}</label><input id="a-${k}" type="number" inputmode="numeric" step="1" min="0" data-a="${k}" value="${S.art[k]}"></div>`).join('');
   $('#fdes').innerHTML = selec('des', 'Dónde van las aguas usadas') + (S.des == 'red' ? '' : selec('perm', 'Terreno a 1 m de profundidad') + nume('pozo', 'Distancia al pozo o vertiente de agua (m, 0 = no hay)')) + (S.des == 'pozo' ? nume('dPozo', 'Diámetro del pozo absorbente (m)') : '') + nume('lfosa', `Distancia de la casa a la ${S.des == 'red' ? 'unión con la red' : S.des == 'seco' ? 'zona de drenes' : 'fosa'} (m)`) + (S.des != 'red' && (S.pmas > 0 || varias()) ? nume('pmas', 'Personas de otras casas con la misma fosa') + (S.pmas > 0 ? sino('cfos', 'Comprar la fosa en esta casa') : '') : '');
   $('#fluz').innerHTML = selec('src', 'De dónde viene la luz') + nume('lemp', S.src == 'red' ? 'Distancia al empalme (m)' : 'Distancia del inversor al tablero (m)') + (S.src == 'solar' ? sino('fsol', 'Paneles solares') + (S.fsol == 'si' ? nume('nub', 'Sol de invierno respecto de un día despejado (%)') : '') + sino('fhid', 'Turbina de agua') + (S.fhid == 'si' ? nume('qh', 'Caudal que puedes desviar en la época seca (L/s)') + nume('hh', 'Desnivel entre la toma y la turbina (m)') + nume('lh', 'Largo de la tubería (m)') + nume('lch', 'Distancia de la turbina a las baterías (m)') : '') + sino('feol', 'Turbina de viento') + (S.feol == 'si' ? nume('vv', 'Viento medio en el mes más calmo, a 10 m de altura (m/s)') + nume('hv', 'Altura de la torre (m)') + nume('dr', 'Diámetro del rotor (m)') + nume('leo', 'Distancia de la torre a las baterías (m)') : '') + sino('fgen', 'Generador de respaldo') + (S.fgen == 'si' ? '' : nume('aut', 'Días de batería de reserva')) + (S.wmas > 0 || S.dmas > 0 || varias() ? nume('wmas', 'Consumo de otras casas con estos equipos (Wh al día)') + nume('dmas', 'Potencia de esas casas a la vez (W)') + (S.wmas > 0 ? sino('cene', 'Comprar los equipos en esta casa') : '') : '') : '') + `<div class="tablaeq"><span>Equipo</span><span>Cantidad</span><span>Horas/día</span><span>Watts</span>${Object.entries(EQ).map(([k, e]) => `<b>${e.n}</b>${S.eq[k].map((v, i) => `<input type="number" inputmode="decimal" step="any" min="0" data-e="${k}" data-i="${i}" value="${v}" aria-label="${e.n}, ${['cantidad', 'horas al día', 'watts'][i]}">`).join('')}`).join('')}</div><p class="nota">Horas a plena potencia. Las luces, la bomba y el termo se agregan solos.</p>`;
-  $('#fest').innerHTML = selec('est', 'Estufa') + (S.est == 'no' ? '' : nume('kwe', 'Potencia según fabricante (kW)') + nume('meses', 'Meses de calefacción al año') + (S.est == 'lena' ? nume('hest', 'Altura de la estufa (m)') + nume('dlat', 'Distancia al muro del costado (m)') + nume('dtras', 'Distancia al muro de atrás (m)') + (O.inc > 2 || O.redondo ? nume('dcum', O.redondo ? 'Distancia del cañón al centro (m)' : 'Distancia del cañón a la línea de la cumbrera (m)') : '') + nume('curvas', 'Curvas de 45° en el cañón') : ''));
+  $('#fest').innerHTML = selec('est', 'Con qué calientas la casa') + '<p class="nota ancho">Es la misma decisión de <a href="./calefaccion.html">Calefacción</a>, donde puedes comparar.</p>' + (D.comun ? nume('kwe', 'Potencia según fabricante (kW)') : '') + (D.comun || D.quema ? nume('meses', 'Meses de calefacción al año') : '') + (D.comun ? (S.est == 'lena' ? nume('hest', 'Altura de la estufa (m)') + nume('dlat', 'Distancia al muro del costado (m)') + nume('dtras', 'Distancia al muro de atrás (m)') + (O.inc > 2 || O.redondo ? nume('dcum', O.redondo ? 'Distancia del cañón al centro (m)' : 'Distancia del cañón a la línea de la cumbrera (m)') : '') + nume('curvas', 'Curvas de 45° en el cañón') : '') : '');
 }
 
 /* ========== DIBUJOS ========== */
@@ -93,7 +97,7 @@ function luzHTML() {
   ${D.sol ? propiaHTML() : ''}${D.npan ? `<div class="grupo"><h3>Paneles solares<span>${D.npan} de 550 W</span></h3>${linea('Sol útil en invierno', `${f(D.hsp, 1)} horas`)}${linea('Inclinación, mirando al ' + (O.lat < 0 ? 'norte' : 'sur'), `${f(D.inc, 0)}°`)}${linea('Regulador MPPT', `${D.reg} A`)}${linea('Superficie de paneles', `${f(D.npan * 2.6, 0)} m²`)}<p class="nota">Calculado para el peor mes. En verano sobra energía.</p></div>` : ''}<p class="nota">La instalación la ejecuta y declara (TE1) un instalador autorizado por la SEC.</p>`;
 }
 function estufaHTML() {
-  const w = cw('#estufac'); $('#estufac').innerHTML = `<ul class="avisos">${avisos('estufa')}</ul>` + (S.est == 'no' ? `<div class="grupo"><h3>Calefacción<span>${f(D.nec, 1)} kW</span></h3><p>Es lo que pide la casa en el día más frío (${f(T0, 1)} °C). Elige una estufa o calcula un equipo eléctrico en Luz.</p></div>` : `${D.lena ? `<div class="graf">${canon(Math.min(460, w))}</div>` : ''}
+  const w = cw('#estufac'); $('#estufac').innerHTML = `<ul class="avisos">${avisos('estufa')}</ul>` + (!D.comun ? `<div class="grupo"><h3>${FUE[S.est as Fuente]}<span>${f(D.nec, 1)} kW</span></h3><p>Es lo que pide la casa en el día más frío, con ${f(T0, 1)} °C afuera.${esPropia(S.est) ? ` Sus medidas, pasos y compras están en <a href="./calefaccion.html">Calefacción</a>.${D.quema ? '' : ' Su consumo ya está sumado en Luz.'}` : ' Elige con qué calentarla o calcula un equipo eléctrico en Luz.'}</p>${D.quema ? linea('Día más frío', `${f(D.kgDia, 0)} kg de leña seca`) + linea('Al año, aproximado', `${f(D.m3, 1)} m³ de leña apilada`) : ''}</div>` : `${D.lena ? `<div class="graf">${canon(Math.min(460, w))}</div>` : ''}
   <div class="grupo"><h3>Potencia<span>${f(D.nec, 1)} kW</span></h3>${barra('Lo que pide la casa', `${f(D.nec, 1)} de ${f(S.kwe, 1)} kW`, D.nec / S.kwe, `Con ${f(T0, 1)} °C afuera y ${TI} °C adentro, según Clima y confort.`)}${linea('Día más frío', `${f(D.kgDia, 0)} kg de ${D.lena ? 'leña seca' : 'pellet'}`)}${linea('Al año, aproximado', D.lena ? `${f(D.m3, 1)} m³ de leña apilada` : `${fp(D.kgAno)} kg`)}</div>
   ${D.lena ? `<div class="grupo"><h3>Cañón<span>${D.dCan} pulgadas</span></h3>${linea('Largo total', `${f(D.largo)} m`)}${linea('Sobresale del techo', `${f(D.sobre)} m${D.sobre > 1.5 ? ', con tensores' : ''}`)}${linea('Doble cañón al cruzar el techo', `${D.dCan + 4} pulgadas`)}</div>
   <div class="grupo"><h3>Distancias mínimas</h3>${linea('Estufa a muro de madera', '30 cm')}${linea('Cañón simple a vigas', '25 cm')}${linea('Doble cañón a madera', '15 cm')}${linea('Base que sobresale de la estufa', '30 cm')}${linea('Muebles, ropa y cortinas', '3 m')}<p class="nota">Son del manual de una estufa chilena. Si el manual de la tuya pide más, manda ese.</p></div>` : '<p class="nota">Sigue el manual para la salida de gases de 80 mm. Necesita electricidad: ya está sumada en Luz.</p>'}
@@ -110,7 +114,7 @@ function total() { for (const x of Mat.flatMap(g => g.i)) { const e = $(`[data-i
 const visible = () => $$('.der .panel').find(p => p.classList.contains('activo'))?.id;
 function render(todo = false) {
   K = casa(); O = obra(); D = calcula(S, O); Mat = materiales(S, O, D); const v = visible(), hay = (id: string) => todo || v == id;
-  $('#casares').textContent = `${K.tipo}, ${f(K.piso, 0)} m²`; $('#aguares').textContent = OPC.ab.find(x => x[0] == S.ab)![1]; $('#artres').textContent = String(suma(D.arts, a => a.c)); $('#desres').textContent = NOMDES[S.des]; $('#luzres').textContent = OPC.src.find(x => x[0] == S.src)![1]; $('#estres').textContent = S.est == 'no' ? 'Sin estufa' : `${OPC.est.find(x => x[0] == S.est)![1]}, ${f(S.kwe, 1)} kW`;
+  $('#casares').textContent = `${K.tipo}, ${f(K.piso, 0)} m²`; $('#aguares').textContent = OPC.ab.find(x => x[0] == S.ab)![1]; $('#artres').textContent = String(suma(D.arts, a => a.c)); $('#desres').textContent = NOMDES[S.des]; $('#luzres').textContent = OPC.src.find(x => x[0] == S.src)![1]; $('#estres').textContent = D.comun ? `${FUE[S.est as Fuente]}, ${f(S.kwe, 1)} kW` : FUE[S.est as Fuente];
   $('#resumen').innerHTML = [[`${fp(D.Qd)} L`, 'de agua al día'], [D.fosa ? `${fp(D.fosa)} L` : NOMDES[S.des], D.fosa ? 'de fosa séptica' : 'para el desagüe'], [`${f(D.Wh / 1000, 1)} kWh`, `al día, ${D.circ.length} circuitos`], [`${f(D.nec, 1)} kW`, 'de calefacción']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
   $('#avisos').innerHTML = ['agua', 'luz', 'estufa'].map(avisos).join(''); if (hay('agua')) aguaHTML(); if (hay('luz')) luzHTML(); if (hay('estufa')) estufaHTML(); if (hay('compras')) comprasHTML(); graba('instal', { ...suelta(), por });
 }
@@ -121,7 +125,7 @@ document.addEventListener('input', e => {
   else if (d.precio) { const x = Mat.flatMap(g => g.i).find(x => x.id == d.precio); if (x) { ponPrecio(x, parseFloat(t.value), {}); total() } }
 });
 document.addEventListener('change', e => {
-  const t = e.target as HTMLInputElement, d = t.dataset; if (d.s) { if (d.s == 'casa') cambia(t.value); else (S as any)[d.s] = t.value; render(); armaForm(); $<HTMLSelectElement>('#s-' + d.s).focus() }
+  const t = e.target as HTMLInputElement, d = t.dataset; if (d.s) { if (d.s == 'casa') cambia(t.value); else (S as any)[d.s] = t.value; if (d.s == 'est') decide(S.casa, S.est as Fuente); render(); armaForm(); $<HTMLSelectElement>('#s-' + d.s).focus() }
   else if (d.n) t.value = String((S as any)[d.n]); else if (d.a) t.value = String(S.art[d.a as Art]); else if (d.e) t.value = String(S.eq[d.e][+d.i!]); else if (d.m) t.value = String(S.man[+d.m]);
 });
 document.addEventListener('click', e => {

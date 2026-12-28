@@ -3,9 +3,10 @@ import { lee, suma } from '../comun/util';
 import { TI } from '../confort/calculo';
 import type { Casa } from '../confort/casas';
 import { termica } from '../confort/termica';
+import { fuenteDe, quema, suyo } from '../calor/fuente';
 import type { Est, Obra } from './calculo';
-/** Lo que se guardó para la casa `k`, o nada. */
-export function instalDe(k: string, g: any = lee('instal')): any { return !g || typeof g != 'object' ? null : g.casa == k ? g : g.por && typeof g.por == 'object' && Object.hasOwn(g.por, k) ? g.por[k] : null }
+/** Lo que se guardó para la casa `k`, o nada. La estufa es la que se decidió para la casa; `m3` es la leña al año. */
+export function instalDe(k: string, g: any = lee('instal')): any { const x = suyo(k, g); if (!x) return null; const f = fuenteDe(k, undefined, g); if (!f || f == x.est) return x; const { m3, ...r } = x; return { ...r, est: f, ...(!quema(f) ? { m3: 0 } : m3 > 0 ? { m3 } : {}) } }
 /** Personas y artefactos de partida para una casa. */
 export function ajusta(S: Est, K: Casa) { const b = Math.max(1, K.banos); S.art = { ...S.art, ino: b, lav: b, duc: b }; S.pers = Math.max(2, K.dorm * 2) }
 /** Calor y lugar: los de Clima y confort si revisó esta misma casa; si no, capas típicas y el terreno guardado. `Te`: día frío de diseño. */

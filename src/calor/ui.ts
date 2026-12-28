@@ -8,11 +8,12 @@ import { comparte, sigue } from '../comun/actual';
 import { busca } from '../huerta/clima';
 import { bajaSol } from './clima';
 import { CLAVE } from '../confort/casas';
-import { DM, EST, Efe, LIM, MASA, MES, NMES, NOM, OTR, Res, SOL, Sis, Sol, TIE, anual, avisos, calcula, lena, noCabe } from './calculo';
-import { dentro, ENTERO, G, ambiente, casaDe, rumboDe, sano, tam } from './datos';
+import { DM, EST, Est1, Efe, LIM, Otr, MASA, MES, NMES, NOM, OTR, Res, SOL, Sis, Sol, TIE, anual, avisos, calcula, gasto, lena, noCabe } from './calculo';
+import { ENTERO, G, ambiente, casaDe, dentro, deCasa, otras, sano, tam } from './datos';
+import { FUE, Fuente, conFuente, esPropia } from './fuente';
 import { corte } from './dibujos';
 import { FTE, FUENTES, ficha, materiales } from './fichas';
-let S = sano(lee('calor')), R: Res, bajando = false, imprime = false; { const k = sigue(S.casa, G); if (k != S.casa) { S.casa = k; S.frente = rumboDe(k) } } const HO = comparte(() => S, 'pers', 'frente'); HO.trae();
+let S = sano(lee('calor')), R: Res, bajando = false, imprime = false; S = deCasa(sigue(S.casa, G)); const HO = comparte(() => S, 'pers', 'frente'); HO.trae();
 const RUM = ['norte', 'nororiente', 'oriente', 'suroriente', 'sur', 'surponiente', 'poniente', 'norponiente'], rumbo = (a: number) => RUM[Math.round(a / 45) % 8];
 const n0 = (k: string, t: string) => `<div class="campo"><label for="n-${k}">${t}</label><input id="n-${k}" type="number" inputmode="decimal" step="any" data-n="${k}" value="${(S as any)[k]}"></div>`, sel = (k: string, t: string, o: [string, string][]) => `<div class="campo ancho"><label for="s-${k}">${t}</label><select id="s-${k}" data-s="${k}">${opciones(o, (S as any)[k])}</select></div>`;
 function armaForm() {
@@ -21,6 +22,14 @@ function armaForm() {
   const op = (o: Record<string, string>, v: string) => opciones(Object.entries(o), v); $('#s-sol').innerHTML = op(SOL, S.sol); $('#s-est').innerHTML = op(EST, S.est); $('#s-otr').innerHTML = op(OTR, S.otr);
   $('#fotr').innerHTML = n0('tl', 'Largo del tubo enterrado (m)') + n0('tp', 'Profundidad del tubo (m)') + sel('tie', 'Suelo de tu terreno', Object.entries(TIE).map(([k, x]) => [k, x.n]));
 }
+/** Guarda la casa que se mira arriba y las demás en `por`. */
+const guarda = () => graba('calor', { ...S, tam: tam(S, R), dentro: dentro(S, R), por: otras(lee('calor'), S.casa) });
+/** La única pregunta que hay que responder: lo demás de la página ayuda a esta fuente. */
+function fuenteHTML() {
+  const y = anual(R.bS), fila = (k: Fuente) => { const no = esPropia(k) ? noCabe(k, R.A.K) : '', [v, u] = gasto(k, y); return `<label class="fue${no ? ' no' : ''}"><input type="radio" name="fu" value="${k}" ${S.fu == k ? 'checked' : ''} ${no && S.fu != k ? 'disabled' : ''}><b>${FUE[k]}</b><small>${no || `${fp(v)} ${u} al año`}</small></label>` };
+  $('#ffu').innerHTML = `<fieldset class="fuentes"><legend class="oculto">Con qué calientas la casa</legend>${(Object.keys(FUE) as Fuente[]).map(fila).join('')}</fieldset>${S.fu == 'lena' || S.fu == 'pellet' ? '<p class="nota">La potencia, el cañón y sus compras están en <a href="./instalaciones.html">Agua, luz y estufa</a>.</p>' : esPropia(S.fu) ? `<div class="botones"><button class="boton" data-ficha="${S.fu}">Ver cómo se hace</button></div>` : ''}`; $('#fures').textContent = S.fu ? FUE[S.fu] : 'Sin elegir';
+}
+function elige(f: Fuente) { S.hace = conFuente(S.hace, S.fu, f); S.fu = f; if (f in EST) $<HTMLSelectElement>('#s-est').value = S.est = f as Est1; if (f in OTR) $<HTMLSelectElement>('#s-otr').value = S.otr = f as Otr; render() }
 const kwh = (x: number) => `${x < 0 ? '−' : ''}${fp(Math.abs(x))}`, visible = () => $$('.der .panel').find(p => p.classList.contains('activo'))?.id;
 function balanceHTML() {
   const b = R.bS, w = 336, mx = Math.max(...b.map(x => x.pierde), 1), y = (v: number) => 130 * v / mx, tot = (g: (x: typeof b[0]) => number) => suma(b, g), c = R.c, pe = R.peor, COL: [keyof typeof b[0], string, string][] = [['sol', '#f2b84b', 'Sol por tus ventanas'], ['int', '#a9b0c9', 'Personas y aparatos'], ['sis', '#5c8a3a', 'Sistemas elegidos'], ['falta', '#d2552d', 'Falta: estufa']], conS = R.sis.some(s => s in R.ef);
@@ -32,7 +41,7 @@ function balanceHTML() {
 }
 function fichaHTML(s: Sis) {
   const F = ficha(s, S, R), no = noCabe(s, R.A.K), cont = $('.der').clientWidth || 340, cw = imprime ? 560 : Math.min(520, Math.max(270, cont - 60)), T: Record<string, string> = { Calculado: 'Cálculo' }, pone = s in R.ef && !no ? R.aho[s as Efe] : null;
-  return `<div class="ficha">${imprime ? `<h2>${NOM[s]}</h2>` : ''}${no ? `<p class="ojo"><b>No para tu casa.</b> ${no}. Igual puedes ver cómo se hace.</p>` : `<label class="elige"><input type="checkbox" data-hace="${s}" ${S.hace.includes(s) ? 'checked' : ''}>Lo voy a hacer: sumarlo a compras${s in R.ef ? ' y al balance' : ''}</label>`}
+  return `<div class="ficha">${imprime ? `<h2>${NOM[s]}</h2>` : ''}${no ? `<p class="ojo"><b>No para tu casa.</b> ${no}. Igual puedes ver cómo se hace.</p>` : `<label class="elige"><input type="checkbox" data-hace="${s}" ${S.hace.includes(s) ? 'checked' : ''}>${S.fu == s ? 'Calienta la casa: es lo que elegiste' : esPropia(s) ? S.fu ? 'Sumarla como apoyo' : 'Calentar la casa con esto' : `Lo voy a hacer: sumarlo a compras${s in R.ef ? ' y al balance' : ''}`}</label>`}
   <div class="graf corte"><h3>Cómo funciona</h3><p>${F.idea}</p>${corte(s, R, cw)}<ol class="num">${F.ley.map((x, i) => `<li><b>${i + 1}</b>${x}</li>`).join('')}</ol></div>
   <div class="grupo"><h3>Medidas para tu casa</h3>${F.med.map(x => linea(x[0], x[1])).join('')}${pone ? linea(`Calor en ${NMES[R.peor]} y al año`, `${kwh(pone.peor)} y ${kwh(pone.ano)} kWh`) : ''}</div>
   <div class="grupo"><h3>Cómo se hace</h3><ol>${F.pasos.map(x => `<li>${x}</li>`).join('')}</ol></div>
@@ -40,7 +49,7 @@ function fichaHTML(s: Sis) {
   <div class="grupo"><h3>De dónde sale cada dato</h3><ul class="orig">${F.datos.map(([t, o]) => `<li><i class="${o}">${T[o] ?? o}</i><span>${t}</span></li>`).join('')}</ul>${FTE[s].length ? `<p class="nota">${FTE[s].map(k => `<a href="${FUENTES[k][1]}">${FUENTES[k][0]}</a>`).join('. ')}.</p>` : ''}</div></div>`;
 }
 let Mat: ReturnType<typeof materiales> = []; const todos = () => Mat.flatMap(g => g.i), cant = (x: Item) => `${f(x.c, Number.isInteger(x.c) ? 0 : 1)} ${x.u}`;
-function comprasHTML() { $('#lista').innerHTML = Mat.map(g => `<div class="grupo"><h3>${g.t}<span data-sub="${g.t}"></span></h3>${g.i.map(x => `<div class="item"><div>${x.nom}${x.det ? `<div class="det">${x.det}</div>` : ''}</div><div class="cant">${cant(x)}</div><div class="precio"><label for="p-${x.id}">Precio unitario</label><input id="p-${x.id}" type="number" inputmode="decimal" min="0" step="any" data-precio="${x.id}" placeholder="Precio" value="${precio(x, {}) || ''}"><output data-imp="${x.id}"></output></div></div>`).join('')}</div>`).join('') || '<p>Marca «Lo voy a hacer» en Sol, Estufas u Otros y aquí aparece su lista.</p>'; total() }
+function comprasHTML() { $('#lista').innerHTML = Mat.map(g => `<div class="grupo"><h3>${g.t}<span data-sub="${g.t}"></span></h3>${g.i.map(x => `<div class="item"><div>${x.nom}${x.det ? `<div class="det">${x.det}</div>` : ''}</div><div class="cant">${cant(x)}</div><div class="precio"><label for="p-${x.id}">Precio unitario</label><input id="p-${x.id}" type="number" inputmode="decimal" min="0" step="any" data-precio="${x.id}" placeholder="Precio" value="${precio(x, {}) || ''}"><output data-imp="${x.id}"></output></div></div>`).join('')}</div>`).join('') || `<p>${S.fu == 'lena' || S.fu == 'pellet' ? 'La estufa y su cañón se compran en <a href="./instalaciones.html">Agua, luz y estufa</a>. ' : ''}Lo que marques en Sol, Estufas u Otros aparece aquí.</p>`; total() }
 const tot = () => Math.round(suma(todos(), x => x.c * precio(x, {})));
 /** Lo que la casa ya tiene anotado por calefacción, para notar si cambió. */
 addEventListener('input', () => HO.guarda());
@@ -50,9 +59,9 @@ function total() { for (const x of todos()) { const e = $(`[data-imp="${x.id}"]`
 function render(todo = false) {
   document.body.toggleAttribute('data-ocupado', bajando); const K = casaDe(S); R = calcula(S, ambiente(S)); Mat = materiales(S, R); const v = visible(), hay = (id: string) => todo || v == id;
   $('#casares').textContent = `${f(K.piso, 0)} m², ${R.muro ? `muro al ${rumbo(R.muro.az)} con ${f(R.muro.libre, 0)} m² libres` : 'sin muro recto al sol'}`; $('#solres').textContent = `${f(S.a, 1)} m² de vidrio`;
-  $('#resumen').innerHTML = [[`${f(R.kWp, 1)} kW`, 'pide el día más frío'], [`${fp(anual(R.bS))} kWh`, 'faltan al año'], [`${fp(lena(anual(R.bS)))} kg`, 'de leña seca al año']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join(''); $('#avisos').innerHTML = avisos(S, R).map(t => `<li class="aviso">${t}</li>`).join('');
+  $('#resumen').innerHTML = [[`${f(R.kWp, 1)} kW`, 'pide el día más frío'], [`${fp(anual(R.bS))} kWh`, 'faltan al año'], (([v, u]) => [fp(v), `${u} al año`])(gasto(S.fu && S.fu != 'no' ? S.fu : 'lena', anual(R.bS)))].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join(''); $('#avisos').innerHTML = avisos(S, R).map(t => `<li class="aviso">${t}</li>`).join('');
   const imp = (G: object, k: Sis) => { const l = S.hace.filter(s => s in G); return (l.length ? l : S.hace.length ? [] : [k]).map(s => fichaHTML(s)).join('') };
-  if (hay('balance')) balanceHTML(); if (hay('solar')) $('#solarc').innerHTML = todo ? imp(SOL, S.sol) : fichaHTML(S.sol); if (hay('estufas')) $('#estufasc').innerHTML = todo ? imp(EST, S.est) : fichaHTML(S.est); if (hay('otros')) $('#otrosc').innerHTML = todo ? imp(OTR, S.otr) : fichaHTML(S.otr); if (hay('compras')) comprasHTML(); $('#otrres').textContent = `Tubo de ${f(S.tl, 0)} m, suelo: ${TIE[S.tie].n.toLowerCase()}`; graba('calor', { ...S, tam: tam(S, R), dentro: dentro(S, R) });
+  fuenteHTML(); if (hay('balance')) balanceHTML(); if (hay('solar')) $('#solarc').innerHTML = todo ? imp(SOL, S.sol) : fichaHTML(S.sol); if (hay('estufas')) $('#estufasc').innerHTML = todo ? imp(EST, S.est) : fichaHTML(S.est); if (hay('otros')) $('#otrosc').innerHTML = todo ? imp(OTR, S.otr) : fichaHTML(S.otr); if (hay('compras')) comprasHTML(); $('#otrres').textContent = `Tubo de ${f(S.tl, 0)} m, suelo: ${TIE[S.tie].n.toLowerCase()}`; guarda();
 }
 const ve = (t: string) => { $$('nav button').forEach(x => x.setAttribute('aria-selected', String(x.dataset.t == t))); $$('.panel').forEach(p => p.classList.toggle('activo', p.id == t)); render(); scrollTo(0, 0); $('.der').scrollTop = 0 };
 async function clima() {
@@ -60,14 +69,14 @@ async function clima() {
   try { const p = n ? await busca(n.replace(/\s*\(.*\)/, '')) : mio ? { lat: T.lat, lon: T.lon } : null; if (!p) toast(n ? 'No encuentro ese lugar' : 'Escribe tu comuna o dibuja tu terreno'); else { S.clima = await bajaSol(p.lat, p.lon, n || 'Tu terreno'); toast('Clima listo') } } catch { toast('No se pudo bajar. Revisa internet') } finally { bajando = false; render() }
 }
 document.addEventListener('input', e => {
-  const t = e.target as HTMLInputElement, d = t.dataset; if (d.n) { const v = num(t.value, LIM[d.n]); if (v !== null) { (S as any)[d.n] = ENTERO.includes(d.n) ? Math.round(v) : v; render() } } else if (d.m) { const v = num(t.value, [1.5, 40]); if (v !== null) { S.man[+d.m] = v; render() } } else if (t.id == 'lugar') { S.lugar = t.value.slice(0, 80); graba('calor', { ...S, tam: tam(S, R), dentro: dentro(S, R) }) }
+  const t = e.target as HTMLInputElement, d = t.dataset; if (d.n) { const v = num(t.value, LIM[d.n]); if (v !== null) { (S as any)[d.n] = ENTERO.includes(d.n) ? Math.round(v) : v; render() } } else if (d.m) { const v = num(t.value, [1.5, 40]); if (v !== null) { S.man[+d.m] = v; render() } } else if (t.id == 'lugar') { S.lugar = t.value.slice(0, 80); guarda() }
   else if (d.precio) { const x = todos().find(x => x.id == d.precio); if (x) { ponPrecio(x, parseFloat(t.value), {}); total() } }
 });
 document.addEventListener('change', e => {
-  const t = e.target as HTMLInputElement, d = t.dataset; if (d.s) { (S as any)[d.s] = t.value; if (d.s == 'casa') { S.frente = rumboDe(S.casa); HO.trae(); armaForm(); $<HTMLSelectElement>('#s-casa').focus() } render() } else if (d.hace) { const h = d.hace as Sis; S.hace = t.checked ? [...S.hace.filter(x => x != h), h] : S.hace.filter(x => x != h); render(); $(`[data-hace=${h}]`)?.focus() } else if (d.n) t.value = String((S as any)[d.n]); else if (d.m) t.value = String(S.man[+d.m]);
+  const t = e.target as HTMLInputElement, d = t.dataset; if (t.name == 'fu') { elige(t.value as Fuente); $(`#ffu [value=${t.value}]`).focus() } else if (d.s) { if (d.s != 'casa') (S as any)[d.s] = t.value; else { guarda(); S = deCasa(t.value, undefined, S.man); HO.trae(); armaForm(); $<HTMLSelectElement>('#s-casa').focus() } render() } else if (d.hace) { const h = d.hace as Sis; if (esPropia(h) && (t.checked ? !S.fu : S.fu == h)) elige(t.checked ? h : 'no'); else S.hace = t.checked ? [...S.hace.filter(x => x != h), h] : S.hace.filter(x => x != h); render(); $(`[data-hace=${h}]`)?.focus() } else if (d.n) t.value = String((S as any)[d.n]); else if (d.m) t.value = String(S.man[+d.m]);
 });
 document.addEventListener('click', e => {
-  const b = (e.target as Element).closest<HTMLElement>('button'); if (!b) return; const d = b.dataset; if (d.t) ve(d.t); else if (d.ir == 'tubos') { S.otr = 'tubos'; $<HTMLSelectElement>('#s-otr').value = 'tubos'; ve('otros') } else if (d.ir) { S.sol = d.ir as Sol; $<HTMLSelectElement>('#s-sol').value = S.sol; ve('solar') } else if (b.id == 'clima') clima(); else if (b.id == 'imprimir') print();
+  const b = (e.target as Element).closest<HTMLElement>('button'); if (!b) return; const d = b.dataset; if (d.t) ve(d.t); else if (d.ficha) ve(d.ficha in EST ? 'estufas' : 'otros'); else if (d.ir == 'tubos') { S.otr = 'tubos'; $<HTMLSelectElement>('#s-otr').value = 'tubos'; ve('otros') } else if (d.ir) { S.sol = d.ir as Sol; $<HTMLSelectElement>('#s-sol').value = S.sol; ve('solar') } else if (b.id == 'clima') clima(); else if (b.id == 'imprimir') print();
   else if (b.id == 'pasa') { const k = CLAVE[S.casa], g = lee(k), v = tot(), n = todos().filter(x => !precio(x, {})).length; if (!g?.S) return; if (!v && !g.B?.cal) { toast('Escribe algún precio primero'); return } toast(graba(k, { ...g, B: { ...g.B, cal: v } }) ? n ? `Pasado, faltan ${n} precios` : 'Costo pasado a la casa' : 'No se pudo guardar'); enCasa() }
   else if (b.id == 'csv') { const q = (v: string) => `"${v.replace(/"/g, '""')}"`, n = (v: number) => String(+v.toFixed(2)).replace('.', ','); baja('compras-calefaccion.csv', '\ufeff' + ['Grupo;Material;Cantidad;Unidad;Precio unitario;Total', ...Mat.flatMap(g => g.i.map(x => [q(g.t), q(x.nom), n(x.c), q(x.u), n(precio(x, {})), n(x.c * precio(x, {}))].join(';')))].join('\r\n'), 'text/csv') }
 });
