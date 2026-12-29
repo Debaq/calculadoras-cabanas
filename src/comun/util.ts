@@ -18,7 +18,10 @@ export const toques = (): Record<string, number> => { const g = lee('toques'); r
 const APARTE = ['toques', 'marcas', 'versiones', 'vista', 'respaldo'];
 /** `si` en verdadero: lo que se escribe ahora lo pidió la persona, aunque todavía no toque esta página (llegó por un enlace). */
 export const pedido = { si: false };
+/** La página se va a recargar con otros datos: lo que llegue tarde de internet o de un reloj ya no se escribe. */
+export const cerrada = { si: false };
 export const graba = (k: string, v: unknown) => {
+  if (cerrada.si) return false;
   try {
     const t = JSON.stringify(v), a = localStorage.getItem(k); localStorage.setItem(k, t); if (a === t || APARTE.includes(k)) return true;
     const suyo = pedido.si || (navigator.userActivation?.hasBeenActive ?? true); if (suyo || a === null) try { localStorage.setItem('toques', JSON.stringify({ ...toques(), [k]: suyo ? Math.floor(Date.now() / 1000) : 0 })) } catch { /* el dato ya quedó */ } return true;

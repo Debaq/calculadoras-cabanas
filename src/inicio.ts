@@ -3,6 +3,7 @@ import { $, $$, baja, esc, graba, lee } from './comun/util';
 import { APARTE, CLAVES, MAX, Paquete, abre, cuenta, escribe, foto, junta, texto } from './comun/respaldo';
 import { Dif, cambio, compara, ficha, mezcla, mio as guardado, nombreDe } from './comun/versiones';
 import { anteriores, cuando } from './comun/anteriores';
+import { cierra, expande, lista } from './comun/terrenos';
 import { hayCuadros } from './comun/cuadros';
 import { envia, recibe } from './comun/pasar';
 import { ETAPAS, LETRAS, actual, casas, conLugar, etapas, nombre, pendiente, ponActual, ruta } from './comun/actual';
@@ -17,13 +18,13 @@ function mio() {
   m.innerHTML = `<small>Tu casa actual${t ? `: ${t}` : ''}</small><h2>${esc(nombre(k))}</h2><div class="bot"><a class="fuerte" href="${ruta(s.p, k)}">Seguir: ${s.n}</a>${ruta('casa', k).startsWith('./#') ? '' : `<a href="${ruta('casa', k)}">Ver el diseño</a><a href="./resumen.html">Resumen y costos</a>`}</div><p>Etapa ${i + 1} de ${ETAPAS.length}, ${ETAPAS[i].n.toLowerCase()}.</p>${l.filter(x => x != k).length ? `<label>Cambiar de casa<select id="cambia">${[...new Set([k, ...l])].map(x => `<option value="${esc(x)}">${esc(nombre(x))}${x == 'M' ? '' : ` (${LETRAS[x[0]][2]})`}</option>`).join('')}</select></label>` : ''}`;
 }
 mio(); $('#mio').addEventListener('change', e => { ponActual((e.target as HTMLSelectElement).value); mio(); $('#cambia').focus() });
-{ const t = terreno(), e = $('[data-k=lugar] .sigue'); if (hayLugar(t)) { e.textContent = t!.lugar || 'Punto marcado en el mapa'; e.hidden = false } }
+{ const t = terreno(), e = $('[data-k=lugar] .sigue'); const l = lista(); if (hayLugar(t) || l.length > 1) { const o = l.find(x => x.act), n = l.length - 1; e.textContent = `${l.length > 1 && o ? o.n : t?.lugar || 'Punto marcado en el mapa'}${n > 0 ? ` y ${n} ${n == 1 ? 'terreno' : 'terrenos'} más` : ''}`; e.hidden = false } }
 const b = $<HTMLButtonElement>('#instalar'); let ev: (Event & { prompt(): Promise<void> }) | null = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e as typeof ev; b.hidden = false }); b.onclick = async () => { await ev?.prompt(); b.hidden = true }; addEventListener('appinstalled', () => b.hidden = true);
 // respaldo: un archivo con todo
 const rev = $('#rev'), fecha = (t: string) => new Date(t + 'T12:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' }); let leido: Paquete | null = null;
 const ultimo = () => { const u = lee('respaldo'), n = cuenta(junta()).length; $('#ulti').textContent = typeof u == 'string' && /^\d{4}-\d\d-\d\d$/.test(u) ? `Último: ${fecha(u)}` : n ? 'Todavía no haces ninguno' : 'Con la cámara o en un archivo'; $<HTMLButtonElement>('#baja').disabled = $<HTMLButtonElement>('#pasa').disabled = !n }; ultimo();
-$('#baja').onclick = () => { const h = new Date(), f = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`; baja(`respaldo-cabanas-${f}.json`, texto(f, undefined, guardado()), 'application/json'); graba('respaldo', f); ultimo() };
+$('#baja').onclick = () => { const h = new Date(), f = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`; baja(`respaldo-cabanas-${f}.json`, texto(f, undefined, (q => ({ m: q.m, t: cierra(q).t, vs: q.vs }))(guardado())), 'application/json'); graba('respaldo', f); ultimo() };
 $('#sube').onclick = () => $('#arch').click();
 /** Lo que llega se compara parte por parte: lo más nuevo se toma solo y se pregunta por lo que cambió en los dos lados o por lo que aquí es más nuevo. */
 function revisa(q: Paquete, tit: string) {
@@ -33,7 +34,7 @@ function revisa(q: Paquete, tit: string) {
 }
 const elegidas = () => Object.fromEntries($$<HTMLInputElement>('#rev input:checked').map(i => [i.name.slice(2), i.value == '1'])), falta = () => { const b = $<HTMLButtonElement>('#si'); if (b) b.disabled = $$('#rev fieldset').some(x => !x.querySelector(':checked')) };
 $('#arch').onchange = async e => {
-  const i = e.target as HTMLInputElement, a = i.files?.[0]; if (!a) return; const r = a.size > MAX ? 'Ese archivo es demasiado grande.' : abre(await a.text()); i.value = ''; if (typeof r == 'string') { leido = null; rev.innerHTML = `<p>${r}</p>` } else revisa(r, `Respaldo${r.f ? ` del ${fecha(r.f)}` : ''}`);
+  const i = e.target as HTMLInputElement, a = i.files?.[0]; if (!a) return; const r = a.size > MAX ? 'Ese archivo es demasiado grande.' : abre(await a.text()); i.value = ''; if (typeof r == 'string') { leido = null; rev.innerHTML = `<p>${r}</p>` } else revisa(expande(r), `Respaldo${r.f ? ` del ${fecha(r.f)}` : ''}`);
 };
 rev.addEventListener('change', falta);
 rev.addEventListener('click', e => {
@@ -45,6 +46,6 @@ rev.addEventListener('click', e => {
 try { const a = sessionStorage.getItem('antes'); if (a !== null) rev.innerHTML = `<p>Datos cargados.</p>${a ? '<div class="bot"><button id="atras">Deshacer</button></div>' : ''}` } catch { /* sin almacenamiento */ }
 anteriores($('#previas'), undefined, '', n => { $('#dprevias').hidden = !n; $('#nprevias').textContent = String(n) });
 // con la cámara: uno muestra los códigos y el otro los lee
-const lector = () => recibe(t => { const r = abre(t); if (typeof r == 'string') rev.innerHTML = `<p>${r}</p>`; else revisa(r, 'Llegó del otro equipo'); $<HTMLDetailsElement>('#respaldo').open = true; rev.scrollIntoView({ block: 'center' }) });
+const lector = () => recibe(t => { const r = abre(t); if (typeof r == 'string') rev.innerHTML = `<p>${r}</p>`; else revisa(expande(r), 'Llegó del otro equipo'); $<HTMLDetailsElement>('#respaldo').open = true; rev.scrollIntoView({ block: 'center' }) });
 if (hayCuadros()) { $('#pasa').onclick = () => envia(); $('#recibe').onclick = lector; const porHash = () => { const h = location.hash; if (h != '#pasar' && h != '#recibir') return; history.replaceState(null, '', location.pathname + location.search); const d = $<HTMLDetailsElement>('#respaldo'); d.open = true; d.scrollIntoView(); if (h == '#recibir') lector(); else if (!$<HTMLButtonElement>('#pasa').disabled) envia() }; porHash(); addEventListener('hashchange', porHash) } else $('#camara').hidden = true;
 if (location.hash == '#respaldo') { const d = $<HTMLDetailsElement>('#respaldo'); d.open = true; d.scrollIntoView() }

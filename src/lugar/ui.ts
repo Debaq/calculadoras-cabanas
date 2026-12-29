@@ -5,6 +5,7 @@ import './lugar.css';
 import L from 'leaflet';
 import { $, $$, clon, esc, f, fp, graba, lee, num, toast } from '../comun/util';
 import { anteriores } from '../comun/anteriores';
+import { lista, parteT, ventanaT } from '../comun/terrenos';
 import { linea, opciones } from '../comun/app';
 import { girable } from '../comun/tres';
 import { ACC, altoArb, describe, ponTerreno, terreno } from '../comun/terreno';
@@ -174,7 +175,7 @@ const ref = (k: string) => L.tileLayer(`https://server.arcgisonline.com/ArcGIS/r
 CAPA.sat.addTo(mapa); mapa.attributionControl.setPrefix('').addAttribution('Alturas: Terrain Tiles. Búsqueda: Photon, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
 const gDes = L.layerGroup().addTo(mapa), gOps = L.layerGroup().addTo(mapa), gCasa = L.layerGroup().addTo(mapa), gEq = L.layerGroup().addTo(mapa), ll = (p: P) => aMapa(S, p) as L.LatLngTuple, xy = (e: L.LatLng): P => aLocal(S, e.lat, e.lng);
 const pin = (cl: string, t = '', w = 26, h = 26) => L.divIcon({ className: '', html: `<div class="pin ${cl}" style="${cl.startsWith('eq') ? '' : `width:${w}px;`}height:${h}px">${t}</div>`, iconSize: cl.startsWith('eq') ? undefined : [w, h], iconAnchor: [w / 2, h / 2] });
-const encuadra = () => { mapa.invalidateSize(); if (S.des.length > 1) mapa.fitBounds(L.latLngBounds(S.des.map(ll)), { paddingTopLeft: [30, 62], paddingBottomRight: [30, 44], maxZoom: 20 }) };
+const encuadra = () => { mapa.invalidateSize(); if (S.des.length > 1) mapa.fitBounds(L.latLngBounds(S.des.map(ll)), { paddingTopLeft: [30, etapa == 'medidas' ? 124 : 62], paddingBottomRight: [30, 44], maxZoom: 20 }) };
 /** Mientras se mide o se pone algo, lo que ya está no ataja el toque. */
 const libreM = () => !M.midiendo() && !E.ocupado();
 function pintaDes() {
@@ -259,9 +260,11 @@ addEventListener('paralela', e => { if (!pronto()) return; const r = (e as Custo
 
 /* ========== PANTALLA ========== */
 const visible = () => $$('.panel').find(p => p.classList.contains('activo'))!.id, campo = (k: string, t: string, v: number) => `<div class="campo"><label for="n-${k}">${t}</label><input id="n-${k}" type="number" inputmode="decimal" step="any" data-n="${k}" value="${v}"></div>`, falta = '<p>Primero dibuja el deslinde en <a href="./lugar.html">Mi terreno</a>.</p>';
+const ha = (a: number) => a >= 1e4 ? `${f(a / 1e4)} ha` : `${fp(a)} m²`;
 function terrenoHTML() {
-  document.body.toggleAttribute('data-ocupado', bajando); $('#guia').textContent = bajando ? 'Bajando las alturas del terreno…' : S.listo ? S.malla ? S.fijo ? 'Listo. Las esquinas están fijas: se cambian en «Más opciones».' : 'Listo. Si una esquina quedó corrida, arrástrala.' : 'Faltan las alturas. Necesitas internet solo esta vez.' : S.des.length ? S.des.length < 3 ? `Llevas ${S.des.length}. Marca al menos tres esquinas.` : `${S.des.length} esquinas, ${(a => a >= 1e4 ? `${f(a / 1e4)} ha` : `${fp(a)} m²`)(area(S.des))}. Cuando estén todas, cierra el deslinde.` : lejos() ? 'Busca tu terreno y acércate hasta verlo.' : 'Toca cada esquina de tu terreno, en orden.';
-  $('#bdes').innerHTML = S.listo ? `${S.malla || bajando ? '' : '<button class="boton fuerte" data-a="alturas">Bajar alturas</button>'}<button class="boton" data-a="abre">Agregar esquinas</button><button class="boton" data-a="borra">Borrar el deslinde</button>` : ''; $('#buscador').hidden = $('#halla').hidden = S.des.length > 0;
+  $('#subea').hidden = !S.listo || !!S.malla || bajando;
+  document.body.toggleAttribute('data-ocupado', bajando); $('#guia').textContent = bajando ? 'Bajando las alturas del terreno…' : S.listo ? S.malla ? S.fijo ? 'Listo. Las esquinas están fijas: se cambian en «Más opciones».' : `${ha(area(S.des))}, ${fp(perimetro(S.des))} m de cerco. Arrastra una esquina si quedó corrida.` : 'Faltan las alturas. Necesitas internet solo esta vez.' : S.des.length ? S.des.length < 3 ? `Llevas ${S.des.length}. Marca al menos tres esquinas.` : `${S.des.length} esquinas, ${ha(area(S.des))}. Cuando estén todas, cierra el deslinde.` : lejos() ? 'Busca tu terreno y acércate hasta verlo.' : 'Toca cada esquina de tu terreno, en orden.';
+  $('#bdes').innerHTML = S.listo ? `<button class="boton" data-a="abre">Agregar esquinas</button><button class="boton" data-a="borra">Borrar el deslinde</button>` : ''; 
   const z = S.malla && S.listo ? S.des.map(p => altura(S.malla!, p)) : null, a = area(S.des); $('#resumen').innerHTML = S.listo ? [[a >= 1e4 ? `${f(a / 1e4)} ha` : `${fp(a)} m²`, 'de terreno'], [`${fp(perimetro(S.des))} m`, 'de cerco'], ...(z ? [[`${fp(z.reduce((x, y) => x + y) / z.length)} m`, 'sobre el mar'], [`${n1(Math.max(...z) - Math.min(...z))} m`, 'entre la esquina más alta y la más baja']] : [])].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('') : '';
 }
 function cercoHTML() {
@@ -357,12 +360,14 @@ function pieHTML() {
 $('#sig').addEventListener('click', e => { const k = actual(); if (k && (e.target as Element).closest('a')) decide(k, tramo()) });
 const porHash = () => location.hash == '#casa' ? 'casa' : location.hash == '#equipos' ? 'equipos' : location.hash == '#zona' ? 'suelo' : 'medidas'; addEventListener('hashchange', () => { if (!TRAMO[tramo()].includes(porHash())) ve(porHash()) });
 function ve(t: string) {
-  if (!TRAMO.lugar.includes(t)) { if (hayCasa()) primera(); else t = 'casa' } para(); M.sale(); E.sale(); cierraExa(); capas(false); etapa = t; if (HASH[tramo()] != location.hash && !(location.hash == '#zona' && t == 'suelo')) history.replaceState(null, '', location.pathname + location.search + HASH[tramo()]); const id = $('#' + t)?.classList.contains('panel') ? t : 'medidas', cm = $('#cajamapa'); $$('nav button').forEach(x => x.setAttribute('aria-selected', String(x.dataset.t == t))); $$('.panel').forEach(p => p.classList.toggle('activo', p.id == id)); $$('.et').forEach(x => { x.hidden = x.dataset.et != t }); document.body.classList.toggle('conmapa', DEMAPA.includes(t));
+  if (!TRAMO.lugar.includes(t)) { if (hayCasa()) primera(); else t = 'casa' } para(); M.sale(); E.sale(); cierraExa(); capas(false); etapa = t; if (HASH[tramo()] != location.hash && !(location.hash == '#zona' && t == 'suelo')) history.replaceState(null, '', location.pathname + location.search + HASH[tramo()]); const id = $('#' + t)?.classList.contains('panel') ? t : 'medidas', cm = $('#cajamapa'); $$('nav button').forEach(x => x.setAttribute('aria-selected', String(x.dataset.t == t))); $$('.panel').forEach(p => p.classList.toggle('activo', p.id == id)); $$('.et').forEach(x => { x.hidden = x.dataset.et != t }); document.body.classList.toggle('conmapa', DEMAPA.includes(t)); document.body.classList.toggle('busca', t == 'medidas'); dice('');
   const h = $(`#${id} [data-mapa]`); if (h) h.append(cm); else if (id == 'medidas') $('#medidas').prepend(cm); if (t == 'casa') formCasa(); render(); scrollTo(0, 0); $$('.hoja').forEach(x => { x.scrollTop = 0 }); if (cm.offsetParent) encuadra();
 }
 
-const VER = anteriores($('#lver'), 'terreno', 'boton', n => { $('#nver').textContent = n ? `${n} ${n == 1 ? 'guardada' : 'guardadas'}` : 'Ninguna todavía' });
+const VER = anteriores($('#lver'), parteT(), 'boton', n => { $('#nver').textContent = n ? `${n} ${n == 1 ? 'guardada' : 'guardadas'}` : 'Ninguna todavía' });
 $('#guardaver').onclick = () => { guarda(); const i = $<HTMLInputElement>('#nomver'), ok = VER.guarda(i.value.trim()); if (ok) i.value = ''; toast(ok ? 'Versión guardada' : 'No cabe otra versión en este navegador') };
+
+const cualT = () => { const l = lista(), a = l.find(x => x.act); $('#cualt').textContent = l.length > 1 && a ? a.n : 'Mis terrenos' }; cualT(); addEventListener('terrenos', cualT); $('#cualt').onclick = () => { guarda(); ventanaT() };
 
 /* ========== EVENTOS ========== */
 let reloj = 0; const para = () => { clearInterval(reloj); reloj = 0; $('#anda').textContent = 'Ver el día' };
@@ -374,7 +379,7 @@ document.addEventListener('click', e => {
   else if (b.id == 'busca') { cuenta(); const o = mejorLugar(); if (!o.length) { if (grupo().length) toast('No hay otro lugar donde quepan juntas'); else S.c = null; render() } else elige(o[0]) } else if (d.op) elige(mejores()[+d.op])
   else if (d.pon) { const k = d.pon as Eq, q = AUTO.includes(k) ? pone(k) : ponCentro(k); if (q) { donde(k)[k] = q; render(); toast(AUTO.includes(k) ? 'Puesto. Puedes arrastrarlo' : 'Arrástralo hasta su lugar') } else toast(k == 'eol' ? 'No cabe: la torre caería sobre la casa o el vecino' : 'No encontré un lugar que cumpla') }
   else if (d.saca) { delete donde(d.saca as Eq)[d.saca as Eq]; render() }
-  else if (d.a == 'cierra') { S.listo = true; S.malla = null; alturas().then(() => { if (S.listo && etapa == 'medidas') encuadra() }) } else if (d.a == 'abre') { S.listo = false; render() } else if (d.a == 'alturas') alturas(); else if (d.a == 'sindes') ve('suelo'); else if (b.id == 'bmas') { const o = $('#otras'); o.hidden = !o.hidden; b.setAttribute('aria-expanded', String(!o.hidden)); if (!o.hidden) b.scrollIntoView({ block: 'start' }) } else if (d.a == 'sigue') { const l = TRAMO[tramo()]; ve(l[l.indexOf(etapa) + 1]) } else if (d.a == 'mano') { S.casa = 'M'; K = kDe(S); ponActual('M'); ve('casa') }
+  else if (d.a == 'cierra') { S.listo = true; S.malla = null; alturas().then(() => { if (S.listo && etapa == 'medidas') encuadra() }) } else if (d.a == 'abre') { S.listo = false; render() } else if (d.a == 'alturas') alturas(); else if (d.a == 'sindes') ve('suelo'); else if (b.id == 'bmas') { const o = $('#otras'); o.hidden = !o.hidden; b.setAttribute('aria-expanded', String(!o.hidden)); b.textContent = o.hidden ? 'Más' : 'Menos' } else if (d.a == 'sigue') { const l = TRAMO[tramo()]; ve(l[l.indexOf(etapa) + 1]) } else if (d.a == 'mano') { S.casa = 'M'; K = kDe(S); ponActual('M'); ve('casa') }
   else if (d.a == 'borra') { if (d.ok) { S = { ...S, cotas: [], fijo: false, des: [], listo: false, malla: null, c: null, eq: {}, suyo: [], pro: {}, ops: [], lote: [], act: 0 }; render() } else { d.ok = '1'; b.textContent = 'Toca otra vez para borrar' } }
   else if (d.a == 'alsol' && pronto()) { juntoCon(orienta); render() } else if (d.a == 'cuarto') { juntoCon(() => { S.az = (S.az + 90) % 360 }); render() }
   else if (d.a == 'ubica' || d.a == 'ubicah') { const no: string[] = []; for (const k of (d.a == 'ubicah' ? ['est', 'hue', 'inv', 'gal', 'com', 'len'] : ['pan', 'gen', 'fos']) as Eq[]) { const q = pone(k); if (q) donde(k)[k] = q; else no.push(k) } render(); toast(no.length ? 'Alguno no cabe con esas distancias' : 'Listos. Puedes arrastrarlos') }

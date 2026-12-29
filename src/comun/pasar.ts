@@ -4,12 +4,13 @@ import { Junta, reparte } from './cuadros';
 import { acotado, alzado, dosAguas, traza, vineta } from './lamina';
 import { qr, qrSVG } from './qr';
 import { junta, texto } from './respaldo';
+import { cierra } from './terrenos';
 import { mio } from './versiones';
 const RITMO = 200, LENTO = 500, pausa = (ms: number) => new Promise(r => setTimeout(r, ms)), hoy = () => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}` };
 function ventana(t: string, h: string) { const d = document.createElement('dialog'); d.className = 'compa pasar'; d.setAttribute('aria-label', t); d.innerHTML = `<div class="lamina"><h2>${t}</h2>${h}</div>`; d.onclose = () => d.remove(); d.addEventListener('click', e => { if ((e.target as Element).closest('[data-cierra]')) d.close() }); document.body.append(d); d.showModal(); d.scrollTop = 0; return d }
 const CIERRA = (t: string) => `<button type="button" data-cierra>${t}</button>`;
 /** Lo que se manda: sin las calculadoras que solo se abrieron ni las versiones anteriores del terreno. */
-export function paquete() { const q = mio(), d = { ...q.d }; for (const k in d) if (q.t[k] === 0 && k != 'sitio') delete d[k]; return texto(hoy(), d, { m: q.m, t: q.t }) }
+export function paquete() { const q = mio(), d = { ...q.d }; for (const k in d) if (!k.startsWith('t:') && q.t[k] === 0) delete d[k]; const x = cierra({ ...q, d }); return texto(hoy(), x.d, { m: q.m, t: x.t }) }
 export async function envia() {
   const c = await reparte(paquete()); if (!c) { ventana('Pasar a otro equipo', `<p>Es demasiado para la cámara. Usa «Descargar todo» y carga ese archivo en el otro equipo.</p><div class="bot">${CIERRA('Cerrar')}</div>`); return }
   // todos del tamaño del más largo, para que el código no salte

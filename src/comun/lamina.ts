@@ -13,7 +13,7 @@ export const traza = (d: Element, x: number) => d.querySelectorAll('.tz').forEac
 export const acotado = (dentro: string) => `<div class="dib"><i class="cota alto" aria-hidden="true"></i><div class="cuad">${dentro}</div><i class="cota" aria-hidden="true"><b id="cual"></b></i></div>`;
 /** Viñeta con lo que hay en el proyecto. Los datos que faltan no se inventan. */
 export function vineta(d: Copia): string {
-  const k = actual(), c = k && Object.hasOwn(LETRAS, k[0]) && !k.includes(':') ? LETRAS[k[0]][0] : '', t = d.sitio?.des?.length > 2 ? ficha('terreno', { sitio: { des: d.sitio.des } }) : '', n = Object.keys(d.precios ?? {}).length;
+  const k = actual(), c = k && Object.hasOwn(LETRAS, k[0]) && !k.includes(':') ? LETRAS[k[0]][0] : '', t = d.sitio?.des?.length > 2 ? ficha('t:x', { 't:x': { sitio: { des: d.sitio.des } } }) : '', n = Object.keys(d.precios ?? {}).length;
   return `<dl class="vin">${[['Proyecto', k ? nombre(k) : ''], ['Medidas', c && d[c] ? ficha(c, d) : ''], ['Terreno', t], ['Lugar', d.terreno?.lugar], ['Precios', n ? n : ''], ['Fecha', new Date().toLocaleDateString('es-CL')]].filter(x => x[1]).slice(0, 6).map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
 }
 /** El alzado es de una casa a dos aguas: no va con un domo, una yurta ni una casa en A. */
