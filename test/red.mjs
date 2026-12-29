@@ -13,4 +13,4 @@ export async function simula(p, m = 0) {
   }); return ped;
 }
 /** Pone el lugar como lo haría una persona: lo busca en Mi terreno y espera su clima. */
-export async function ponLugar(p, U, n) { await p.goto(`${U}/lugar.html`); await p.fill('#lugar', n); await p.press('#lugar', 'Enter'); await p.click('.halla'); await p.waitForFunction(n => document.querySelector('#dlugar').innerText.includes(n) && /Lluvia al año/.test(document.querySelector('#dlugar').innerText), n) }
+export async function ponLugar(p, U, n) { await p.goto(`${U}/lugar.html`); await p.fill('#lugar', n); await p.press('#lugar', 'Enter'); await p.click('.halla'); await p.waitForFunction(n => document.querySelector('#dlugar').innerText.includes(n) && /mm de lluvia/.test(document.querySelector('#dlugar').innerText), n) }

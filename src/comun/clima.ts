@@ -18,6 +18,8 @@ export async function baja(lat: number, lon: number): Promise<{ c: ClimaT; alt: 
   const y = new Date().getFullYear() - 5, r = await pide(`https://archive-api.open-meteo.com/v1/archive?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&start_date=${y}-01-01&end_date=${y + 4}-12-31&daily=temperature_2m_mean,temperature_2m_min,shortwave_radiation_sum,precipitation_sum,et0_fao_evapotranspiration&timezone=auto`);
   return { c: { n: '', lat, lon, ...arma(r.daily, y) }, alt: typeof r.elevation == 'number' ? Math.round(r.elevation) : null };
 }
+/** Termina de bajar el clima si se dejó Mi terreno antes de que llegara. Dice si hubo algo que bajar. */
+export async function completa(): Promise<boolean> { const t = terreno(); if (!t || t.lon === null || clima()) return false; try { const r = await baja(t.lat, t.lon), a = terreno(); if (!a || a.lat != t.lat || a.lon != t.lon || clima()) return false; return guardaClima({ ...r.c, n: a.lugar || 'Tu terreno' }) } catch { return false } }
 export const guardaClima = (c: ClimaT) => graba('clima', c);
 const doce = (a: unknown, x: number, y: number) => Array.isArray(a) && a.length == 12 && a.every(v => typeof v == 'number' && v >= x && v <= y), dias = (a: unknown) => Array.isArray(a) && a.length >= 365 && a.length < 4000 && a.every(x => typeof x == 'number' && isFinite(x));
 /** El clima bajado para el terreno, o nada. */

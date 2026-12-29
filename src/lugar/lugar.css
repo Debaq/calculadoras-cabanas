@@ -44,7 +44,7 @@ body.lugar{display:flex;flex-direction:column;min-height:100dvh;padding:0}.lugar
 .conmapa .panel.activo{flex:1;min-height:0;max-width:none;margin:0;padding:0;display:flex;flex-direction:column}.conmapa [data-mapa]{flex:1;min-height:0;display:flex}#cajamapa{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}.lugar:not(.conmapa) #cajamapa{display:none}
 .mapaw{position:relative;flex:1;min-height:170px}.sobre{position:absolute;z-index:1;top:10px;right:10px;display:flex;gap:6px}.sobre .boton,#mandos .boton{margin:0;min-height:44px;font-size:14px;box-shadow:0 1px 5px #0005}.sobre .boton:disabled{opacity:1;color:#9a9db0}#atras,#adelante{width:44px;padding:0;font-size:20px}
 #mandos{position:absolute;z-index:1;top:62px;right:10px;display:grid;gap:6px;width:min(230px,70vw);background:var(--papel);border-radius:8px;padding:8px;box-shadow:0 2px 12px #0006}#mandos .seg{margin:0}
-#buscador{margin:0;padding:8px;background:var(--papel)}#halla:not(:empty){border-radius:0;margin:0;max-height:32dvh;overflow:auto;flex:none}#medida{flex:none;max-height:46dvh;overflow:auto}#medida .grupo{margin:0;border-radius:0}
+#buscador{margin:0;padding:8px;background:var(--papel)}#cajamapa{position:relative}#halla:not(:empty){position:absolute;z-index:3;top:62px;left:8px;right:8px;margin:0;max-height:46dvh;overflow:auto;box-shadow:0 4px 16px #0005}#medida{flex:none;max-height:46dvh;overflow:auto}#medida .grupo{margin:0;border-radius:0}
 .conmapa .hoja{flex:none;max-height:44dvh;overflow:auto;overscroll-behavior:contain;padding:10px 12px 12px;border-top:1px solid var(--linea)}.conmapa:has(.midiendo) :is(.hoja,#pie){display:none}
 .exq #dexa>summary,.tarea nav,.tarea #pie,#exvuelve,.exq #cosc{display:none}.exq #exvuelve{display:inline-block}
 .haz{font-size:17px;font-weight:600;margin:2px 0 8px}.pone{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}.pone .boton{margin:0;padding:6px 0;min-height:60px;font-size:13px;display:grid;place-items:center;gap:0}.pone i{font-style:normal;font-size:20px;line-height:1}
@@ -55,3 +55,4 @@ body.lugar{display:flex;flex-direction:column;min-height:100dvh;padding:0}.lugar
 #pie .boton:disabled{opacity:.45}
 .leaflet-control-attribution a{text-decoration:underline}#sig .boton{line-height:1.2;text-align:center;justify-content:center}
 .ver{padding:10px 0;border-top:1px solid var(--linea);overflow-wrap:anywhere}.ver small{display:block;color:var(--tinta2);font-size:14px}.ver .botones{margin:6px 0 0}
+#bmas{width:100%;margin:0 0 8px}#bmas[aria-expanded=true]{background:var(--linea)}#guia{margin:2px 0 8px;font-weight:600}.lugar #dter .cuerpo{padding:0}
