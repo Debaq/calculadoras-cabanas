@@ -1,5 +1,5 @@
 /** El lugar donde se construye: punto, comuna, zonas, clima y datos del suelo. Es la única página donde se escriben. */
-import { $, esc, f, fp, suma, toast } from '../comun/util';
+import { $, cerrada, esc, f, fp, suma, toast } from '../comun/util';
 import { opciones } from '../comun/app';
 import { ACC, ARB, LIMT, NADA, ORIP, OrigenP, Terreno, cuesta, hayLugar, ponTerreno, terreno } from '../comun/terreno';
 import { baja, busca, clima, guardaClima } from '../comun/clima';
@@ -9,6 +9,8 @@ import { TSIS, ZSIS } from '../comun/lateral';
 import { zonaSismica } from '../comun/sismo';
 import { LUGARES, Lugar, ZONAS } from '../confort/norma';
 let turno = 0, estado: '' | 'baja' | 'mal' = '', /** la persona pidió cambiar la comuna */ cambiando = false, /** no se encontró la que escribió */ falla = '';
+/** Llegó otra consulta después, o se cambió de terreno y la página se está recargando. */
+const viejo = (id: number) => id != turno || cerrada.si;
 const km = (a: number, b: number, c: number, d: number) => Math.hypot(a - c, (b - d) * Math.cos(a * Math.PI / 180)) * 111.2, avisa = (n: number, t = 'Guardado') => toast(n ? `${t}. ${n == 1 ? 'Tu casa quedó al día' : `${n} casas quedaron al día`}` : t);
 const deL = (l: Lugar): Partial<Terreno> => ({ lugar: claveL(l), zona: l.zona, zsis: zonaSismica(l.comuna) });
 /** Fija el punto y trae su comuna, su altura y su clima. A menos de 2 km de lo que ya hay solo corrige el punto. `exacta`: la persona eligió la franja de altura de la comuna. */
@@ -16,15 +18,15 @@ export async function fija(lat: number, lon: number, com?: Lugar, exacta = false
   const t = terreno(), igual = !!t && t.lon !== null && km(t.lat, t.lon, lat, lon) < 2; if (igual && !com && (t.lugar && clima() || estado == 'baja')) { ponTerreno({ lat, lon }); return }
   if (!igual) { localStorage.removeItem('clima'); ponTerreno({ lat, lon, alt: null, pend: null, baja: null, pd: '', ...(com ? deL(com) : { lugar: '', zona: '' }) }) } else ponTerreno({ lat, lon, ...(com ? deL(com) : {}) }); const id = ++turno; estado = 'baja'; pinta();
   // la comuna llega en un segundo y el clima puede tardar veinte: no la hace esperar
-  const qp = com ? Promise.resolve([] as string[]) : quien(lat, lon); qp.then(no => { if (id != turno || com || !no.length || terreno()?.lugar) return; const l = comunaDe(no, terreno()?.alt ?? null, lon); ponTerreno(l ? deL(l) : { lugar: no[0] }); pinta(); form() }, () => { });
-  const [q, c] = await Promise.allSettled([qp, baja(lat, lon)]); if (id != turno) return; const alt = c.status == 'fulfilled' ? c.value.alt : terreno()?.alt ?? null, no = q.status == 'fulfilled' ? q.value : [], l = com ? (exacta ? com : escrita(com.comuna, alt, lon) ?? com) : comunaDe(no, alt, lon);
+  const qp = com ? Promise.resolve([] as string[]) : quien(lat, lon); qp.then(no => { if (viejo(id) || com || !no.length || terreno()?.lugar) return; const l = comunaDe(no, terreno()?.alt ?? null, lon); ponTerreno(l ? deL(l) : { lugar: no[0] }); pinta(); form() }, () => { });
+  const [q, c] = await Promise.allSettled([qp, baja(lat, lon)]); if (viejo(id)) return; const alt = c.status == 'fulfilled' ? c.value.alt : terreno()?.alt ?? null, no = q.status == 'fulfilled' ? q.value : [], l = com ? (exacta ? com : escrita(com.comuna, alt, lon) ?? com) : comunaDe(no, alt, lon);
   const n = ponTerreno({ alt, ...(l ? deL(l) : no.length ? { lugar: no[0] } : {}) }); if (c.status == 'fulfilled') guardaClima({ ...c.value.c, n: l?.comuna ?? no[0] ?? 'Tu terreno' }); estado = c.status == 'fulfilled' && terreno()!.lugar ? '' : 'mal'; pinta(); form(); if (n) avisa(n, 'Lugar guardado');
 }
 /** Comuna escrita a mano. Sin punto en el mapa se busca el de la comuna; si no hay internet queda la comuna sola. */
 async function comuna(t: string, conDes: boolean) {
   const a = terreno(); if (!t.trim()) { ponTerreno({ lugar: '', zona: '' }); pinta(); return } const l = escrita(t, a?.alt ?? null, a?.lon ?? null); if (!l) { falla = t; pinta(); return } falla = ''; cambiando = false;
   avisa(ponTerreno({ ...deL(l), ...(a?.lon == null ? { lat: l.lat } : {}) })); form(); pinta(); if (conDes) return; const id = ++turno; estado = 'baja'; pinta();
-  try { const p = await busca(l.comuna); if (id != turno) return; if (p && (a?.lon == null || km(a.lat, a.lon, p.lat, p.lon) > 60)) { centra?.(p.lat, p.lon); await fija(p.lat, p.lon, l, claveL(l) == t); return } estado = clima() ? '' : 'mal' } catch { if (id == turno) estado = clima() ? '' : 'mal' } pinta();
+  try { const p = await busca(l.comuna); if (viejo(id)) return; if (p && (a?.lon == null || km(a.lat, a.lon, p.lat, p.lon) > 60)) { centra?.(p.lat, p.lon); await fija(p.lat, p.lon, l, claveL(l) == t); return } estado = clima() ? '' : 'mal' } catch { if (viejo(id)) return; estado = clima() ? '' : 'mal' } pinta();
 }
 let centra: ((lat: number, lon: number) => void) | null = null;
 /** Lo que se sabe del lugar. */
