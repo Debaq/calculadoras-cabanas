@@ -77,7 +77,7 @@ export function vuelta(a: Paquete, id: string, ahora = Math.floor(Date.now() / 1
 }
 /** Lo principal de una parte, para reconocerla. */
 export function ficha(p: string, d: Copia): string {
-  if (p != 'terreno') { const c = p in CASAS ? d[p]?.S : null, x = [c?.W, c?.L, c?.D].filter(v => typeof v == 'number'); return x.length ? `${x.map(v => nf(v, v % 1 ? 2 : 0)).join(' × ')} m` : '' } const s = d.sitio, q: number[][] = Array.isArray(s?.des) ? s.des : [], m = Math.abs(q.reduce((t, a, i) => { const b = q[(i + 1) % q.length]; return t + a[0] * b[1] - b[0] * a[1] }, 0) / 2), c = Array.isArray(s?.cosas) ? s.cosas.length : 0, n = Array.isArray(s?.niv) ? s.niv.length : 0;
+  if (p != 'terreno') { const c = p in CASAS ? d[p]?.S : null, x = [c?.W, c?.L, c?.D].filter(v => typeof v == 'number'); return x.length ? `${x.map(v => nf(v, [0, 1, 2].find(n => x.every(y => Math.abs(y * 10 ** n - Math.round(y * 10 ** n)) < 1e-6)) ?? 2)).join(' × ')} m` : '' } const s = d.sitio, q: number[][] = Array.isArray(s?.des) ? s.des : [], m = Math.abs(q.reduce((t, a, i) => { const b = q[(i + 1) % q.length]; return t + a[0] * b[1] - b[0] * a[1] }, 0) / 2), c = Array.isArray(s?.cosas) ? s.cosas.length : 0, n = Array.isArray(s?.niv) ? s.niv.length : 0;
   return [String(d.terreno?.lugar ?? ''), m >= 1 ? `${fp(m)} m²` : 'sin deslinde', c ? `${c} ${c == 1 ? 'objeto' : 'objetos'}` : '', n ? `${n} ${n == 1 ? 'altura' : 'alturas'}` : ''].filter(Boolean).join(', ');
 }
 export const cambio = (p: string, q: Paquete) => Math.max(0, ...clavesDe(p).filter(k => k != 'clima').map(k => q.t[k] ?? 0));
