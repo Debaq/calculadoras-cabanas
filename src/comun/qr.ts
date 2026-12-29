@@ -8,9 +8,9 @@ function resto(d: number[], n: number) {
   const o: number[] = Array(n).fill(0); for (const b of d) { const k = b ^ o.shift()!; o.push(0); g.forEach((c, i) => { o[i] ^= mul(c, k) }) } return o;
 }
 const MASC: ((x: number, y: number) => boolean)[] = [(x, y) => (x + y) % 2 == 0, (_, y) => y % 2 == 0, x => x % 3 == 0, (x, y) => (x + y) % 3 == 0, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 == 0, (x, y) => x * y % 2 + x * y % 3 == 0, (x, y) => (x * y % 2 + x * y % 3) % 2 == 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 == 0];
-/** Matriz de módulos, o nada si el texto no cabe. */
-export function qr(t: string): boolean[][] | null {
-  const by = [...new TextEncoder().encode(t)]; let v = 1; while (v <= 40 && 4 + (v < 10 ? 8 : 16) + by.length * 8 > caben(v) * 8) v++; if (v > 40) return null;
+/** Matriz de módulos, o nada si no cabe. `v`: tamaño mínimo, de 1 a 40. */
+export function qr(t: string | Uint8Array, v = 1): boolean[][] | null {
+  const by = [...(typeof t == 'string' ? new TextEncoder().encode(t) : t)]; while (v <= 40 && 4 + (v < 10 ? 8 : 16) + by.length * 8 > caben(v) * 8) v++; if (v > 40) return null;
   const bits: number[] = [], pon = (x: number, n: number) => { for (let i = n - 1; i >= 0; i--) bits.push((x >>> i) & 1) }, cap = caben(v) * 8; pon(4, 4); pon(by.length, v < 10 ? 8 : 16); by.forEach(b => pon(b, 8)); pon(0, Math.min(4, cap - bits.length)); pon(0, (8 - bits.length % 8) % 8); for (let p = 0xec; bits.length < cap; p ^= 0xec ^ 0x11) pon(p, 8);
   const dat: number[] = []; for (let i = 0; i < bits.length; i += 8) dat.push(bits.slice(i, i + 8).reduce((a, b) => a * 2 + b, 0));
   const nb = BLO[v - 1], e = ECC[v - 1], tot = Math.floor(crudos(v) / 8), cortos = nb - tot % nb, lc = Math.floor(tot / nb), bl: number[][] = []; for (let i = 0, k = 0; i < nb; i++) { const d = dat.slice(k, k + lc - e + (i < cortos ? 0 : 1)); k += d.length; const r = resto(d, e); if (i < cortos) d.push(-1); bl.push([...d, ...r]) }

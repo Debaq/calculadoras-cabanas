@@ -193,6 +193,13 @@ Cada commit en `main` corre las pruebas y, si pasan, publica en GitHub Pages (`.
 - `src/comun/acceso.ts` va en todas las páginas: pestañas con flechas, Inicio y Fin; zonas que se desplazan alcanzables con Tab; cada dibujo toma el nombre de su lámina o sección. El 3D gira con las flechas.
 - `node test/acceso.mjs URL carpeta [páginas]` revisa cada página y pestaña a 360 y 1300 px con axe-core (WCAG 2.2 AA) y prueba el teclado.
 
+## Pasar datos y versiones
+
+- `src/comun/versiones.ts`: cada parte (terreno, cada casa, huerta, obra, precios…) lleva la lista de revisiones por las que pasó. Al recibir datos se toma la que viene después; si cambió en los dos lados, se pregunta y la descartada queda como versión. No depende de la hora de los equipos.
+- `src/comun/pasar.ts` y `cuadros.ts`: todo se comprime y se reparte en QR de 400 bytes que se van turnando; el otro equipo los lee con la cámara. Sin internet ni servidor. Las fotos de la obra y las versiones anteriores del terreno no pasan.
+- Falta probar en teléfonos reales, sobre todo con cámaras simples y en iPhone.
+- Lector de QR: [jsQR](https://github.com/cozmo/jsQR), Apache 2.0.
+
 ## Licencia
 
 MIT. Ver `LICENSE`. Los resultados son de anteproyecto: la estructura definitiva la calcula un profesional.

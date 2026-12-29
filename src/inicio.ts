@@ -3,6 +3,8 @@ import { $, $$, baja, esc, graba, lee } from './comun/util';
 import { APARTE, CLAVES, MAX, Paquete, abre, cuenta, escribe, foto, junta, texto } from './comun/respaldo';
 import { Dif, cambio, compara, ficha, mezcla, mio as guardado, nombreDe } from './comun/versiones';
 import { anteriores, cuando } from './comun/anteriores';
+import { hayCuadros } from './comun/cuadros';
+import { envia, recibe } from './comun/pasar';
 import { ETAPAS, LETRAS, actual, casas, conLugar, etapas, nombre, pendiente, ponActual, ruta } from './comun/actual';
 import { hayLugar, terreno } from './comun/terreno';
 // muestra el proyecto en curso de cada calculadora
@@ -20,7 +22,7 @@ const b = $<HTMLButtonElement>('#instalar'); let ev: (Event & { prompt(): Promis
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e as typeof ev; b.hidden = false }); b.onclick = async () => { await ev?.prompt(); b.hidden = true }; addEventListener('appinstalled', () => b.hidden = true);
 // respaldo: un archivo con todo
 const rev = $('#rev'), fecha = (t: string) => new Date(t + 'T12:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' }); let leido: Paquete | null = null;
-const ultimo = () => { const u = lee('respaldo'), n = cuenta(junta()).length; $('#ulti').textContent = typeof u == 'string' && /^\d{4}-\d\d-\d\d$/.test(u) ? `Último: ${fecha(u)}` : n ? 'Todavía no haces ninguno' : 'Descargar o cargar todos tus datos'; $<HTMLButtonElement>('#baja').disabled = !n }; ultimo();
+const ultimo = () => { const u = lee('respaldo'), n = cuenta(junta()).length; $('#ulti').textContent = typeof u == 'string' && /^\d{4}-\d\d-\d\d$/.test(u) ? `Último: ${fecha(u)}` : n ? 'Todavía no haces ninguno' : 'Con la cámara o en un archivo'; $<HTMLButtonElement>('#baja').disabled = $<HTMLButtonElement>('#pasa').disabled = !n }; ultimo();
 $('#baja').onclick = () => { const h = new Date(), f = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`; baja(`respaldo-cabanas-${f}.json`, texto(f, undefined, guardado()), 'application/json'); graba('respaldo', f); ultimo() };
 $('#sube').onclick = () => $('#arch').click();
 /** Lo que llega se compara parte por parte: lo más nuevo se toma solo y se pregunta por lo que cambió en los dos lados o por lo que aquí es más nuevo. */
@@ -42,4 +44,7 @@ rev.addEventListener('click', e => {
 });
 try { const a = sessionStorage.getItem('antes'); if (a !== null) rev.innerHTML = `<p>Datos cargados.</p>${a ? '<div class="bot"><button id="atras">Deshacer</button></div>' : ''}` } catch { /* sin almacenamiento */ }
 anteriores($('#previas'), undefined, '', n => { $('#dprevias').hidden = !n; $('#nprevias').textContent = String(n) });
+// con la cámara: uno muestra los códigos y el otro los lee
+const lector = () => recibe(t => { const r = abre(t); if (typeof r == 'string') rev.innerHTML = `<p>${r}</p>`; else revisa(r, 'Llegó del otro equipo'); $<HTMLDetailsElement>('#respaldo').open = true; rev.scrollIntoView({ block: 'center' }) });
+if (hayCuadros()) { $('#pasa').onclick = () => envia(); $('#recibe').onclick = lector; const porHash = () => { const h = location.hash; if (h != '#pasar' && h != '#recibir') return; history.replaceState(null, '', location.pathname + location.search); const d = $<HTMLDetailsElement>('#respaldo'); d.open = true; d.scrollIntoView(); if (h == '#recibir') lector(); else if (!$<HTMLButtonElement>('#pasa').disabled) envia() }; porHash(); addEventListener('hashchange', porHash) } else $('#camara').hidden = true;
 if (location.hash == '#respaldo') { const d = $<HTMLDetailsElement>('#respaldo'); d.open = true; d.scrollIntoView() }

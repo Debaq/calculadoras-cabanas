@@ -1,0 +1,9 @@
+import jsQR from 'jsqr';
+import { expect, it } from 'vitest';
+import { Junta, reparte } from '../src/comun/cuadros';
+import { qr } from '../src/comun/qr';
+const T = JSON.stringify(Array.from({ length: 900 }, (_, i) => [i * 7919 % 1013, `ñandú ${i}`]));
+const lee = (m: boolean[][]) => { const p = 4, n = (m.length + 8) * p, d = new Uint8ClampedArray(n * n * 4).fill(255); m.forEach((f, y) => f.forEach((v, x) => { if (v) for (let a = 0; a < p; a++) for (let b = 0; b < p; b++) { const i = (((y + 4) * p + a) * n + (x + 4) * p + b) * 4; d[i] = d[i + 1] = d[i + 2] = 0 } })); return Uint8Array.from(jsQR(d, n, n)!.binaryData) };
+it('ida y vuelta por los códigos, en cualquier orden y con repetidos', async () => { const c = (await reparte(T))!, j = new Junta(); expect(c.length).toBeGreaterThan(5); const lado = Math.max(...c.map(x => qr(x)!.length)); expect(lado).toBeLessThanOrEqual(69); for (const x of [...c].reverse()) { const m = qr(x, (lado - 17) / 4)!; expect(m.length).toBe(lado); const l = lee(m); expect(l).toEqual(x); expect(j.ve(l)).toBe('nuevo'); expect(j.ve(l)).toBe('repetido') } expect(j.lista).toBe(true); expect(await j.texto()).toBe(T) });
+it('rechaza lo ajeno, otra versión y lo mal leído; si el otro parte de nuevo, también', async () => { const c = (await reparte(T))!, o = (await reparte(T + 'x'))!, j = new Junta(); expect(j.ve(new TextEncoder().encode('https://ejemplo.cl/hola'))).toBe('ajeno'); const w = c[0].slice(); w[2] = 9; expect(j.ve(w)).toBe('version'); j.ve(o[0]); expect(j.van).toBe(1); for (const x of c) j.ve(x); expect(await j.texto()).toBe(T); const k = new Junta(), z = c.map(x => x.slice()); z[1][50] ^= 1; for (const x of z) k.ve(x); expect(k.lista).toBe(true); expect(await k.texto()).toBeNull(); expect(k.van).toBe(0) });
+it('avisa si es demasiado', async () => { let s = '', a = 1; for (let i = 0; i < 2e5; i++) { a = a * 48271 % 2147483647; s += String.fromCharCode(33 + a % 90) } expect(await reparte(s)).toBeNull() });
